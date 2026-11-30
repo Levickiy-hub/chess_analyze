@@ -1,9 +1,12 @@
+import { matchesOpponent, opponentSelection } from './opponent-kind.mjs';
+import { analysisQueue } from '../public/analysis-status.mjs';
 import { positionHistory } from './position-history.mjs';
 import { openingPosition } from './opening-position.mjs';
-import { habitReport, startHabit, habitTrainingReport, habitEntries } from './habits.mjs';
+import { habitReport, startHabit, habitTrainingReport, habitEntries, habitAction } from './habits.mjs';
+import { openingProgress, saveOpeningProgress } from './opening-progress.mjs';
 import { openingStudy } from './opening-study.mjs';
 import { openingTheory } from './opening-theory.mjs';
-import { startLearning, learningReport } from './learning.mjs';
+import { startLearning, learningReport, learningAction } from './learning.mjs';
 import { practiceAction, practiceDashboard, randomPracticePuzzle } from './practice.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -52,19 +55,23 @@ export function createApplication({filename=path.join(ROOT,'data','chess.sqlite'
       if(route==='/api/backup'&&req.method==='POST'){
         const name='chess-'+new Date().toISOString().replaceAll(':','-')+'.sqlite',file=path.join(ROOT,'data','backups',name);fs.mkdirSync(path.dirname(file),{recursive:true});await backup(store.db,file);json(res,201,{file,name});return;
       }
-      const profile=query.profile??store.profiles()[0]?.username;
+      const profile=query.profile??store.profiles()[0]?.username,opponents=opponentSelection(query.opponentType??'all');query.opponentType=opponents;
       if(route.startsWith('/api/')&&!['/api/position'].includes(route)&&(!profile||!store.profile(profile)))throw new Error('Добавьте шахматный профиль.');
-      if(route==='/api/opening-position'&&req.method==='POST'){const input=await body(req);const result=openingPosition(input.fen);result.personal=positionHistory(store.games(profile),result.fen);json(res,200,result);return;}
+      if(route==='/api/opening-position'&&req.method==='POST'){const input=await body(req);const result=openingPosition(input.fen);result.personal=positionHistory(store.games(profile).filter(g=>matchesOpponent(g,opponents)),result.fen);json(res,200,result);return;}
       if(route==='/api/opening-study'&&req.method==='GET'){
         json(res,200,openingStudy(selectGames(store,profile,query).games,{q:query.q,line:query.line??null,order:query.order}));return;
       }
+      if(route==='/api/opening-progress'&&req.method==='GET'){json(res,200,openingProgress(store,profile));return;}
+      if(route==='/api/opening-progress'&&req.method==='PUT'){json(res,200,saveOpeningProgress(store,profile,await body(req)));return;}
+      const trainingAction=/^\/api\/(learning|habits)\/([^/]+)\/(pause|resume|complete)$/.exec(route);
+      if(trainingAction&&req.method==='POST'){json(res,200,(trainingAction[1]==='learning'?learningAction:habitAction)(store,profile,trainingAction[2],trainingAction[3]));return;}
       if(route==='/api/habits'&&req.method==='GET'){json(res,200,habitReport(selectGames(store,profile,query),query));return;}
-      if(route==='/api/habits/training'&&req.method==='GET'){json(res,200,habitTrainingReport(store,profile));return;}
+      if(route==='/api/habits/training'&&req.method==='GET'){json(res,200,habitTrainingReport(store,profile,Date.now(),opponents));return;}
       const habitRefill=/^\/api\/habits\/([^/]+)\/refill$/.exec(route);
       if(habitRefill&&req.method==='POST'){json(res,201,runner.enqueuePuzzles(profile,{mode:'habit',trainingId:habitRefill[1]}));return;}
       if(route==='/api/habits/start'&&req.method==='POST'){
         const input=await body(req);if(typeof input.key!=='string'||!input.filter||typeof input.filter!=='object'||Array.isArray(input.filter))throw new Error('Выберите вывод тренера.');
-        const training=startHabit(store,profile,input.key,input.filter),job=runner.enqueuePuzzles(profile,{mode:'habit',trainingId:training.id});json(res,201,{trainingId:training.id,job});return;
+        const training=startHabit(store,profile,input.key,{...input.filter,opponentType:opponents}),job=runner.enqueuePuzzles(profile,{mode:'habit',trainingId:training.id});json(res,201,{trainingId:training.id,job});return;
       }
       if(route==='/api/coach'&&req.method==='GET'){
         store.refresh();
@@ -86,7 +93,8 @@ export function createApplication({filename=path.join(ROOT,'data','chess.sqlite'
       if(route==='/api/games'&&req.method==='GET'){
         const {games,analyses}=selectGames(store,profile,query);
         const sort=GAME_SORT_KEYS.includes(query.sort)?query.sort:'date',direction=query.direction==='asc'?'asc':'desc';
-        const rows=sortGameRows(games.map(game=>gameListRow(game,analyses.get(game.id))),sort,direction);
+        const queue=analysisQueue(store.db.prepare("SELECT id FROM jobs WHERE profile=? AND kind='analysis' AND status IN ('running','queued') ORDER BY created_at").all(profile).map(row=>store.job(row.id)));
+        const rows=sortGameRows(games.map(game=>gameListRow(game,analyses.get(game.id),queue.get(game.id))),sort,direction);
         const page=Math.max(1,Number(query.page)||1),limit=Math.min(100,Math.max(10,Number(query.limit)||25));
         json(res,200,{total:rows.length,page,limit,sort,direction,games:rows.slice((page-1)*limit,page*limit)});return;
       }
@@ -95,7 +103,7 @@ export function createApplication({filename=path.join(ROOT,'data','chess.sqlite'
         const game=store.game(decodeURIComponent(gameMatch[1]));if(!game||game.profile!==profile){json(res,404,{error:'Партия не найдена.'});return;}
         if(gameMatch[2]==='pgn'){res.writeHead(200,{'Content-Type':'application/x-chess-pgn; charset=utf-8','Content-Disposition':'attachment; filename="game.pgn"'});res.end(game.pgn);}
         else if(gameMatch[2]==='versions')json(res,200,store.db.prepare('SELECT id,source,preset,created_at FROM analyses WHERE game_id=? ORDER BY created_at DESC').all(game.id));
-        else {delete game.raw;game.theory=openingTheory(game);const insights=habitReport(selectGames(store,profile,{format:game.timeClass}),{format:game.timeClass});game.habitTags=insights.priorities.flatMap(p=>habitEntries([game],store.analyses(profile),p.kind,p.format,p.preset).filter(e=>e.matches).map(e=>({ply:e.move.ply,title:p.title,key:p.key,evidence:e.evidence,format:p.format})));json(res,200,game);}return;
+        else {delete game.raw;game.theory=openingTheory(game);const insights=habitReport(selectGames(store,profile,{format:game.timeClass,opponentType:opponents}),{format:game.timeClass,opponentType:opponents});game.habitTags=insights.priorities.flatMap(p=>habitEntries([game],store.analyses(profile),p.kind,p.format,p.preset,opponents).filter(e=>e.matches).map(e=>({ply:e.move.ply,title:p.title,key:p.key,evidence:e.evidence,format:p.format})));json(res,200,game);}return;
       }
       if(route==='/api/import'&&req.method==='POST'){
         const input=await body(req);if(typeof input.pgn!=='string')throw new Error('Нужен текст PGN.');const pgns=input.pgn.split(/\n\s*\n(?=\[Event )/).filter(x=>x.trim());let imported=0;const errors=[];
@@ -105,7 +113,7 @@ export function createApplication({filename=path.join(ROOT,'data','chess.sqlite'
       if(route==='/api/jobs'&&req.method==='POST'){
         const input=await body(req);let job;
         if(input.kind==='sync')job=runner.enqueueSync(profile);
-        else if(input.kind==='puzzles')job=runner.enqueuePuzzles(profile,{mode:input.mode??'cycle'});
+        else if(input.kind==='puzzles')job=runner.enqueuePuzzles(profile,{mode:input.mode??'cycle',opponentType:opponents});
         else if(input.kind==='analysis'){
           const ids=Array.isArray(input.gameIds)?input.gameIds:selectGames(store,profile,query).games.map(g=>g.id);
           if(ids.length>100000)throw new Error('Не более 100 000 партий в задании.');job=runner.enqueueAnalysis(profile,ids,{preset:input.preset??store.settings().preset,mode:input.mode??'pending'});
@@ -118,16 +126,17 @@ export function createApplication({filename=path.join(ROOT,'data','chess.sqlite'
         const disconnect=()=>{if(!res.writableEnded)controller.abort();};res.on('close',disconnect);
         try{const {fen,...history}=position;const result=await positionEngine.analyze(fen,{...history,...(PRESETS[input.preset]??PRESETS.standard),multiPV:3,signal:controller.signal});if(!res.destroyed)json(res,200,result);}finally{res.removeListener('close',disconnect);positionEngine.close();positionEngine=null;positionBusy=false;}return;
       }
-      if(route==='/api/learning'&&req.method==='GET'){json(res,200,learningReport(store,profile));return;}
+      if(route==='/api/learning'&&req.method==='GET'){json(res,200,learningReport(store,profile,Date.now(),opponents));return;}
       if(route==='/api/learning/start'&&req.method==='POST'){
-        const input=await body(req),cycle=startLearning(store,profile,input),job=runner.enqueuePuzzles(profile);
+        const input=await body(req),cycle=startLearning(store,profile,{...input,opponentType:opponents}),job=runner.enqueuePuzzles(profile,{opponentType:opponents});
         json(res,201,{cycle,job});return;
       }
-      if(route==='/api/puzzles/random'&&req.method==='GET'){json(res,200,randomPracticePuzzle(store,profile,(query.exclude??'').split(',').filter(Boolean)));return;}
-      if(route==='/api/puzzles'&&req.method==='GET'){json(res,200,practiceDashboard(store,profile));return;}
+      if(route==='/api/puzzles/random'&&req.method==='GET'){json(res,200,randomPracticePuzzle(store,profile,(query.exclude??'').split(',').filter(Boolean),Math.random,opponents));return;}
+      if(route==='/api/puzzles'&&req.method==='GET'){json(res,200,practiceDashboard(store,profile,Date.now(),100,opponents));return;}
       const puzzleMatch=/^\/api\/puzzles\/([^/]+)\/(start|attempt|hint|solution|reset)$/.exec(route);
       if(puzzleMatch&&req.method==='POST'){
-        json(res,200,practiceAction(store,profile,puzzleMatch[1],puzzleMatch[2],await body(req)));return;
+        const puzzle=store.db.prepare('SELECT game_id FROM puzzles WHERE id=? AND profile=?').get(puzzleMatch[1],profile);if(!puzzle||!matchesOpponent(store.game(puzzle.game_id,false),opponents))throw new Error('Задача не входит в выбранный тип соперников.');
+        json(res,200,practiceAction(store,profile,puzzleMatch[1],puzzleMatch[2],{...await body(req),opponentType:opponents}));return;
       }
       if(route.startsWith('/api/')){json(res,404,{error:'Метод API не найден.'});return;}
       if(req.method!=='GET'&&req.method!=='HEAD'){json(res,405,{error:'Метод не поддерживается.'});return;}

@@ -10,3 +10,13 @@ export function opponentKind(game){
   }
   return {type:'unknown',reason:null};
 }
+
+export function opponentSelection(value='all'){
+  if(!['humans','bots','all'].includes(value))throw new Error('Выберите тип соперника: Люди, Боты или Все.');
+  return value;
+}
+export function matchesOpponent(game,value='all'){
+  const selected=opponentSelection(value);if(selected==='all')return true;
+  const bot=game.opponentType==='bot'||opponentKind(game).type==='bot';
+  return selected==='bots'?bot:!bot;
+}

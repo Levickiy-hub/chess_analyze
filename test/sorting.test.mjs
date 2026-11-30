@@ -36,9 +36,9 @@ test('game quality sorting covers every page and keeps missing analyses last', (
   assert.ok(GAME_SORT_KEYS.includes('color') && GAME_SORT_KEYS.includes('status'));
 });
 test('game text columns use visible labels and equal values have a stable ID tie-break', () => {
-  const rows = [{ id: 'b', color: 'b', status: 'pending', result: 'win' }, { id: 'a', color: 'w', status: 'verified', result: 'draw' }, { id: 'c', color: 'w', status: 'recovered', result: 'loss' }];
+  const rows = [{ id: 'b', color: 'b', status: 'pending', result: 'win' }, { id: 'a', color: 'w', status: 'quick', result: 'draw' }, { id: 'c', color: 'w', status: 'deep', result: 'loss' }];
   assert.deepEqual(sortGameRows(rows, 'color', 'asc').map(r => r.id), ['a', 'c', 'b']);
-  assert.deepEqual(sortGameRows(rows, 'status', 'asc').map(r => r.id), ['c', 'a', 'b']);
+  assert.deepEqual(sortGameRows(rows, 'status', 'asc').map(r => r.id), ['a', 'c', 'b']);
   assert.deepEqual(sortGameRows(rows, 'result', 'asc').map(r => r.id), ['a', 'b', 'c']);
 });
 test('list accuracy is calculated only from finite values of the selected player', () => {

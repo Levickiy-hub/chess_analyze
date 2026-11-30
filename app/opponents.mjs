@@ -13,7 +13,7 @@ export function opponentRatings(games){
   return {latest:last&&validRating(last)?last.opponentRating:null,format:last?.timeClass??null,date:last?.end??null,gameId:last?.id??null,formats,botGames:games.filter(isBot).length};
 }
 
-export function strongestOpponent(games){
-  const g=games.filter(g=>validRating(g)&&!isBot(g)).sort((a,b)=>b.opponentRating-a.opponentRating||newest(a,b))[0];
-  return g?{name:g.opponent,rating:g.opponentRating,format:g.timeClass,gameId:g.id,date:g.end,outcome:g.outcome}:null;
+export function strongestOpponent(games,{includeBots=false}={}){
+  const g=games.filter(g=>validRating(g)&&(includeBots||!isBot(g))).sort((a,b)=>b.opponentRating-a.opponentRating||newest(a,b))[0];
+  return g?{name:g.opponent,rating:g.opponentRating,format:g.timeClass,gameId:g.id,date:g.end,outcome:g.outcome,opponentType:isBot(g)?'bot':'unknown'}:null;
 }

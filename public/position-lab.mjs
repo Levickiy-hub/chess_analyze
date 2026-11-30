@@ -6,7 +6,7 @@ const glyphs={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'
 export function positionHistoryHTML(personal){
   if(!personal)return '';
   const number=v=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(v);
-  return `<div class="position-frequency"><p><strong>В ваших партиях: ${number(personal.games)} из ${number(personal.totalGames)}${personal.percent===null?'':' ('+number(personal.percent)+'%)'}</strong><br><span class="subtle">Всего появлений: ${number(personal.occurrences)} · вся загруженная история профиля</span></p>${personal.matches.length?`<details><summary>Посмотреть партии${personal.games>20?' · последние 20':''}</summary>${personal.matches.map(g=>`<p>${esc(g.opponent)} <small class="subtle">${esc(g.format)}${Number.isFinite(g.date)?' · '+new Date(g.date*1000).toLocaleDateString('ru-RU'):''}</small><br>${g.plies.map(ply=>`<a href="#game/${encodeURIComponent(g.gameId)}/${ply}">${ply?'Полуход '+ply:'Начало партии'}</a>`).join(' · ')}</p>`).join('')}</details>`:''}</div>`;
+  return `<div class="position-frequency"><p><strong>В ваших партиях: ${number(personal.games)} из ${number(personal.totalGames)}${personal.percent===null?'':' ('+number(personal.percent)+'%)'}</strong><br><span class="subtle">Всего появлений: ${number(personal.occurrences)} · история выбранного типа соперников</span></p>${personal.matches.length?`<details><summary>Посмотреть партии${personal.games>20?' · последние 20':''}</summary>${personal.matches.map(g=>`<p>${esc(g.opponent)} <small class="subtle">${esc(g.format)}${Number.isFinite(g.date)?' · '+new Date(g.date*1000).toLocaleDateString('ru-RU'):''}</small><br>${g.plies.map(ply=>`<a href="#game/${encodeURIComponent(g.gameId)}/${ply}">${ply?'Полуход '+ply:'Начало партии'}</a>`).join(' · ')}</p>`).join('')}</details>`:''}</div>`;
 }
 
 export class PositionLab {
@@ -119,5 +119,5 @@ export function mountPositionLab(host,{Chess,api,drawBoard,showPromotion,evalTex
   };
   host.onchange=e=>{if(!e.target.dataset.right)return;stop();lab.rights=[...host.querySelectorAll('[data-right]:checked')].map(c=>c.dataset.right).join('')||'-';paint();};
   paint();
-  return {model:lab,dispose(){alive=false;cancelBoardDrag(host);stop();engine.dispose();}};
+  return {model:lab,refresh(){if(!lab.editing)void lookup();else paint();},dispose(){alive=false;cancelBoardDrag(host);stop();engine.dispose();}};
 }

@@ -1,10 +1,11 @@
+import { matchesOpponent } from './opponent-kind.mjs';
 import { Chess } from 'chess.js';
 import { expectation } from './domain.mjs';
 import { centipawnLoss } from './skill-profile.mjs';
 
-export function randomPuzzleCandidates(store,profile,random=Math.random){
+export function randomPuzzleCandidates(store,profile,random=Math.random,opponents='all'){
   const analyses=store.analyses(profile),existing=new Set(store.db.prepare('SELECT game_id,ply FROM puzzles WHERE profile=?').all(profile).map(p=>p.game_id+'|'+p.ply)),candidates=[];
-  for(const game of store.games(profile)){
+  for(const game of store.games(profile).filter(g=>matchesOpponent(g,opponents))){
     const analysis=analyses.get(game.id);if(analysis?.source!=='verified')continue;
     for(const move of analysis.moves){
       const value=move.before?.kind==='cp'&&!move.before.bound?move.before.value*(move.color==='w'?1:-1):null,loss=centipawnLoss(move);

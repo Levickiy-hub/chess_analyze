@@ -28,6 +28,8 @@ export class Store {
       CREATE INDEX IF NOT EXISTS learning_cycles_profile ON learning_cycles(profile,started_at);
       CREATE TABLE IF NOT EXISTS habit_training(id TEXT PRIMARY KEY,profile TEXT NOT NULL REFERENCES profiles(username),started_at TEXT NOT NULL,data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS habit_puzzles(training_id TEXT NOT NULL REFERENCES habit_training(id),puzzle_id TEXT NOT NULL REFERENCES puzzles(id),PRIMARY KEY(training_id,puzzle_id));
+      CREATE TABLE IF NOT EXISTS opening_progress(profile TEXT NOT NULL REFERENCES profiles(username),line_id TEXT NOT NULL,color TEXT NOT NULL,mode TEXT NOT NULL,updated_at TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(profile,line_id,color,mode));
+      CREATE TABLE IF NOT EXISTS opening_attempts(id TEXT NOT NULL,profile TEXT NOT NULL REFERENCES profiles(username),line_id TEXT NOT NULL,color TEXT NOT NULL,finished_at TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(profile,id));
       CREATE TABLE IF NOT EXISTS quarantine(id TEXT PRIMARY KEY,profile TEXT NOT NULL,error TEXT NOT NULL,data TEXT NOT NULL,created_at TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS position_cache(key TEXT PRIMARY KEY,data TEXT NOT NULL,created_at TEXT NOT NULL);
       PRAGMA user_version=1;`);
@@ -59,7 +61,7 @@ export class Store {
   games(profile){this.refresh();if(!this.gameCache.has(profile))this.gameCache.set(profile,this.db.prepare('SELECT data FROM games WHERE profile=? ORDER BY end_time,id').all(profile).map(r=>upgradeSavedGame(JSON.parse(r.data))).sort((a,b)=>(a.end??-Infinity)-(b.end??-Infinity)||a.id.localeCompare(b.id)));return this.gameCache.get(profile);}
   analyses(profile){this.refresh();if(!this.analysisCache.has(profile)){const rows=this.db.prepare(`SELECT a.game_id,a.data FROM analyses a JOIN games g ON g.id=a.game_id WHERE g.profile=? ORDER BY CASE a.source WHEN 'verified' THEN 1 ELSE 0 END,a.created_at`).all(profile),latest=new Map(rows.map(r=>[r.game_id,JSON.parse(r.data)])),games=new Map(this.games(profile).map(g=>[g.id,g]));this.analysisCache.set(profile,new Map([...latest].map(([id,a])=>[id,upgradeSavedAnalysis(a,games.get(id))])));}return this.analysisCache.get(profile);}
   job(id){const r=this.db.prepare('SELECT * FROM jobs WHERE id=?').get(id);return r?{...r,data:JSON.parse(r.data)}:null;}
-  jobs(profile){return this.db.prepare('SELECT id FROM jobs WHERE profile=? ORDER BY created_at DESC LIMIT 50').all(profile).map(r=>this.job(r.id));}
+  jobs(profile){return this.db.prepare('SELECT id FROM jobs WHERE profile=? AND (status IN (\'running\',\'queued\') OR id IN (SELECT id FROM jobs WHERE profile=? ORDER BY created_at DESC LIMIT 50)) ORDER BY created_at DESC').all(profile,profile).map(r=>this.job(r.id));}
   createJob(kind,profile,data){const id=randomUUID(),now=new Date().toISOString();this.db.prepare('INSERT INTO jobs VALUES(?,?,?,?,?,?,?)').run(id,kind,profile,'queued',now,now,JSON.stringify(data));return this.job(id);}
   updateJob(id,status,data){this.db.prepare('UPDATE jobs SET status=?,updated_at=?,data=? WHERE id=?').run(status,new Date().toISOString(),JSON.stringify(data),id);return this.job(id);}
   cache(key){const row=this.db.prepare('SELECT data FROM position_cache WHERE key=?').get(key);return row?JSON.parse(row.data):null;}

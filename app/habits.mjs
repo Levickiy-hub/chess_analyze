@@ -1,8 +1,9 @@
+import { trainingStatus, duringTraining, transitionTraining } from './training-state.mjs';
 import { Chess } from 'chess.js';
 import { randomUUID } from 'node:crypto';
 import { centipawnLoss } from './skill-profile.mjs';
 import { timeControl } from './domain.mjs';
-import { opponentKind } from './opponent-kind.mjs';
+import { matchesOpponent, opponentSelection } from './opponent-kind.mjs';
 import { selectGames } from './analytics.mjs';
 
 export const HABITS={
@@ -26,10 +27,10 @@ function captureProof(game,a,m){
 }
 
 const entryCache=new WeakMap();
-export function habitEntries(games,analyses,kind,format,preset){
+export function habitEntries(games,analyses,kind,format,preset,opponents='all'){
   const entries=[];
   for(const game of games){
-    if(game.timeClass!==format||game.opponentType==='bot'||opponentKind(game).type==='bot')continue;
+    if(game.timeClass!==format||!matchesOpponent(game,opponents))continue;
     const a=analyses.get(game.id);if(a?.source!=='verified'||a.preset!==preset)continue;
     let cached=entryCache.get(a);if(!cached){cached=new Map();entryCache.set(a,cached);}const cacheKey=kind+'|'+game.id+'|'+format;
     if(cached.has(cacheKey)){entries.push(...cached.get(cacheKey));continue;}const start=entries.length;
@@ -61,43 +62,51 @@ export function habitMeasure(entries){
 }
 export function habitReport(selection,filter={}){
   if(['phase','category','motif','result','reason'].some(k=>filter[k]))return {priorities:[],note:'Для выводов о привычках сбросьте фильтры результата и отдельных ходов.'};
-  const priorities=[],{games,analyses}=selection,groups=new Set();
+  const opponents=opponentSelection(filter.opponentType??'all'),priorities=[],{games,analyses}=selection,groups=new Set();
   for(const g of games){const a=analyses.get(g.id);if(a?.source==='verified'&&['quick','standard','deep'].includes(a.preset))groups.add(g.timeClass+'|'+a.preset);}
-  for(const group of groups){const [format,preset]=group.split('|'),cohort=games.filter(g=>Number.isFinite(g.end)&&g.endPrecision!=='day'&&g.timeClass===format&&analyses.get(g.id)?.source==='verified'&&analyses.get(g.id)?.preset===preset&&g.opponentType!=='bot'&&opponentKind(g).type!=='bot').slice(-100);
+  for(const group of groups){const [format,preset]=group.split('|'),cohort=games.filter(g=>Number.isFinite(g.end)&&g.endPrecision!=='day'&&g.timeClass===format&&analyses.get(g.id)?.source==='verified'&&analyses.get(g.id)?.preset===preset&&matchesOpponent(g,opponents)).slice(-100);
     for(const kind of Object.keys(HABITS)){
-      const entries=habitEntries(cohort,analyses,kind,format,preset),stats=habitMeasure(entries);
+      const entries=habitEntries(cohort,analyses,kind,format,preset,opponents),stats=habitMeasure(entries);
       if(stats.errors<3||stats.affectedGames<3||stats.evaluated<30)continue;
       const errors=entries.filter(e=>e.matches).sort((a,b)=>b.loss-a.loss);
       const perGame=new Map();for(const e of errors)perGame.set(e.game.id,Math.max(perGame.get(e.game.id)??0,Math.min(300,e.loss)));
-      priorities.push({key:kind+'|'+format+'|'+preset,kind,format,preset,...HABITS[kind],...stats,confidence:stats.affectedGames>=8&&stats.evaluated>=100?'Устойчивая повторяемость':'Предварительный вывод',impact:[...perGame.values()].reduce((a,b)=>a+b,0),examples:errors.slice(0,3).map(e=>({gameId:e.game.id,ply:e.move.ply,san:e.move.san,opponent:e.game.opponent,evidence:e.evidence})),refs:errors.slice(0,30).map(e=>({gameId:e.game.id,ply:e.move.ply}))});
+      priorities.push({key:kind+'|'+format+'|'+preset+'|'+opponents,opponentType:opponents,kind,format,preset,...HABITS[kind],...stats,confidence:stats.affectedGames>=8&&stats.evaluated>=100?'Устойчивая повторяемость':'Предварительный вывод',impact:[...perGame.values()].reduce((a,b)=>a+b,0),examples:errors.slice(0,3).map(e=>({gameId:e.game.id,ply:e.move.ply,san:e.move.san,opponent:e.game.opponent,evidence:e.evidence})),refs:errors.slice(0,30).map(e=>({gameId:e.game.id,ply:e.move.ply}))});
     }
   }
   priorities.sort((a,b)=>b.impact-a.impact||b.affectedGames-a.affectedGames||a.key.localeCompare(b.key));
   const seen=new Set(),unique=priorities.filter(p=>{if(seen.has(p.kind))return false;seen.add(p.kind);return true;});
-  return {priorities:unique.slice(0,3),note:'Только подтверждённые оценки Stockfish без границ; боты исключены. Формат и режим анализа сравниваются отдельно. Причина ошибки остаётся гипотезой.'};
+  return {priorities:unique.slice(0,3),note:'Только подтверждённые оценки Stockfish без границ. Тип соперников: '+({humans:'Люди',bots:'Боты',all:'Все'})[opponents]+'. Формат и режим анализа сравниваются отдельно. Причина ошибки остаётся гипотезой.'};
 }
 
 export function startHabit(store,profile,key,filter={},now=Date.now()){
   const report=habitReport(selectGames(store,profile,filter),filter),p=report.priorities.find(p=>p.key===key);
   if(!p)throw new Error('Для этого вывода сейчас недостаточно подтверждённых данных. Обновите отчёт.');
-  const old=store.db.prepare('SELECT id,data FROM habit_training WHERE profile=? ORDER BY started_at DESC').all(profile).find(r=>JSON.parse(r.data).key===key);
+  const old=store.db.prepare('SELECT id,data FROM habit_training WHERE profile=? ORDER BY started_at DESC').all(profile).find(r=>{const d=JSON.parse(r.data);return trainingStatus(d)!=='completed'&&d.kind===p.kind&&d.format===p.format&&d.preset===p.preset&&(d.filter.opponentType??'humans')===p.opponentType;});
   if(old)return {id:old.id,...JSON.parse(old.data)};
-  const id=randomUUID(),startedAt=new Date(now).toISOString(),data={...p,startedAt,filter,baseline:{evaluated:p.evaluated,games:p.games,errors:p.errors,rate:p.rate},baselineIds:selectGames(store,profile,filter).games.map(g=>g.id)};
+  const id=randomUUID(),startedAt=new Date(now).toISOString(),data={...p,status:'active',startedAt,filter:{...filter,opponentType:p.opponentType},baseline:{evaluated:p.evaluated,games:p.games,errors:p.errors,rate:p.rate},baselineIds:selectGames(store,profile,filter).games.map(g=>g.id)};
   store.db.prepare('INSERT INTO habit_training VALUES(?,?,?,?)').run(id,profile,startedAt,JSON.stringify(data));return {id,...data};
 }
 export function habitCandidates(store,profile,id){
   const row=store.db.prepare('SELECT data FROM habit_training WHERE id=? AND profile=?').get(id,profile);if(!row)throw new Error('Тренировка не найдена.');
-  const t=JSON.parse(row.data),linked=new Set(store.db.prepare('SELECT p.game_id,p.ply FROM habit_puzzles h JOIN puzzles p ON p.id=h.puzzle_id WHERE h.training_id=?').all(id).map(p=>p.game_id+'|'+p.ply)),refs=new Set(t.refs.map(r=>r.gameId+'|'+r.ply));
+  const t=JSON.parse(row.data);if(trainingStatus(t)!=='active')return [];const linked=new Set(store.db.prepare('SELECT p.game_id,p.ply FROM habit_puzzles h JOIN puzzles p ON p.id=h.puzzle_id WHERE h.training_id=?').all(id).map(p=>p.game_id+'|'+p.ply)),refs=new Set(t.refs.map(r=>r.gameId+'|'+r.ply));
   const {from,to,...filter}=t.filter,selection=selectGames(store,profile,filter);
-  return habitEntries(selection.games,selection.analyses,t.kind,t.format,t.preset).filter(e=>e.matches&&(refs.has(e.game.id+'|'+e.move.ply)||Number.isFinite(e.game.end)&&e.game.endPrecision!=='day'&&e.game.end*1000>Date.parse(t.startedAt))&&!linked.has(e.game.id+'|'+e.move.ply)).sort((a,b)=>b.game.end-a.game.end||b.loss-a.loss).slice(0,30);
+  return habitEntries(selection.games,selection.analyses,t.kind,t.format,t.preset,t.filter.opponentType??'humans').filter(e=>e.matches&&(refs.has(e.game.id+'|'+e.move.ply)||Number.isFinite(e.game.end)&&e.game.endPrecision!=='day'&&e.game.end*1000>Date.parse(t.startedAt))&&!linked.has(e.game.id+'|'+e.move.ply)).sort((a,b)=>b.game.end-a.game.end||b.loss-a.loss).slice(0,30);
 }
-export function habitTrainingReport(store,profile,now=Date.now()){
-  return store.db.prepare('SELECT id,data FROM habit_training WHERE profile=? ORDER BY started_at DESC').all(profile).map(row=>{
+export function habitTrainingReport(store,profile,now=Date.now(),opponents='all'){
+  opponentSelection(opponents);
+  return store.db.prepare('SELECT id,data FROM habit_training WHERE profile=? ORDER BY started_at DESC').all(profile).filter(row=>opponents==='all'||(JSON.parse(row.data).filter.opponentType??'humans')===opponents).map(row=>{
     const t=JSON.parse(row.data),{from,to,...filter}=t.filter,selection=selectGames(store,profile,filter);
-    const games=selection.games.filter(g=>Number.isFinite(g.end)&&g.endPrecision!=='day'&&g.end*1000>Date.parse(t.startedAt)&&g.end*1000<=now&&!t.baselineIds.includes(g.id));
-    const progress=habitMeasure(habitEntries(games,selection.analyses,t.kind,t.format,t.preset));
+    if(trainingStatus(t)==='completed'&&t.finalReport)return {...t.finalReport,status:'completed',completedAt:t.completedAt};
+    const games=selection.games.filter(g=>g.endPrecision!=='day'&&duringTraining(t,g.end*1000,now)&&!t.baselineIds.includes(g.id));
+    const progress=habitMeasure(habitEntries(games,selection.analyses,t.kind,t.format,t.preset,t.filter.opponentType??'humans'));
     const ready=t.baseline.games>=5&&t.baseline.evaluated>=30&&progress.games>=5&&progress.evaluated>=30;
     const puzzles=store.db.prepare('SELECT p.data FROM puzzles p JOIN habit_puzzles h ON h.puzzle_id=p.id WHERE h.training_id=? AND p.profile=? ORDER BY p.id').all(row.id,profile).map(r=>{const {solution,fullLine,alternatives,mistake,...p}=JSON.parse(r.data);return p;});
-    return {id:row.id,title:t.title,kind:t.kind,format:t.format,preset:t.preset,startedAt:t.startedAt,baseline:t.baseline,progress,ready,change:ready?round(progress.rate-t.baseline.rate):null,puzzles};
+    return {id:row.id,status:trainingStatus(t),opponentType:t.filter.opponentType??'humans',title:t.title,kind:t.kind,format:t.format,preset:t.preset,startedAt:t.startedAt,baseline:t.baseline,progress,ready,change:ready?round(progress.rate-t.baseline.rate):null,puzzles};
   });
+}
+
+export function habitAction(store,profile,id,action,now=Date.now()){
+  const report=habitTrainingReport(store,profile,now).find(t=>t.id===id);
+  if(!report)throw new Error('Тренировка не найдена.');
+  return transitionTraining(store,'habit_training',profile,id,action,report,now);
 }

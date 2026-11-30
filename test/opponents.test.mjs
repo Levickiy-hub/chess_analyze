@@ -65,7 +65,7 @@ test('strongest defeated opponent ignores losses, draws and bot wins and follows
       const pgnResult=result==='win'?'1-0':result==='loss'?'0-1':'1/2-1/2';
       s.importGame({uuid:'result-'+i,pgn:`[Event "${bot?'Play vs Coach':'Live Chess'}"]\n[White "tester"]\n[Black "opponent${i}"]\n[Result "${pgnResult}"]\n\n1. e4 e5 ${pgnResult}`,white:{username:'tester',rating:1000},black:{username:'opponent'+i,rating},time_class:'rapid',end_time:1782864000+i},'tester');
     });
-    const report=analytics(s,'tester');assert.equal(report.strongestOpponent.rating,1800);assert.equal(report.strongestDefeatedOpponent.rating,1200);assert.equal(report.strongestDefeatedOpponent.outcome,'win');
+    const report=analytics(s,'tester',{opponentType:'humans'});assert.equal(report.strongestOpponent.rating,1800);assert.equal(report.strongestDefeatedOpponent.rating,1200);assert.equal(report.strongestDefeatedOpponent.outcome,'win');
     assert.equal(analytics(s,'tester',{result:'loss'}).strongestDefeatedOpponent,null);
   }finally{s.close();}
 });

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
 import { Store } from '../app/database.mjs';
-import { habitEntries, habitMeasure, habitReport, startHabit, habitTrainingReport, habitCandidates } from '../app/habits.mjs';
+import { habitEntries, habitMeasure, habitReport, startHabit, habitTrainingReport, habitCandidates, habitAction } from '../app/habits.mjs';
 import { JobRunner } from '../app/jobs.mjs';
 import { habitCardsHTML, habitTrainingHTML } from '../public/habit-view.mjs';
 import { createApplication } from '../app/server.mjs';
@@ -23,6 +23,34 @@ function fixture(store,id,{end=1782864000,error=true,event='Live Chess',preset='
 }
 function setup(count=5){const s=new Store(':memory:');s.saveProfile('tester');for(let i=0;i<count;i++)fixture(s,'old-'+i);return s;}
 const selection=s=>({games:s.games('tester'),analyses:s.analyses('tester'),settings:s.settings()});
+
+test('habit cohorts, frozen baselines and refill jobs retain the selected opponent type',()=>{
+  const s=setup(5),now=1790000000000;try{
+    for(let i=0;i<5;i++)fixture(s,'bot-'+i,{event:'Play vs Coach'});
+    const runner=new JobRunner(s);runner.schedule=()=>{};
+    const trainings=[];
+    for(const [opponentType,count] of [['humans',5],['bots',5],['all',10]]){
+      const filter={opponentType},p=habitReport(selection(s),filter).priorities.find(p=>p.kind==='time');
+      assert.equal(p.games,count);
+      const t=startHabit(s,'tester',p.key,filter,now);trainings.push(t);
+      assert.equal(t.baseline.games,count);assert.equal(t.filter.opponentType,opponentType);
+      assert.equal(startHabit(s,'tester',p.key,filter,now+1).id,t.id);
+      assert.equal(habitCandidates(s,'tester',t.id).length,count);
+      const job=runner.enqueuePuzzles('tester',{mode:'habit',trainingId:t.id});
+      assert.equal(job.data.opponentType,opponentType);
+      assert.equal(runner.enqueuePuzzles('tester',{mode:'habit',trainingId:t.id}).id,job.id);
+    }
+    assert.equal(new Set(trainings.map(t=>t.id)).size,3);
+    fixture(s,'future-human',{end:now/1000+100,error:false});
+    fixture(s,'future-bot',{end:now/1000+100,event:'Play vs Coach',error:false});
+    for(const opponentType of ['humans','bots']){
+      const rows=habitTrainingReport(s,'tester',now+200000,opponentType);
+      assert.equal(rows.length,1);assert.equal(rows[0].opponentType,opponentType);
+      assert.equal(rows[0].baseline.games,5);assert.equal(rows[0].progress.games,1);
+    }
+    assert.equal(habitTrainingReport(s,'tester',now+200000,'all').length,3);
+  }finally{s.close();}
+});
 
 test('habit conclusions require multiple games and separate format, preset and verified provenance',()=>{
   const s=setup();try{
@@ -59,7 +87,7 @@ test('capture proof rejects recapture compensation, illegal lines and bounded sc
       assert.equal(habitEntries([g],new Map([[g.id,altered]]),'capture','rapid','quick').filter(e=>e.matches).length,0);
     }
     const bounded={...a,moves:a.moves.map(m=>({...m,before:{...m.before,bound:'lowerbound'}}))};assert.equal(habitEntries([g],new Map([[g.id,bounded]]),'time','rapid','quick').length,0);
-    assert.equal(habitEntries([{...g,opponentType:'bot'}],new Map([[g.id,a]]),'time','rapid','quick').length,0);
+    assert.equal(habitEntries([{...g,opponentType:'bot'}],new Map([[g.id,a]]),'time','rapid','quick','humans').length,0);
     const noCapture={...a,positions:a.positions.map((p,i)=>i===5?{...p,lines:[{...p.lines[0],pv:['g8f6','g1f3','f6g8']}]}:p)};assert.equal(habitEntries([g],new Map([[g.id,noCapture]]),'capture','rapid','quick').filter(e=>e.matches).length,0);
     const b=new Chess('4k3/8/8/8/8/2r5/2R5/4K3 w - - 0 1'),fen=b.fen();b.move('Kd1');
     const m={ply:1,color:'w',fen,after:b.fen(),before:{kind:'cp',value:0},scoreAfter:{kind:'cp',value:-200},isBest:false};
@@ -109,4 +137,23 @@ test('habit HTTP flow recomputes conclusions, keeps task solutions private and r
     assert.equal((await call('/api/habits/training','other')).data.length,0);
     const g=app.store.games('tester')[0],review=(await call('/api/games/'+encodeURIComponent(g.id))).data;assert.ok(review.habitTags.some(t=>t.ply===5));
   }finally{await app.close();}
+});
+
+
+test('habit pause, resume and completion preserve a final snapshot and allow a fresh training',()=>{
+  const s=setup(),now=1790000000000;try{
+    const p=habitReport(selection(s)).priorities.find(p=>p.kind==='time'),t=startHabit(s,'tester',p.key,{},now);
+    habitAction(s,'tester',t.id,'pause',now+1000);
+    const runner=new JobRunner(s);runner.schedule=()=>{};
+    assert.throws(()=>runner.enqueuePuzzles('tester',{mode:'habit',trainingId:t.id}),/Продолжите/);
+    assert.equal(habitCandidates(s,'tester',t.id).length,0);
+    fixture(s,'while-paused',{end:now/1000+2,error:false});
+    habitAction(s,'tester',t.id,'resume',now+3000);
+    fixture(s,'after-resume',{end:now/1000+4,error:false});
+    const before=habitTrainingReport(s,'tester',now+5000)[0];assert.equal(before.progress.games,1);
+    habitAction(s,'tester',t.id,'complete',now+6000);
+    fixture(s,'after-complete',{end:now/1000+7,error:false});
+    const after=habitTrainingReport(s,'tester',now+8000)[0];assert.equal(after.status,'completed');assert.deepEqual(after.progress,before.progress);
+    assert.notEqual(startHabit(s,'tester',p.key,{},now+9000).id,t.id);
+  }finally{s.close();}
 });
