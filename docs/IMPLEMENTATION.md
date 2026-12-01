@@ -4,24 +4,24 @@
 
 ## Функциональные части
 
-| Область | Реализация и фактический уровень |
-|---|---|
-| Профили / история | Несколько профилей, raw+PGN, stable profile:UUID IDs, idempotent upsert, quarantine невалидных/нестандартных партий |
-| Chess.com | Profile/stats/archives/all months, последовательные запросы, timeout, 404/410, bounded retry 429/5xx/network, conditional ETag/Last-Modified, явный TLS verification |
-| PGN | chess.js, SetUp/FEN, SAN/UCI, позиции до/после, реальный color/fullmove; comments/clocks и increment-aware thinking time |
-| Stockfish | Собственный UCI transport поверх имеющегося WASM, буферизация разбитых строк, handshake, cp/mate/POV/PV/WDL, MultiPV позиции, Threads/Hash, depth/time/nodes limits, timeout/abort/terminate |
-| Массовый анализ | Durable jobs SQLite, транзакционный claim, один worker, pause/resume/cancel/retry, per-game commit, позиционный cache с engine/options/history key; новое/вся выборка/IDs |
-| Достоверность | Приведение scores к белым, затем к сделавшему ход; финальная позиция; mate отдельно; player-only quality/ACPL включая нули; явная provenance/version |
-| Статистика | W/L/D/unknown, score rate, форматы/цвета/причины, рейтинг и месяцы, серии, длины/время/активные дни, фильтры и drill-down |
-| Дебюты | PGN/ECO/Chess.com opening URL, fallback ограниченный справочник, частоты/результаты/качество/checkpoints 5/10/15/20, дерево до 24 полуходов; полной теоретической базы нет |
-| Стадии / преимущество | Material-based heuristic, stage quality/time/errors; +1/+2/+3/+5/+10 после двух последовательных собственных ходов, conversion и missed mate |
-| Тактика / позиции | Эвристические hanging/fork/pin/material/check признаки и pawn structure/king danger/development/center; не все тактические мотивы и не причинное объяснение |
-| Эндшпили | Материальные типы, разно-/одноцветные слоны, качество/результат; нет tablebase доказательства |
-| Время / сессии | Clocks/spent/median/buckets/pressure; live sessions/gap/timezone, порядковый номер игры, после W/L/D и heatmap |
-| Навыки / рекомендации | Прозрачные показатели качества по контекстам, min N, локальные правила с примерами, сравнение периодов; нет популяционной нормализации/LLM |
-| Тренировки | До 10 candidates/job, отдельный MultiPV поиск, gap≥.04 и depth≥8, хранение линии, интерактивные шаги/ответы, hints/reveal, attempts и повторение 1/2/4… дней |
-| UI | 16 разделов, адаптивная вёрстка, реальные данные/empty/error/loading, сортировка/пагинация, доска/keyboard/flip/arrows/eval/PV/branching/PGN |
-| Надёжность | SQLite WAL/FK/indexes, app singleton lock, внешние изменения инвалидируют кэш, backup API; оригинальные JSON/PGN не перезаписываются |
+| Область               | Реализация и фактический уровень                                                                                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Профили / история     | Несколько профилей, raw+PGN, stable profile:UUID IDs, idempotent upsert, quarantine невалидных/нестандартных партий                                                                          |
+| Chess.com             | Profile/stats/archives/all months, последовательные запросы, timeout, 404/410, bounded retry 429/5xx/network, conditional ETag/Last-Modified, явный TLS verification                         |
+| PGN                   | chess.js, SetUp/FEN, SAN/UCI, позиции до/после, реальный color/fullmove; comments/clocks и increment-aware thinking time                                                                     |
+| Stockfish             | Собственный UCI transport поверх имеющегося WASM, буферизация разбитых строк, handshake, cp/mate/POV/PV/WDL, MultiPV позиции, Threads/Hash, depth/time/nodes limits, timeout/abort/terminate |
+| Массовый анализ       | Durable jobs SQLite, транзакционный claim, один worker, pause/resume/cancel/retry, per-game commit, позиционный cache с engine/options/history key; новое/вся выборка/IDs                    |
+| Достоверность         | Приведение scores к белым, затем к сделавшему ход; финальная позиция; mate отдельно; player-only quality/ACPL включая нули; явная provenance/version                                         |
+| Статистика            | W/L/D/unknown, score rate, форматы/цвета/причины, рейтинг и месяцы, серии, длины/время/активные дни, фильтры и drill-down                                                                    |
+| Дебюты                | PGN/ECO/Chess.com opening URL, fallback ограниченный справочник, частоты/результаты/качество/checkpoints 5/10/15/20, дерево до 24 полуходов; полной теоретической базы нет                   |
+| Стадии / преимущество | Material-based heuristic, stage quality/time/errors; +1/+2/+3/+5/+10 после двух последовательных собственных ходов, conversion и missed mate                                                 |
+| Тактика / позиции     | Эвристические hanging/fork/pin/material/check признаки и pawn structure/king danger/development/center; не все тактические мотивы и не причинное объяснение                                  |
+| Эндшпили              | Материальные типы, разно-/одноцветные слоны, качество/результат; нет tablebase доказательства                                                                                                |
+| Время / сессии        | Clocks/spent/median/buckets/pressure; live sessions/gap/timezone, порядковый номер игры, после W/L/D и heatmap                                                                               |
+| Навыки / рекомендации | Прозрачные показатели качества по контекстам, min N, локальные правила с примерами, сравнение периодов; нет популяционной нормализации/LLM                                                   |
+| Тренировки            | До 10 candidates/job, отдельный MultiPV поиск, gap≥.04 и depth≥8, хранение линии, интерактивные шаги/ответы, hints/reveal, attempts и повторение 1/2/4… дней                                 |
+| UI                    | 16 разделов, адаптивная вёрстка, реальные данные/empty/error/loading, сортировка/пагинация, доска/keyboard/flip/arrows/eval/PV/branching/PGN                                                 |
+| Надёжность            | SQLite WAL/FK/indexes, app singleton lock, внешние изменения инвалидируют кэш, backup API; оригинальные JSON/PGN не перезаписываются                                                         |
 
 ## Схема данных
 
@@ -29,22 +29,22 @@
 
 ## HTTP API
 
-| Методы | Назначение |
-|---|---|
-| GET /api/health, /api/bootstrap | Состояние, профили, настройки, режимы |
-| POST /api/profiles | Добавить профиль, запустить проверку/синхронизацию |
-| PATCH /api/settings | Валидированные параметры |
-| GET /api/games | Фильтры, sort/direction, page/limit |
-| GET /api/games/{id} | PGN, ходы и выбранный анализ |
-| GET /api/games/{id}/pgn, /versions | Экспорт и реестр версий |
-| POST /api/import | Локальный PGN, несколько Event блоков |
-| GET /api/analytics | Метрики с общим фильтром и coverage/methodology |
-| GET/POST /api/jobs | Статусы / создать sync, analysis или puzzles job |
-| POST /api/jobs/{id}/pause,resume,cancel,retry | Управление заданием (каждое действие — отдельный URL) |
-| POST /api/position | Ограниченный MultiPV анализ FEN; один interactive search одновременно |
-| GET /api/puzzles | Задачи без раскрытия решений, статистика попыток |
-| POST /api/puzzles/{id}/attempt,hint,solution | Проверка шагов, подсказка/решение |
-| POST /api/backup | Согласованный SQLite snapshot |
+| Методы                                        | Назначение                                                            |
+| --------------------------------------------- | --------------------------------------------------------------------- |
+| GET /api/health, /api/bootstrap               | Состояние, профили, настройки, режимы                                 |
+| POST /api/profiles                            | Добавить профиль, запустить проверку/синхронизацию                    |
+| PATCH /api/settings                           | Валидированные параметры                                              |
+| GET /api/games                                | Фильтры, sort/direction, page/limit                                   |
+| GET /api/games/{id}                           | PGN, ходы и выбранный анализ                                          |
+| GET /api/games/{id}/pgn, /versions            | Экспорт и реестр версий                                               |
+| POST /api/import                              | Локальный PGN, несколько Event блоков                                 |
+| GET /api/analytics                            | Метрики с общим фильтром и coverage/methodology                       |
+| GET/POST /api/jobs                            | Статусы / создать sync, analysis или puzzles job                      |
+| POST /api/jobs/{id}/pause,resume,cancel,retry | Управление заданием (каждое действие — отдельный URL)                 |
+| POST /api/position                            | Ограниченный MultiPV анализ FEN; один interactive search одновременно |
+| GET /api/puzzles                              | Задачи без раскрытия решений, статистика попыток                      |
+| POST /api/puzzles/{id}/attempt,hint,solution  | Проверка шагов, подсказка/решение                                     |
+| POST /api/backup                              | Согласованный SQLite snapshot                                         |
 
 Все game/job/puzzle запросы проверяют выбранный profile. Это разделение данных профилей одного владельца, не серверная авторизация между людьми. Bind loopback и Host/Origin/Content-Type/CSP ограничивают локальную поверхность. Значения SQL параметризованы, внешние строки экранируются в HTML. Для публичного сервера нужны полноценные auth/ownership/rate limiting и отдельный security review.
 

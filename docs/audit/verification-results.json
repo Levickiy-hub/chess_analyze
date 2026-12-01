@@ -91,29 +91,16 @@
         "loss",
         "category"
       ],
-      "rules": [
-        "chess"
-      ],
-      "timeClasses": [
-        "rapid",
-        "daily"
-      ],
+      "rules": ["chess"],
+      "timeClasses": ["rapid", "daily"],
       "duplicateUUIDs": 0,
       "hasIndex": true,
       "recomputedSummaryMatches": true
     },
     {
       "name": "score-normalization-repro",
-      "scores": [
-        "cp 100",
-        "cp -100",
-        "cp 100"
-      ],
-      "losses": [
-        200,
-        200,
-        null
-      ],
+      "scores": ["cp 100", "cp -100", "cp 100"],
+      "losses": [200, 200, null],
       "expectedLossFirst": 0,
       "actualLossFirst": 200
     },
@@ -212,21 +199,15 @@
     },
     {
       "name": "API-success-mocked",
-      "archives": [
-        "test"
-      ],
+      "archives": ["test"],
       "games": [
         {
           "pgn": "test"
         }
       ],
       "calls": [
-        [
-          "https://api.chess.com/pub/player/Audit/games/archives"
-        ],
-        [
-          "https://example.invalid/month"
-        ]
+        ["https://api.chess.com/pub/player/Audit/games/archives"],
+        ["https://example.invalid/month"]
       ]
     },
     {
