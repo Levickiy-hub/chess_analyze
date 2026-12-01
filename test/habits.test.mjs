@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { Store } from '../app/database.mjs';
+import { Store } from '../app/storage/database.mjs';
 import {
   habitEntries,
   habitMeasure,
@@ -10,11 +10,11 @@ import {
   habitTrainingReport,
   habitCandidates,
   habitAction,
-} from '../app/habits.mjs';
-import { JobRunner } from '../app/jobs.mjs';
+} from '../app/training/habits.mjs';
+import { JobRunner } from '../app/runtime/jobs.mjs';
 import { habitCardsHTML, habitTrainingHTML } from '../public/habit-view.mjs';
 import { createApplication } from '../app/server.mjs';
-import { UciEngine } from '../app/engine.mjs';
+import { UciEngine } from '../app/analysis/engine.mjs';
 
 function fixture(
   store,

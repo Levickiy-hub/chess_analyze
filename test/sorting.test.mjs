@@ -5,7 +5,7 @@ import {
   gameListRow,
   sortGameRows,
   GAME_SORT_KEYS,
-} from '../app/game-list.mjs';
+} from '../app/games/game-list.mjs';
 
 test('localized numeric columns sort numerically, with missing values always last', () => {
   const values = ['100', '2', '1\u202f568', '−3,5', '—', '10,2%', ''];

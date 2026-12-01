@@ -4,13 +4,13 @@ import {
   normalizeGame,
   finishAnalysis,
   upgradeSavedAnalysis,
-} from '../app/domain.mjs';
+} from '../app/chess/domain.mjs';
 import {
   annotateSpecialMoves,
   sacrificeCandidate,
-} from '../app/special-moves.mjs';
-import { Store } from '../app/database.mjs';
-import { analytics } from '../app/analytics.mjs';
+} from '../app/chess/special-moves.mjs';
+import { Store } from '../app/storage/database.mjs';
+import { analytics } from '../app/analytics/analytics.mjs';
 import { moveQualityData } from '../public/move-quality.mjs';
 const cp = (value) => ({ kind: 'cp', value, pov: 'white' });
 const position = (value, pv, lines = []) => ({

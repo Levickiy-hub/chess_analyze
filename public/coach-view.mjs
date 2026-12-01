@@ -74,7 +74,9 @@ export function coachHTML(r, completed = []) {
       </div>
     </div>
     <div class="grid three">
-      ${metric('Партий с оценёнными ходами', r.coverage.used)}${metric('Оценённых своих ходов', r.evaluated)}${metric('Ошибок и зевков', r.errors)}
+      ${metric('Партий с оценёнными ходами', r.coverage.used)}
+      ${metric('Оценённых своих ходов', r.evaluated)}
+      ${metric('Ошибок и зевков', r.errors)}
     </div>
     <div class="section-actions coach-questions">
       <button

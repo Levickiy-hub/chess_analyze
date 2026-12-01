@@ -34,7 +34,7 @@ test('scheduled repetitions remain available after the daily goal and reflected 
   };
   const html = learningViewHTML(report, practice);
   assert.match(html, /Повторить назначенные позиции/);
-  assert.doesNotMatch(html, /data-action="practice-session" disabled/);
+  assert.doesNotMatch(html, /data-action="practice-session"\s+disabled/);
   assert.doesNotMatch(html, /<img/);
   const empty = learningViewHTML(report, {
     ...practice,
@@ -42,5 +42,5 @@ test('scheduled repetitions remain available after the daily goal and reflected 
     repeatQueue: [],
     due: 0,
   });
-  assert.match(empty, /data-action="practice-session" disabled/);
+  assert.match(empty, /data-action="practice-session"\s+disabled/);
 });

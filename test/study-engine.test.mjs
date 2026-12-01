@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
 import { OpeningStudy } from '../public/opening-study.mjs';
 import { StudyEngine } from '../public/study-engine.mjs';
-import { openingStudy } from '../app/opening-study.mjs';
-import { positionRequest } from '../app/position-request.mjs';
+import { openingStudy } from '../app/openings/opening-study.mjs';
+import { positionRequest } from '../app/chess/position-request.mjs';
 
 const session = () =>
   new OpeningStudy(openingStudy([], { q: 'C60' }).selected, Chess);

@@ -1,19 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Store } from '../app/database.mjs';
+import { Store } from '../app/storage/database.mjs';
 import {
   startLearning,
   learningAction,
   learningReport,
   currentCycle,
-} from '../app/learning.mjs';
-import { JobRunner } from '../app/jobs.mjs';
+} from '../app/training/learning.mjs';
+import { JobRunner } from '../app/runtime/jobs.mjs';
 import { OpeningStudy } from '../public/opening-study.mjs';
-import { studyLine } from '../app/opening-study.mjs';
+import { studyLine } from '../app/openings/opening-study.mjs';
 import {
   openingProgress,
   saveOpeningProgress,
-} from '../app/opening-progress.mjs';
+} from '../app/openings/opening-progress.mjs';
 import { Chess } from 'chess.js';
 import { createApplication } from '../app/server.mjs';
 

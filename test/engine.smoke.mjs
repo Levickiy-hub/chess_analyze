@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { UciEngine, analyzeGame } from '../app/engine.mjs';
-import { Store } from '../app/database.mjs';
-import { normalizeGame } from '../app/domain.mjs';
+import { UciEngine, analyzeGame } from '../app/analysis/engine.mjs';
+import { Store } from '../app/storage/database.mjs';
+import { normalizeGame } from '../app/chess/domain.mjs';
 import { Chess } from 'chess.js';
 
 test(

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Store } from '../app/database.mjs';
-import { analytics } from '../app/analytics.mjs';
-import { coachReport } from '../app/coach.mjs';
-import { selectGames } from '../app/analytics.mjs';
+import { Store } from '../app/storage/database.mjs';
+import { analytics } from '../app/analytics/analytics.mjs';
+import { coachReport } from '../app/training/coach.mjs';
+import { selectGames } from '../app/analytics/selection.mjs';
 
 const filename = path.resolve(process.argv[2] ?? 'data/chess.sqlite');
 if (!fs.existsSync(filename))

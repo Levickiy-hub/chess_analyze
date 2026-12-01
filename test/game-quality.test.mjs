@@ -5,7 +5,7 @@ import {
   gameQualityHTML,
   chesscomAccuracy,
 } from '../public/game-quality.mjs';
-import { gameListRow } from '../app/game-list.mjs';
+import { gameListRow } from '../app/games/game-list.mjs';
 import { createApplication } from '../app/server.mjs';
 
 test('quality separates both players and matches the history score for either player color', () => {

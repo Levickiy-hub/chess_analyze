@@ -1,14 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Store } from '../app/database.mjs';
-import { practiceAction, practiceDashboard } from '../app/practice.mjs';
+import { Store } from '../app/storage/database.mjs';
+import {
+  practiceAction,
+  practiceDashboard,
+} from '../app/training/practice.mjs';
 import {
   startLearning,
   learningReport,
   learningSample,
   learningCandidates,
-} from '../app/learning.mjs';
-import { finishAnalysis } from '../app/domain.mjs';
+} from '../app/training/learning.mjs';
+import { finishAnalysis } from '../app/chess/domain.mjs';
 const now = Date.parse('2026-11-26T12:00:00Z'),
   day = 86400000;
 function fixture() {

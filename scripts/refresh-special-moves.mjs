@@ -1,12 +1,16 @@
 import { fileURLToPath } from 'node:url';
-import { Store } from '../app/database.mjs';
-import { UciEngine, PRESETS, specialSearchLimits } from '../app/engine.mjs';
+import { Store } from '../app/storage/database.mjs';
+import {
+  UciEngine,
+  PRESETS,
+  specialSearchLimits,
+} from '../app/analysis/engine.mjs';
 import {
   SPECIAL_VERSION,
   sacrificeCandidate,
   annotateSpecialMoves,
-} from '../app/special-moves.mjs';
-import { digest } from '../app/domain.mjs';
+} from '../app/chess/special-moves.mjs';
+import { digest } from '../app/chess/domain.mjs';
 
 const args = process.argv.slice(2),
   profile = args[0];

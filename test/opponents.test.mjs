@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { opponentRatings, strongestOpponent } from '../app/opponents.mjs';
-import { analytics } from '../app/analytics.mjs';
-import { Store } from '../app/database.mjs';
-import { opponentKind } from '../app/opponent-kind.mjs';
-import { normalizeGame, upgradeSavedGame } from '../app/domain.mjs';
+import {
+  opponentRatings,
+  strongestOpponent,
+} from '../app/analytics/opponents.mjs';
+import { analytics } from '../app/analytics/analytics.mjs';
+import { Store } from '../app/storage/database.mjs';
+import { opponentKind } from '../app/games/opponent-kind.mjs';
+import { normalizeGame, upgradeSavedGame } from '../app/chess/domain.mjs';
 
 const games = [
   {

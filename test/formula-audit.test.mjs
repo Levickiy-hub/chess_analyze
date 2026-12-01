@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { Store } from '../app/database.mjs';
-import { analytics, selectGames } from '../app/analytics.mjs';
+import { Store } from '../app/storage/database.mjs';
+import { analytics } from '../app/analytics/analytics.mjs';
+import { selectGames } from '../app/analytics/selection.mjs';
 import {
   normalizeGame,
   moveQuality,
@@ -13,9 +14,12 @@ import {
   sustainedAdvantage,
   FORMULA_VERSION,
   isPrematureDraw,
-} from '../app/domain.mjs';
-import { nextPuzzleReview, puzzleCandidate } from '../app/training.mjs';
-import { UciEngine } from '../app/engine.mjs';
+} from '../app/chess/domain.mjs';
+import {
+  nextPuzzleReview,
+  puzzleCandidate,
+} from '../app/training/training.mjs';
+import { UciEngine } from '../app/analysis/engine.mjs';
 
 const pgn = (result) =>
   `[White "tester"]\n[Black "other"]\n[Result "${result}"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 ${result}`;
@@ -368,7 +372,7 @@ test('ambiguous old zero evaluations and bound scores are excluded during lazy u
 
 test('remaining clock uses the last known value and jobs deduplicate repeated IDs', async () => {
   const s = fixture();
-  const { JobRunner } = await import('../app/jobs.mjs');
+  const { JobRunner } = await import('../app/runtime/jobs.mjs');
   const runner = new JobRunner(s);
   try {
     const game = insert(s, '1', {
@@ -426,7 +430,7 @@ test('spaced repetition does not double intervals for early repeated solutions',
 });
 
 test('coach rounds percentage-point change after subtracting unrounded rates', async () => {
-  const { coachReport } = await import('../app/coach.mjs'),
+  const { coachReport } = await import('../app/training/coach.mjs'),
     games = [],
     analyses = new Map();
   for (let i = 0; i < 6; i++) {

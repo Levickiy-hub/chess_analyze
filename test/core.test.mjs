@@ -9,11 +9,13 @@ import {
   boardFeatures,
   mean,
   expectation,
-} from '../app/domain.mjs';
-import { Store } from '../app/database.mjs';
-import { analytics, selectGames, localTime } from '../app/analytics.mjs';
-import { JobRunner } from '../app/jobs.mjs';
-import { ChessCom } from '../app/chesscom.mjs';
+} from '../app/chess/domain.mjs';
+import { Store } from '../app/storage/database.mjs';
+import { analytics } from '../app/analytics/analytics.mjs';
+import { selectGames } from '../app/analytics/selection.mjs';
+import { localTime } from '../app/analytics/helpers.mjs';
+import { JobRunner } from '../app/runtime/jobs.mjs';
+import { ChessCom } from '../app/integrations/chesscom.mjs';
 
 const pgn =
   '[Event "Test"]\n[White "tester"]\n[Black "opponent"]\n[Result "1-0"]\n[Date "2026.07.01"]\n[TimeControl "300+2"]\n\n1. e4 {[%clk 0:04:59]} e5 {[%clk 0:05:00]} 2. Nf3 {[%clk 0:04:58]} 1-0';

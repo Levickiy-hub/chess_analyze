@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { positionHistory } from '../app/position-history.mjs';
+import { positionHistory } from '../app/games/position-history.mjs';
 import { positionHistoryHTML } from '../public/position-lab.mjs';
 import { createApplication } from '../app/server.mjs';
 

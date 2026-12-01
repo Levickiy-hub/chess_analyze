@@ -1,3 +1,4 @@
+import { subscribeJobEvents } from './job-events.mjs';
 import { reviewControlsHTML, reviewBranchesHTML } from './review-controls.mjs';
 import { mountOpeningTreePreview } from './opening-preview.mjs';
 import { gameQualityHTML, compactGameQuality } from './game-quality.mjs';
@@ -504,7 +505,11 @@ function specialMovesHTML(r) {
                 ${esc(label(key))}: ${fmt(stats[key]?.count ?? 0)}
               </strong>
               <div class="section-actions">
-                ${(stats[key]?.examples ?? []).map((m) => linkGame(m.gameId, m.ply, esc(m.san + ' · ' + m.opponent))).join('')}
+                ${(stats[key]?.examples ?? [])
+                  .map((m) =>
+                    linkGame(m.gameId, m.ply, esc(m.san + ' · ' + m.opponent)),
+                  )
+                  .join('')}
               </div>
             </div>
           `,
@@ -586,7 +591,30 @@ function dashboard(r) {
         : profile?.stats?.['chess_' + rating?.format]?.last?.rating;
   return /* HTML */ `
     <div class="grid four">
-      ${metric('Партий в выборке', fmt(s.games), `${fmt(s.activeDays)} активных дней`, '▤')}${metric('Рейтинг · ' + esc(rating?.format ?? 'нет формата'), fmt(official ?? rating?.currentObserved), official ? 'По Chess.com stats' : 'Наблюдаемый до последней партии', '⌁')}${metric('Победы', percent(s.winRate), `Победы: ${fmt(s.wins)} · Ничьи: ${fmt(s.draws)} · Поражения: ${fmt(s.losses)}`, '◈')}${metric('Качество ходов', score(s.accuracy) + '<small> / 100</small>', `${fmt(s.evaluated)} ходов · собственная методика`, '◎')}
+      ${metric(
+        'Партий в выборке',
+        fmt(s.games),
+        `${fmt(s.activeDays)} активных дней`,
+        '▤',
+      )}
+      ${metric(
+        'Рейтинг · ' + esc(rating?.format ?? 'нет формата'),
+        fmt(official ?? rating?.currentObserved),
+        official ? 'По Chess.com stats' : 'Наблюдаемый до последней партии',
+        '⌁',
+      )}
+      ${metric(
+        'Победы',
+        percent(s.winRate),
+        `Победы: ${fmt(s.wins)} · Ничьи: ${fmt(s.draws)} · Поражения: ${fmt(s.losses)}`,
+        '◈',
+      )}
+      ${metric(
+        'Качество ходов',
+        score(s.accuracy) + '<small> / 100</small>',
+        `${fmt(s.evaluated)} ходов · собственная методика`,
+        '◎',
+      )}
     </div>
     <div class="grid wide">
       ${section(
@@ -601,7 +629,8 @@ function dashboard(r) {
             )
           : empty('Импортируйте рейтинговые партии.'),
         esc(rating?.format ?? ''),
-      )}${section(
+      )}
+      ${section(
         'Игра белыми и чёрными',
         r.colors
           .map(
@@ -634,7 +663,12 @@ function dashboard(r) {
       )}
     </div>
     <div class="grid wide">
-      ${section('Ваш дебютный репертуар', openingTable(r.openings.slice(0, 5)), '<a href="#openings">Все дебюты</a>')}${section(
+      ${section(
+        'Ваш дебютный репертуар',
+        openingTable(r.openings.slice(0, 5)),
+        '<a href="#openings">Все дебюты</a>',
+      )}
+      ${section(
         'Качество по стадиям',
         r.phases
           .map(
@@ -654,10 +688,30 @@ function dashboard(r) {
       )}
     </div>
     <div class="grid two">
-      ${section('На чём сосредоточиться', habitCardsHTML(state.habits, 1))}${section('Когда вы играете лучше', heatmap(r))}
+      ${section('На чём сосредоточиться', habitCardsHTML(state.habits, 1))}
+      ${section('Когда вы играете лучше', heatmap(r))}
     </div>
     <div class="grid four">
-      ${metric('Средняя длина партии', fmt(s.averageMoves, 1) + '<small> хода</small>', `${fmt(s.plies)} полуходов всего`)}${metric('Время за игрой', hours(s.totalSeconds), `Продолжительность известна для ${s.durationCoverage} партий`)}${metric('Лучшая серия побед', fmt(s.bestWinStreak), `${Object.values(state.filters).some((v) => v !== '') ? 'По выбранным фильтрам' : 'Вся загруженная история'} · без поражений: ${s.bestUnbeatenStreak}${s.streakExcluded ? ' · без точного времени исключено: ' + s.streakExcluded : ''}`)}${metric('Средняя потеря', fmt(s.acpl, 1) + '<small> cp</small>', 'По вашим ходам, включая нули')}
+      ${metric(
+        'Средняя длина партии',
+        fmt(s.averageMoves, 1) + '<small> хода</small>',
+        `${fmt(s.plies)} полуходов всего`,
+      )}
+      ${metric(
+        'Время за игрой',
+        hours(s.totalSeconds),
+        `Продолжительность известна для ${s.durationCoverage} партий`,
+      )}
+      ${metric(
+        'Лучшая серия побед',
+        fmt(s.bestWinStreak),
+        `${Object.values(state.filters).some((v) => v !== '') ? 'По выбранным фильтрам' : 'Вся загруженная история'} · без поражений: ${s.bestUnbeatenStreak}${s.streakExcluded ? ' · без точного времени исключено: ' + s.streakExcluded : ''}`,
+      )}
+      ${metric(
+        'Средняя потеря',
+        fmt(s.acpl, 1) + '<small> cp</small>',
+        'По вашим ходам, включая нули',
+      )}
     </div>
     ${section('Качество ходов', moveQualityHTML(r) + specialMovesHTML(r))}
   `;
@@ -732,7 +786,11 @@ function mountRatingCharts(r) {
 function openingsView(r) {
   return /* HTML */ `
     <div class="grid wide">
-      ${section('Результативность дебютов', openingTable(r.openings))}${section('Дерево дебютов', '<a class="button secondary" href="#tree">Открыть дерево</a>')}
+      ${section('Результативность дебютов', openingTable(r.openings))}
+      ${section(
+        'Дерево дебютов',
+        '<a class="button secondary" href="#tree">Открыть дерево</a>',
+      )}
     </div>
     ${section(
       'Качество дебюта и первые ошибки',
@@ -863,37 +921,54 @@ function treeView(r) {
         .join('')}
     </nav>
   `;
-  return `${section('Персональное дерево дебютов', openingTreePerspectiveHTML(r.filter.color, valid.length) + controls + breadcrumbs + openingTreeDiagram(node, { path: valid, depth, branches }) + '<p class="method">Нажмите на ход, чтобы раскрыть ветвь. Зелёный — побед больше 50%, красный — меньше 50%.</p>')}<br><div class="grid two">${section(
-    'Все продолжения выбранной позиции',
-    /* HTML */ `
-      <div id="tree-continuations">
-        ${table(
-          ['Следующий ход', 'Партий', 'Победы', 'Продолжить'],
-          items.map(
-            ([uci, n]) => /* HTML */ `
-              <tr>
-                <td>
-                  <strong>
-                    ${esc(openingMoveLabel(n.san, valid.length + 1))}
-                  </strong>
-                </td>
-                <td>${n.games}</td>
-                <td>${percent((100 * n.wins) / n.games)}</td>
-                <td>
-                  <button
-                    class="button secondary small"
-                    data-tree="${esc(uci)}"
-                  >
-                    Открыть ветвь
-                  </button>
-                </td>
-              </tr>
-            `,
-          ),
-        )}
-      </div>
-    `,
-  )}${section('Позиция варианта', '<div id="tree-board" class="mini-board"></div><p class="method">До 24 полуходов. Транспозиции не объединяются.</p>')}</div>`;
+  return /* HTML */ `
+    ${section(
+      'Персональное дерево дебютов',
+      openingTreePerspectiveHTML(r.filter.color, valid.length) +
+        controls +
+        breadcrumbs +
+        openingTreeDiagram(node, { path: valid, depth, branches }) +
+        '<p class="method">Нажмите на ход, чтобы раскрыть ветвь. Зелёный — побед больше 50%, красный — меньше 50%.</p>',
+    )}
+    <br />
+    <div class="grid two">
+      ${section(
+        'Все продолжения выбранной позиции',
+        /* HTML */ `
+          <div id="tree-continuations">
+            ${table(
+              ['Следующий ход', 'Партий', 'Победы', 'Продолжить'],
+              items.map(
+                ([uci, n]) => /* HTML */ `
+                  <tr>
+                    <td>
+                      <strong>
+                        ${esc(openingMoveLabel(n.san, valid.length + 1))}
+                      </strong>
+                    </td>
+                    <td>${n.games}</td>
+                    <td>${percent((100 * n.wins) / n.games)}</td>
+                    <td>
+                      <button
+                        class="button secondary small"
+                        data-tree="${esc(uci)}"
+                      >
+                        Открыть ветвь
+                      </button>
+                    </td>
+                  </tr>
+                `,
+              ),
+            )}
+          </div>
+        `,
+      )}
+      ${section(
+        'Позиция варианта',
+        '<div id="tree-board" class="mini-board"></div><p class="method">До 24 полуходов. Транспозиции не объединяются.</p>',
+      )}
+    </div>
+  `;
 }
 function stagesView(r) {
   return /* HTML */ `
@@ -950,7 +1025,8 @@ function stagesView(r) {
           ),
         ) +
           '<p class="subtle">Порог сохранялся не менее двух ваших последовательных ходов.</p>',
-      )}${section(
+      )}
+      ${section(
         'Упущенные возможности',
         /* HTML */ `
           <div class="stat-strip">
@@ -971,24 +1047,31 @@ function stagesView(r) {
   `;
 }
 function endingsView(r) {
-  return `${section(
-    'Как вы играете окончания',
-    table(
-      ['Тип', 'Партий', 'Победы', 'Качество', 'ACPL', 'Ходов'],
-      r.endings.map(
-        (e) => /* HTML */ `
-          <tr>
-            <td>${esc(label(e.key))}</td>
-            <td>${e.games}</td>
-            <td>${percent(e.winRate)}</td>
-            <td>${score(e.accuracy)}</td>
-            <td>${fmt(e.acpl, 1)}</td>
-            <td>${e.evaluated}</td>
-          </tr>
-        `,
+  return /* HTML */ `
+    ${section(
+      'Как вы играете окончания',
+      table(
+        ['Тип', 'Партий', 'Победы', 'Качество', 'ACPL', 'Ходов'],
+        r.endings.map(
+          (e) => /* HTML */ `
+            <tr>
+              <td>${esc(label(e.key))}</td>
+              <td>${e.games}</td>
+              <td>${percent(e.winRate)}</td>
+              <td>${score(e.accuracy)}</td>
+              <td>${fmt(e.acpl, 1)}</td>
+              <td>${e.evaluated}</td>
+            </tr>
+          `,
+        ),
       ),
-    ),
-  )}<br>${section('О границах анализа', '<p class="method">Тип окончания определяется оставшимися фигурами, а качество — ходами в эндшпиле. Это оценка Stockfish и структурная классификация, а не доказательство теоретического результата. Таблицы Syzygy здесь не подключены.</p>')}`;
+    )}
+    <br />
+    ${section(
+      'О границах анализа',
+      '<p class="method">Тип окончания определяется оставшимися фигурами, а качество — ходами в эндшпиле. Это оценка Stockfish и структурная классификация, а не доказательство теоретического результата. Таблицы Syzygy здесь не подключены.</p>',
+    )}
+  `;
 }
 function tacticsView(r) {
   return /* HTML */ `
@@ -1010,7 +1093,8 @@ function tacticsView(r) {
             `,
           ),
         ),
-      )}${section('Качество ходов', moveQualityHTML(r) + specialMovesHTML(r))}
+      )}
+      ${section('Качество ходов', moveQualityHTML(r) + specialMovesHTML(r))}
     </div>
     <p class="method">
       Вилки и связки — возможные мотивы; проверяйте их в позиции.
@@ -1019,36 +1103,56 @@ function tacticsView(r) {
   `;
 }
 function positionsView(r) {
-  return `${section(
-    'Позиционная структура',
-    table(
-      [
-        'Признак',
-        'Среднее на позицию',
-        'Оценено ходов',
-        'Качество при наличии',
-        'Пример',
-      ],
-      r.positional.map(
-        (p) => /* HTML */ `
-          <tr>
-            <td>${esc(label(p.key))}</td>
-            <td>${fmt(p.average, 2)}</td>
-            <td>${p.qualityWhenPresent.evaluated}</td>
-            <td>${score(p.qualityWhenPresent.accuracy)}</td>
-            <td>
-              ${p.examples[0] ? linkGame(p.examples[0].gameId, p.examples[0].ply, 'Позиция') : ''}
-            </td>
-          </tr>
-        `,
+  return /* HTML */ `
+    ${section(
+      'Позиционная структура',
+      table(
+        [
+          'Признак',
+          'Среднее на позицию',
+          'Оценено ходов',
+          'Качество при наличии',
+          'Пример',
+        ],
+        r.positional.map(
+          (p) => /* HTML */ `
+            <tr>
+              <td>${esc(label(p.key))}</td>
+              <td>${fmt(p.average, 2)}</td>
+              <td>${p.qualityWhenPresent.evaluated}</td>
+              <td>${score(p.qualityWhenPresent.accuracy)}</td>
+              <td>
+                ${p.examples[0] ? linkGame(p.examples[0].gameId, p.examples[0].ply, 'Позиция') : ''}
+              </td>
+            </tr>
+          `,
+        ),
       ),
-    ),
-  )}<p class="method">Особенности позиции сами по себе не считаются ошибками.</p>`;
+    )}
+    <p class="method">
+      Особенности позиции сами по себе не считаются ошибками.
+    </p>
+  `;
 }
 function timeView(r) {
   return /* HTML */ `
     <div class="grid four">
-      ${metric('Среднее время на ход', fmt(r.time.mean, 1) + '<small> с</small>', `${r.time.clockMoves} ходов с отметками`)}${metric('Медиана', fmt(r.time.median, 1) + '<small> с</small>', 'По известному времени обдумывания')}${metric('Поражения по времени', r.time.timeouts, 'По исходным кодам завершения')}${metric('Остаток в конце', clock(r.time.remaining), 'Последний известный clock игрока')}
+      ${metric(
+        'Среднее время на ход',
+        fmt(r.time.mean, 1) + '<small> с</small>',
+        `${r.time.clockMoves} ходов с отметками`,
+      )}
+      ${metric(
+        'Медиана',
+        fmt(r.time.median, 1) + '<small> с</small>',
+        'По известному времени обдумывания',
+      )}
+      ${metric('Поражения по времени', r.time.timeouts, 'По исходным кодам завершения')}
+      ${metric(
+        'Остаток в конце',
+        clock(r.time.remaining),
+        'Последний известный clock игрока',
+      )}
     </div>
     <div class="grid two">
       ${section(
@@ -1070,7 +1174,8 @@ function timeView(r) {
               `,
             ),
           ),
-      )}${section(
+      )}
+      ${section(
         'Игра в цейтноте',
         /* HTML */ `
           <div class="stat-strip">
@@ -1101,7 +1206,8 @@ function sessionsView(r) {
           r.sessionPosition.map((s) => s.accuracy),
           { labels: r.sessionPosition.map((s) => 'Партия ' + s.position) },
         ),
-      )}${section(
+      )}
+      ${section(
         'После предыдущего результата',
         table(
           ['После', 'Следующих партий', 'Победы', 'Качество'],
@@ -1204,7 +1310,15 @@ function opponentsView(r) {
     );
   return /* HTML */ `
     <div class="grid two">
-      ${highlight('Сильнейший соперник', r.strongestOpponent, 'Нет встреч с известным рейтингом в этой выборке.')}${highlight('Сильнейший побеждённый соперник', r.strongestDefeatedOpponent, 'Нет побед с известным рейтингом соперника в этой выборке.')}
+      ${highlight(
+        'Сильнейший соперник',
+        r.strongestOpponent,
+        'Нет встреч с известным рейтингом в этой выборке.',
+      )}${highlight(
+        'Сильнейший побеждённый соперник',
+        r.strongestDefeatedOpponent,
+        'Нет побед с известным рейтингом соперника в этой выборке.',
+      )}
     </div>
     <p class="subtle">
       Максимальный рейтинг на момент встречи в выбранной выборке.
@@ -1275,32 +1389,43 @@ function opponentsView(r) {
   `;
 }
 function skillsView(r) {
-  return `${section(
-    'Профиль игровых решений',
-    `${skillProfileControls(r.skillProfile, r.timezone)}${skillRadar(r.skills)}<p class="method">100 — отсутствие потерь оценки в выборке, а не уровень мастерства. Реализация — доля побед после перевеса.</p>${skillCards(r.skills)}${(
-      r.skillProfile?.notes ?? []
-    )
-      .map(
-        (note) => /* HTML */ `
-          <p class="method">${esc(note)}</p>
-        `,
-      )
-      .join(
-        '',
-      )}<p class="method">Минимум для оценки: ${r.skillProfile?.minMoves ?? 30} ходов в ${r.skillProfile?.minGames ?? 5} партиях.</p>`,
-  )}<br>${section(
-    'Сравнение периодов',
-    /* HTML */ `
-      <p class="method">Выберите период в фильтрах.</p>
-      <button
-        class="button secondary"
-        data-action="compare"
-      >
-        Сравнить с предыдущим периодом
-      </button>
-      <div id="comparison"></div>
-    `,
-  )}`;
+  return /* HTML */ `
+    ${section(
+      'Профиль игровых решений',
+      /* HTML */ `
+        ${skillProfileControls(r.skillProfile, r.timezone)}${skillRadar(r.skills)}
+        <p class="method">
+          100 — отсутствие потерь оценки в выборке, а не уровень мастерства.
+          Реализация — доля побед после перевеса.
+        </p>
+        ${skillCards(r.skills)}${(r.skillProfile?.notes ?? [])
+          .map(
+            (note) => /* HTML */ `
+              <p class="method">${esc(note)}</p>
+            `,
+          )
+          .join('')}
+        <p class="method">
+          Минимум для оценки: ${r.skillProfile?.minMoves ?? 30} ходов в
+          ${r.skillProfile?.minGames ?? 5} партиях.
+        </p>
+      `,
+    )}
+    <br />
+    ${section(
+      'Сравнение периодов',
+      /* HTML */ `
+        <p class="method">Выберите период в фильтрах.</p>
+        <button
+          class="button secondary"
+          data-action="compare"
+        >
+          Сравнить с предыдущим периодом
+        </button>
+        <div id="comparison"></div>
+      `,
+    )}
+  `;
 }
 
 function coachPlanKey() {
@@ -1420,7 +1545,11 @@ async function gamesView() {
               </td>
               <td>${compactGameQuality(g.accuracy, g.opponentAccuracy)}</td>
               <td>
-                ${compactGameQuality(g.chesscomAccuracy, g.opponentChesscomAccuracy, { percent: true })}
+                ${compactGameQuality(
+                  g.chesscomAccuracy,
+                  g.opponentChesscomAccuracy,
+                  { percent: true },
+                )}
               </td>
               <td data-game-analysis="${esc(g.id)}">
                 ${analysisStatusHTML(g.analysisInfo, { compact: true })}
@@ -1623,7 +1752,8 @@ async function settingsView() {
             ${state.jobs.map(jobHTML).join('') || empty('Заданий пока нет.')}
           </div>
         `,
-      )}${section(
+      )}
+      ${section(
         'Параметры приложения',
         /* HTML */ `
           <form
@@ -1722,7 +1852,17 @@ async function settingsView() {
             .map(
               ([k, v]) => /* HTML */ `
                 <dt>
-                  ${esc({ accuracy: 'Качество ходов', acpl: 'ACPL', phases: 'Стадии', motifs: 'Мотивы', rating: 'Рейтинг', sessions: 'Сессии', time: 'Время' }[k] ?? k)}
+                  ${esc(
+                    {
+                      accuracy: 'Качество ходов',
+                      acpl: 'ACPL',
+                      phases: 'Стадии',
+                      motifs: 'Мотивы',
+                      rating: 'Рейтинг',
+                      sessions: 'Сессии',
+                      time: 'Время',
+                    }[k] ?? k,
+                  )}
                 </dt>
                 <dd>${esc(v)}</dd>
               `,
@@ -1888,9 +2028,11 @@ async function loadBoot() {
         `,
       )
       .join('') || '<option>Добавьте профиль</option>';
+  ensureJobEvents();
 }
 
 async function render() {
+  clearTimeout(state.practiceTimer);
   state.treePreview?.dispose();
   state.treePreview = null;
   state.puzzle?.replay?.stop();
@@ -2012,6 +2154,7 @@ async function render() {
       decorate();
       mountPuzzleBoards();
       paintTrainingJobs();
+      schedulePracticeRefresh();
       return;
     }
     if (view === 'dashboard')
@@ -2030,8 +2173,10 @@ async function render() {
               ${r.coverage.estimated ? '<strong>Предварительные показатели.</strong> ' + r.coverage.recovered + ' партий с историческими оценками.' : ''}
               Новый анализ:
               <strong>${r.coverage.verified}</strong>
-              из ${r.sample}
-              партий.${r.coverage.missing ? ' Без оценок: ' + r.coverage.missing + '.' : ''}${r.coverage.boundedMoves ? ' Граничные оценки исключены из качества: ' + r.coverage.boundedMoves + ' ваших ходов.' : ''}${r.coverage.invalidatedPositions ? ' Старых сомнительных нулевых оценок: ' + r.coverage.invalidatedPositions + '.' : ''}
+              из ${r.sample} партий.
+              ${r.coverage.missing ? ' Без оценок: ' + r.coverage.missing + '.' : ''}
+              ${r.coverage.boundedMoves ? ' Граничные оценки исключены из качества: ' + r.coverage.boundedMoves + ' ваших ходов.' : ''}
+              ${r.coverage.invalidatedPositions ? ' Старых сомнительных нулевых оценок: ' + r.coverage.invalidatedPositions + '.' : ''}
             </span>
             <a href="#settings">
               ${r.coverage.estimated ? 'Запустить новый анализ' : 'Методика'}
@@ -2105,92 +2250,129 @@ async function startJob(kind, extra = {}) {
         puzzles: 'генерация задач',
       }[kind],
   );
-  await pollJobs();
+  ensureJobEvents();
   return job;
 }
-async function pollJobs() {
-  if (!state.profile || state.pollingJobs) return;
-  state.pollingJobs = true;
+function ensureJobEvents() {
+  if (!state.eventsEnabled) return;
+  if (state.jobEventsProfile === state.profile && state.jobEvents) return;
+  const switched = state.jobEventsProfile !== state.profile;
+  state.jobEvents?.close();
+  state.jobEvents = null;
+  state.jobEventsProfile = state.profile;
+  if (switched) {
+    state.jobs = [];
+    state.jobsInitialized = false;
+  }
+  if (!state.profile) return;
   const profile = state.profile;
-  try {
-    const previous = state.jobs;
-    const jobs = await api('/api/jobs');
-    if (state.profile !== profile) return;
-    state.jobs = jobs;
-    const active = state.jobs.find((j) => j.status === 'running');
-    $('#job-status').textContent = active
-      ? `${active.kind === 'analysis' ? 'Stockfish' : active.kind === 'puzzles' ? 'Позиции' : 'Импорт'}: ${active.data.done ?? 0}/${active.data.total || '…'}`
-      : 'Stockfish готов';
-    paintTrainingJobs();
-    if (
-      location.hash === '#training' &&
-      !state.puzzle &&
-      state.training?.nextDue &&
-      Date.parse(state.training.nextDue) <= Date.now()
-    ) {
+  state.jobEvents = subscribeJobEvents({
+    url: '/api/jobs/events?' + new URLSearchParams({ profile }),
+    onJobs: (jobs) => applyJobs(jobs, profile),
+    onError: () => {
+      if (state.profile === profile)
+        $('#job-status').textContent = 'Переподключение к очереди…';
+    },
+  });
+}
+async function applyJobs(jobs, profile) {
+  if (state.profile !== profile) return;
+  const previous = state.jobs,
+    initialized = state.jobsInitialized;
+  state.jobsInitialized = true;
+  state.jobs = jobs;
+  const active = state.jobs.find((j) => j.status === 'running');
+  $('#job-status').textContent = active
+    ? `${active.kind === 'analysis' ? 'Stockfish' : active.kind === 'puzzles' ? 'Позиции' : 'Импорт'}: ${active.data.done ?? 0}/${active.data.total || '…'}`
+    : 'Stockfish готов';
+  paintTrainingJobs();
+  if (
+    location.hash === '#training' &&
+    !state.puzzle &&
+    state.training?.nextDue &&
+    Date.parse(state.training.nextDue) <= Date.now()
+  ) {
+    await render();
+    return;
+  }
+  if (location.hash === '#games') {
+    const changed =
+      state.jobs.some(
+        (j) =>
+          j.kind === 'analysis' &&
+          (!previous.find((p) => p.id === j.id) ||
+            previous.find((p) => p.id === j.id).status !== j.status ||
+            previous.find((p) => p.id === j.id).data.index !== j.data.index ||
+            previous.find((p) => p.id === j.id).data.currentGame !==
+              j.data.currentGame),
+      ) ||
+      previous.some(
+        (p) =>
+          p.kind === 'analysis' &&
+          ['running', 'queued'].includes(p.status) &&
+          !state.jobs.some((j) => j.id === p.id),
+      );
+    if (changed) {
       await render();
       return;
     }
-    if (location.hash === '#games') {
-      const changed =
-        state.jobs.some(
-          (j) =>
-            j.kind === 'analysis' &&
-            (!previous.find((p) => p.id === j.id) ||
-              previous.find((p) => p.id === j.id).status !== j.status ||
-              previous.find((p) => p.id === j.id).data.index !== j.data.index ||
-              previous.find((p) => p.id === j.id).data.currentGame !==
-                j.data.currentGame),
-        ) ||
-        previous.some(
-          (p) =>
-            p.kind === 'analysis' &&
-            ['running', 'queued'].includes(p.status) &&
-            !state.jobs.some((j) => j.id === p.id),
+    const queue = analysisQueue(state.jobs);
+    for (const cell of $$('[data-game-analysis]')) {
+      const row = state.gameRows?.find(
+        (r) => r.id === cell.dataset.gameAnalysis,
+      );
+      if (row)
+        cell.innerHTML = analysisStatusHTML(
+          withAnalysisJob(row.analysisInfo, queue.get(row.id)),
+          { compact: true },
         );
-      if (changed) {
-        await render();
-        return;
-      }
-      const queue = analysisQueue(state.jobs);
-      for (const cell of $$('[data-game-analysis]')) {
-        const row = state.gameRows?.find(
-          (r) => r.id === cell.dataset.gameAnalysis,
-        );
-        if (row)
-          cell.innerHTML = analysisStatusHTML(
-            withAnalysisJob(row.analysisInfo, queue.get(row.id)),
-            { compact: true },
-          );
-      }
     }
-    if ($('#jobs')) {
-      $('#jobs').innerHTML =
-        state.jobs.map(jobHTML).join('') || empty('Заданий пока нет.');
-      decorate();
-    }
-    if (
-      previous.length &&
-      state.jobs.some(
-        (j) =>
-          j.status === 'completed' &&
-          previous.find((p) => p.id === j.id)?.status !== 'completed',
-      )
-    ) {
-      toast('Фоновое задание завершено. Данные обновлены.');
-      await loadBoot();
-      if (
-        !location.hash.startsWith('#game') &&
-        !state.puzzle &&
-        !state.openingStudy?.practice &&
-        !state.positionLab
-      )
-        await render();
-    }
-  } catch {
-  } finally {
-    state.pollingJobs = false;
   }
+  if ($('#jobs')) {
+    $('#jobs').innerHTML =
+      state.jobs.map(jobHTML).join('') || empty('Заданий пока нет.');
+    decorate();
+  }
+  if (
+    initialized &&
+    state.jobs.some(
+      (j) =>
+        j.status === 'completed' &&
+        previous.find((p) => p.id === j.id)?.status !== 'completed',
+    )
+  ) {
+    toast('Фоновое задание завершено. Данные обновлены.');
+    await loadBoot();
+    if (state.profile !== profile) return;
+    if (
+      !location.hash.startsWith('#game') &&
+      !state.puzzle &&
+      !state.openingStudy?.practice &&
+      !state.positionLab
+    )
+      await render();
+  }
+}
+function schedulePracticeRefresh() {
+  clearTimeout(state.practiceTimer);
+  if (location.hash !== '#training' || state.puzzle || !state.training?.nextDue)
+    return;
+  const delay = Date.parse(state.training.nextDue) - Date.now();
+  if (!Number.isFinite(delay) || delay <= 0) return;
+  const profile = state.profile;
+  state.practiceTimer = setTimeout(
+    () => {
+      if (
+        state.profile !== profile ||
+        location.hash !== '#training' ||
+        state.puzzle
+      )
+        return;
+      if (delay > 2147483647) schedulePracticeRefresh();
+      else void render();
+    },
+    Math.min(delay + 50, 2147483647),
+  );
 }
 
 document.addEventListener('click', (event) => {
@@ -2226,7 +2408,7 @@ document.addEventListener('click', async (event) => {
           method: 'POST',
           body: {},
         });
-        await pollJobs();
+        ensureJobEvents();
         toast('Готовим тематические позиции.');
       } finally {
         target.disabled = false;
@@ -2327,7 +2509,7 @@ document.addEventListener('click', async (event) => {
         method: 'POST',
         body: {},
       });
-      await pollJobs();
+      ensureJobEvents();
       return;
     }
     const action = target.dataset.action;
@@ -2486,6 +2668,7 @@ $('#profile').addEventListener('change', async (event) => {
   state.studyNextPractice = undefined;
   state.studyProgress = null;
   await render();
+  ensureJobEvents();
 });
 $('#sync').addEventListener('click', async () => {
   try {
@@ -2961,7 +3144,13 @@ function paintReview() {
       class="subtle"
       role="status"
     >
-      ${esc(s.busy ? 'Stockfish анализирует позицию…' : s.autoPending ? 'Готовится расчёт позиции…' : status.text)}
+      ${esc(
+        s.busy
+          ? 'Stockfish анализирует позицию…'
+          : s.autoPending
+            ? 'Готовится расчёт позиции…'
+            : status.text,
+      )}
     </p>
   `;
   if (s.searchError)
@@ -4071,7 +4260,7 @@ async function trainingAction(event, target) {
           restart: action === 'learning-restart',
         },
       });
-      await pollJobs();
+      ensureJobEvents();
       await render();
       toast('Цикл начат. Stockfish готовит первые позиции.');
     } finally {
@@ -4190,14 +4379,28 @@ async function refreshOnReturn() {
     state.refreshing = false;
   }
 }
-window.addEventListener('focus', () => void refreshOnReturn());
-document.addEventListener('visibilitychange', () => void refreshOnReturn());
+window.addEventListener('focus', () => {
+  ensureJobEvents();
+  void refreshOnReturn();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    ensureJobEvents();
+    void refreshOnReturn();
+  }
+});
+window.addEventListener('pagehide', () => {
+  state.jobEvents?.close();
+  state.jobEvents = null;
+  clearTimeout(state.practiceTimer);
+});
+window.addEventListener('pageshow', () => ensureJobEvents());
 
 try {
   await loadBoot();
   await render();
-  await pollJobs();
-  setInterval(() => void pollJobs(), 3000);
+  state.eventsEnabled = true;
+  ensureJobEvents();
 } catch (error) {
   showError(error);
 }
@@ -4426,7 +4629,12 @@ function paintOpeningStudy() {
           id="study-feedback"
           role="status"
         >
-          ${esc(s.message || (s.practice ? 'Сделайте ход выбранного варианта. Соперник отвечает автоматически.' : 'Листайте ходы и следите за положением фигур.'))}
+          ${esc(
+            s.message ||
+              (s.practice
+                ? 'Сделайте ход выбранного варианта. Соперник отвечает автоматически.'
+                : 'Листайте ходы и следите за положением фигур.'),
+          )}
         </p>
         ${
           s.practice

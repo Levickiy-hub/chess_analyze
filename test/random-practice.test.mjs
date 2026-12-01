@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Store } from '../app/database.mjs';
-import { startLearning } from '../app/learning.mjs';
+import { Store } from '../app/storage/database.mjs';
+import { startLearning } from '../app/training/learning.mjs';
 import {
   practiceAction,
   practiceDashboard,
   randomPracticePuzzle,
-} from '../app/practice.mjs';
-import { randomPuzzleCandidates } from '../app/training.mjs';
-import { JobRunner } from '../app/jobs.mjs';
-import { finishAnalysis } from '../app/domain.mjs';
+} from '../app/training/practice.mjs';
+import { randomPuzzleCandidates } from '../app/training/training.mjs';
+import { JobRunner } from '../app/runtime/jobs.mjs';
+import { finishAnalysis } from '../app/chess/domain.mjs';
 import { learningViewHTML } from '../public/learning-view.mjs';
 
 const now = Date.parse('2026-11-26T12:00:00Z');

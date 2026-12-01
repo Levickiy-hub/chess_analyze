@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { normalizeGame } from '../app/domain.mjs';
+import { normalizeGame } from '../app/chess/domain.mjs';
 import { ReviewTree } from '../public/review-tree.mjs';
-import { positionRequest } from '../app/position-request.mjs';
+import { positionRequest } from '../app/chess/position-request.mjs';
 
 const game = (moves = '1. e4 e5 2. Nf3 Nc6 *', headers = '') =>
   normalizeGame(

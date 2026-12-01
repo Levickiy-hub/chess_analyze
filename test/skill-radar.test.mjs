@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Store } from '../app/database.mjs';
-import { analytics } from '../app/analytics.mjs';
+import { Store } from '../app/storage/database.mjs';
+import { analytics } from '../app/analytics/analytics.mjs';
 import {
   radarGeometry,
   skillRadar,

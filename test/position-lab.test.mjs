@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
 import { PositionLab } from '../public/position-lab.mjs';
-import { openingPosition } from '../app/opening-position.mjs';
-import { setupPosition } from '../app/setup-position.mjs';
-import { positionRequest } from '../app/position-request.mjs';
+import { openingPosition } from '../app/openings/opening-position.mjs';
+import { setupPosition } from '../app/chess/setup-position.mjs';
+import { positionRequest } from '../app/chess/position-request.mjs';
 import { createApplication } from '../app/server.mjs';
 const fen = (moves) => {
   const b = new Chess();

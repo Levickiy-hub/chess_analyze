@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Store } from '../app/database.mjs';
-import { JobRunner } from '../app/jobs.mjs';
+import { Store } from '../app/storage/database.mjs';
+import { JobRunner } from '../app/runtime/jobs.mjs';
 import {
   saveOpeningProgress,
   openingProgress,
-} from '../app/opening-progress.mjs';
-import { studyLine } from '../app/opening-study.mjs';
+} from '../app/openings/opening-progress.mjs';
+import { studyLine } from '../app/openings/opening-study.mjs';
 import { OpeningStudy } from '../public/opening-study.mjs';
 import { Chess } from 'chess.js';
 
@@ -59,8 +59,17 @@ test('persistent jobs survive restart and cached reads see external SQLite commi
   } finally {
     a?.close();
     b?.close();
-    for (const name of fs.readdirSync(dir))
-      fs.rmSync(path.join(dir, name), { force: true });
-    fs.rmdirSync(dir);
+    const target = path.resolve(dir),
+      temporaryRoot = path.resolve(os.tmpdir()) + path.sep;
+    assert.ok(
+      target.startsWith(temporaryRoot) &&
+        path.basename(target).startsWith('chess-storage-'),
+    );
+    fs.rmSync(target, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100,
+    });
   }
 });

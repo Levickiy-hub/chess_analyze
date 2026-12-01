@@ -5,7 +5,7 @@ import {
   analysisStatusHTML,
   withAnalysisJob,
 } from '../public/analysis-status.mjs';
-import { gameListRow, sortGameRows } from '../app/game-list.mjs';
+import { gameListRow, sortGameRows } from '../app/games/game-list.mjs';
 import { createApplication } from '../app/server.mjs';
 
 const saved = {

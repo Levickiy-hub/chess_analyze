@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSkillProfile, centipawnLoss } from '../app/skill-profile.mjs';
+import {
+  buildSkillProfile,
+  centipawnLoss,
+} from '../app/analytics/skill-profile.mjs';
 
 function data(count = 200) {
   const games = Array.from({ length: count }, (_, i) => ({

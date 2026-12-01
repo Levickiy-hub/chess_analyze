@@ -554,60 +554,63 @@ ${esc(fen)}</textarea>
         : loading
           ? '<p role="status">Ищем позицию…</p>'
           : book
-            ? `${positionHistoryHTML(book.personal)}${
-                book.named.length
-                  ? /* HTML */ `
-                      <p>
-                        <strong>
-                          ${book.named.map((n) => esc(n.eco + ' · ' + n.name)).join('<br>')}
-                        </strong>
-                      </p>
-                    `
-                  : book.total
-                    ? '<p>Позиция встречается внутри справочных линий.</p>'
-                    : '<p>Позиция не найдена в локальном справочнике.</p>'
-              }${
-                book.continuations.length
-                  ? '<h4>Справочные продолжения</h4>' +
-                    book.continuations
-                      .map(
-                        (m) => /* HTML */ `
-                          <p>
-                            <button
-                              class="button secondary small"
-                              data-book-move="${m.uci}"
-                            >
-                              ${esc(m.san)}
-                            </button>
-                            <small>${esc(m.eco + ' · ' + m.name)}</small>
-                          </p>
-                        `,
-                      )
-                      .join('')
-                  : ''
-              }${
-                book.lines.length
-                  ? /* HTML */ `
-                      <details>
-                        <summary>Линии через позицию · ${book.total}</summary>
-                        ${book.lines
-                          .map(
-                            (l) => /* HTML */ `
-                              <p>
-                                <a
-                                  href="#theory"
-                                  data-lab-line="${l.id}"
-                                >
-                                  ${esc(l.eco + ' · ' + l.name)}
-                                </a>
-                              </p>
-                            `,
-                          )
-                          .join('')}
-                      </details>
-                    `
-                  : ''
-              }<small class="subtle">Lichess chess-openings · CC0</small>`
+            ? /* HTML */ `
+                ${positionHistoryHTML(book.personal)}${
+                  book.named.length
+                    ? /* HTML */ `
+                        <p>
+                          <strong>
+                            ${book.named.map((n) => esc(n.eco + ' · ' + n.name)).join('<br>')}
+                          </strong>
+                        </p>
+                      `
+                    : book.total
+                      ? '<p>Позиция встречается внутри справочных линий.</p>'
+                      : '<p>Позиция не найдена в локальном справочнике.</p>'
+                }${
+                  book.continuations.length
+                    ? '<h4>Справочные продолжения</h4>' +
+                      book.continuations
+                        .map(
+                          (m) => /* HTML */ `
+                            <p>
+                              <button
+                                class="button secondary small"
+                                data-book-move="${m.uci}"
+                              >
+                                ${esc(m.san)}
+                              </button>
+                              <small>${esc(m.eco + ' · ' + m.name)}</small>
+                            </p>
+                          `,
+                        )
+                        .join('')
+                    : ''
+                }${
+                  book.lines.length
+                    ? /* HTML */ `
+                        <details>
+                          <summary>Линии через позицию · ${book.total}</summary>
+                          ${book.lines
+                            .map(
+                              (l) => /* HTML */ `
+                                <p>
+                                  <a
+                                    href="#theory"
+                                    data-lab-line="${l.id}"
+                                  >
+                                    ${esc(l.eco + ' · ' + l.name)}
+                                  </a>
+                                </p>
+                              `,
+                            )
+                            .join('')}
+                        </details>
+                      `
+                    : ''
+                }
+                <small class="subtle">Lichess chess-openings · CC0</small>
+              `
             : '');
     const r = lab.editing ? null : engine.result;
     $('#lab-engine').innerHTML = /* HTML */ `

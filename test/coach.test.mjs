@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Store } from '../app/database.mjs';
-import { finishAnalysis } from '../app/domain.mjs';
-import { selectGames } from '../app/analytics.mjs';
-import { coachReport, explainMove } from '../app/coach.mjs';
+import { Store } from '../app/storage/database.mjs';
+import { finishAnalysis } from '../app/chess/domain.mjs';
+import { selectGames } from '../app/analytics/selection.mjs';
+import { coachReport, explainMove } from '../app/training/coach.mjs';
 import { createApplication } from '../app/server.mjs';
 import { coachHTML, explanationHTML } from '../public/coach-view.mjs';
 

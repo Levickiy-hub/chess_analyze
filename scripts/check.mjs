@@ -1,15 +1,19 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+function modules(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(dir, entry.name);
+    return entry.isDirectory()
+      ? modules(file)
+      : /\.m?js$/.test(entry.name)
+        ? [file]
+        : [];
+  });
+}
 const files = [
   'index.js',
-  ...fs
-    .readdirSync('app')
-    .filter((f) => f.endsWith('.mjs'))
-    .map((f) => 'app/' + f),
-  ...fs
-    .readdirSync('public')
-    .filter((f) => /\.m?js$/.test(f))
-    .map((f) => 'public/' + f),
+  ...['app', 'public', 'shared', 'scripts'].flatMap(modules),
 ];
 for (const file of files) {
   const result = spawnSync(process.execPath, ['--check', file], {

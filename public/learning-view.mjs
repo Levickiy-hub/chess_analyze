@@ -28,7 +28,10 @@ const card = (title, body) => /* HTML */ `
 `;
 const rate = (s) =>
   s?.evaluated
-    ? `${number(s.errorRate, 1)}% <small class="subtle">(${s.errors} / ${s.evaluated})</small>`
+    ? /* HTML */ `
+        ${number(s.errorRate, 1)}%
+        <small class="subtle">(${s.errors} / ${s.evaluated})</small>
+      `
     : 'Пока нет оценённых позиций';
 export function randomPracticeHTML(practice) {
   const pool = practice.random ?? {
@@ -133,7 +136,36 @@ export function learningViewHTML(report, practice) {
       history +
       card(
         'Учимся на собственных ошибках',
-        `${guide}<div class="learning-options"><label>Формат <select id="learning-format"><option value="rapid">Рапид</option><option value="blitz">Блиц</option><option value="bullet">Пуля</option><option value="daily">Заочные</option></select></label><label>Направление <select id="learning-focus"><option value="safety">Проверка ответа соперника</option><option value="conversion">Сохранение перевеса</option></select></label></div><button class="button" data-action="learning-start">Начать учебный цикл</button><p class="method">Исходная выборка — последние 100 партий выбранного формата.</p>`,
+        /* HTML */ `
+          ${guide}
+          <div class="learning-options">
+            <label>
+              Формат
+              <select id="learning-format">
+                <option value="rapid">Рапид</option>
+                <option value="blitz">Блиц</option>
+                <option value="bullet">Пуля</option>
+                <option value="daily">Заочные</option>
+              </select>
+            </label>
+            <label>
+              Направление
+              <select id="learning-focus">
+                <option value="safety">Проверка ответа соперника</option>
+                <option value="conversion">Сохранение перевеса</option>
+              </select>
+            </label>
+          </div>
+          <button
+            class="button"
+            data-action="learning-start"
+          >
+            Начать учебный цикл
+          </button>
+          <p class="method">
+            Исходная выборка — последние 100 партий выбранного формата.
+          </p>
+        `,
       ) +
       '<div id="puzzle-workspace"></div><br>' +
       randomPracticeHTML(practice)
@@ -208,15 +240,68 @@ export function learningViewHTML(report, practice) {
     history +
     card(
       c.status === 'paused' ? 'Учебный цикл на паузе' : 'Занятие на сегодня',
-      `${trainingControls(c, 'learning')}<div class="learning-heading"><div><strong>${esc(focus[c.focus])}</strong><p class="subtle">${esc({ humans: 'Люди', bots: 'Боты', all: 'Все' }[c.opponentType ?? 'all'])} · ${esc(format[c.format])} · около 10–15 минут</p></div><span class="pill">Сегодня ${done} / ${goal} позиций</span></div><div class="learning-numbers"><div><strong>${practice.due}</strong><span>В очереди на сейчас</span></div><div><strong>${practice.today.clean}</strong><span>Самостоятельно сегодня</span></div><div><strong>${practice.mastered}</strong><span>Закреплено повторениями</span></div></div><div class="section-actions"><button class="button" data-action="practice-session" ${c.status === 'paused' || !practice.queue.length || (done >= goal && !practice.repeatQueue?.length) ? 'disabled' : ''}>${done >= goal ? (practice.repeatQueue?.length ? 'Повторить назначенные позиции' : 'План на сегодня выполнен') : 'Начать занятие · до 3 позиций'}</button><button class="button secondary" data-action="generate-puzzles" ${c.status === 'paused' ? 'disabled' : ''}>Подготовить ещё до 5 позиций</button></div>${
-        !practice.due
-          ? /* HTML */ `
-              <p class="subtle">
-                ${practice.nextDue ? 'Ближайшее повторение: ' + new Date(practice.nextDue).toLocaleString('ru-RU') : practice.total ? 'Все позиции пока отложены.' : 'Подготовьте первый набор позиций.'}
-              </p>
-            `
-          : ''
-      }<details class="learning-library"><summary>Правила повторений</summary>${guide}<p class="method">«Закреплено» — три самостоятельных решения в назначенные дни. Ранний повтор не увеличивает интервал. Повторы доступны и после дневного плана.</p></details><div id="training-generation"></div>`,
+      /* HTML */ `
+        ${trainingControls(c, 'learning')}
+        <div class="learning-heading">
+          <div>
+            <strong>${esc(focus[c.focus])}</strong>
+            <p class="subtle">
+              ${esc({ humans: 'Люди', bots: 'Боты', all: 'Все' }[c.opponentType ?? 'all'])}
+              · ${esc(format[c.format])} · около 10–15 минут
+            </p>
+          </div>
+          <span class="pill">Сегодня ${done} / ${goal} позиций</span>
+        </div>
+        <div class="learning-numbers">
+          <div>
+            <strong>${practice.due}</strong>
+            <span>В очереди на сейчас</span>
+          </div>
+          <div>
+            <strong>${practice.today.clean}</strong>
+            <span>Самостоятельно сегодня</span>
+          </div>
+          <div>
+            <strong>${practice.mastered}</strong>
+            <span>Закреплено повторениями</span>
+          </div>
+        </div>
+        <div class="section-actions">
+          <button
+            class="button"
+            data-action="practice-session"
+            ${c.status === 'paused' || !practice.queue.length || (done >= goal && !practice.repeatQueue?.length) ? 'disabled' : ''}
+          >
+            ${done >= goal ? (practice.repeatQueue?.length ? 'Повторить назначенные позиции' : 'План на сегодня выполнен') : 'Начать занятие · до 3 позиций'}
+          </button>
+          <button
+            class="button secondary"
+            data-action="generate-puzzles"
+            ${c.status === 'paused' ? 'disabled' : ''}
+          >
+            Подготовить ещё до 5 позиций
+          </button>
+        </div>
+        ${
+          !practice.due
+            ? /* HTML */ `
+                <p class="subtle">
+                  ${practice.nextDue ? 'Ближайшее повторение: ' + new Date(practice.nextDue).toLocaleString('ru-RU') : practice.total ? 'Все позиции пока отложены.' : 'Подготовьте первый набор позиций.'}
+                </p>
+              `
+            : ''
+        }
+        <details class="learning-library">
+          <summary>Правила повторений</summary>
+          ${guide}
+          <p class="method">
+            «Закреплено» — три самостоятельных решения в назначенные дни. Ранний
+            повтор не увеличивает интервал. Повторы доступны и после дневного
+            плана.
+          </p>
+        </details>
+        <div id="training-generation"></div>
+      `,
     ) +
     /* HTML */ `
       <div id="puzzle-workspace"></div>

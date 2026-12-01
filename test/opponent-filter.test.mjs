@@ -1,20 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { Store } from '../app/database.mjs';
-import { analytics, selectGames } from '../app/analytics.mjs';
-import { matchesOpponent } from '../app/opponent-kind.mjs';
+import { Store } from '../app/storage/database.mjs';
+import { analytics } from '../app/analytics/analytics.mjs';
+import { selectGames } from '../app/analytics/selection.mjs';
+import { matchesOpponent } from '../app/games/opponent-kind.mjs';
 import {
   startLearning,
   learningReport,
   learningCandidates,
-} from '../app/learning.mjs';
+} from '../app/training/learning.mjs';
 import {
   practiceDashboard,
   randomPracticePuzzle,
   practiceAction,
-} from '../app/practice.mjs';
-import { randomPuzzleCandidates } from '../app/training.mjs';
+} from '../app/training/practice.mjs';
+import { randomPuzzleCandidates } from '../app/training/training.mjs';
 import { createApplication } from '../app/server.mjs';
 
 function seed(s) {

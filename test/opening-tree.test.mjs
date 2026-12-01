@@ -5,8 +5,8 @@ import {
   openingTreeDiagram,
   openingTreePerspectiveHTML,
 } from '../public/opening-tree.mjs';
-import { Store } from '../app/database.mjs';
-import { analytics } from '../app/analytics.mjs';
+import { Store } from '../app/storage/database.mjs';
+import { analytics } from '../app/analytics/analytics.mjs';
 
 test('color selection separates personal first moves from opponent first moves with own results', () => {
   const store = new Store(':memory:');
