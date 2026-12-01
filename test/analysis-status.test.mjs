@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analysisQueue, analysisStatusHTML, withAnalysisJob } from '../public/analysis-status.mjs';
+import {
+  analysisQueue,
+  analysisStatusHTML,
+  withAnalysisJob,
+} from '../public/analysis-status.mjs';
 import { gameListRow, sortGameRows } from '../app/game-list.mjs';
 import { createApplication } from '../app/server.mjs';
 
@@ -23,8 +27,10 @@ test('analysis column shows saved mode and actual depths rather than nominal pre
     /Не анализировалась/,
   );
   assert.equal(
-    gameListRow({ id: 'a' }, { ...saved, positions: [], moves: [{ depth: 7 }, { depth: 10 }] })
-      .analysisInfo.depth.max,
+    gameListRow(
+      { id: 'a' },
+      { ...saved, positions: [], moves: [{ depth: 7 }, { depth: 10 }] },
+    ).analysisInfo.depth.max,
     10,
   );
 });
@@ -62,7 +68,14 @@ test('only the current game is running, finished games and paused jobs are not q
 });
 
 test('analysis sorting follows visible modes and queue labels', () => {
-  const rows = ['standard', 'running', 'quick', 'pending', 'deep', 'queued'].map((status) => ({
+  const rows = [
+    'standard',
+    'running',
+    'quick',
+    'pending',
+    'deep',
+    'queued',
+  ].map((status) => ({
     id: status,
     status,
   }));
@@ -103,21 +116,39 @@ test('HTTP game rows include older active jobs and remain profile-isolated', asy
     assert.equal(rows.games.find((g) => g.id === a.id).status, 'running');
     assert.equal(rows.games.find((g) => g.id === b.id).status, 'queued');
     assert.equal(
-      (await (await fetch(root + '/api/games?profile=tester&status=running')).json()).total,
+      (
+        await (
+          await fetch(root + '/api/games?profile=tester&status=running')
+        ).json()
+      ).total,
       1,
     );
     assert.equal(
-      (await (await fetch(root + '/api/games?profile=tester&status=queued')).json()).total,
+      (
+        await (
+          await fetch(root + '/api/games?profile=tester&status=queued')
+        ).json()
+      ).total,
       1,
     );
     assert.equal(
-      (await (await fetch(root + '/api/games?profile=tester&status=quick')).json()).total,
+      (
+        await (
+          await fetch(root + '/api/games?profile=tester&status=quick')
+        ).json()
+      ).total,
       0,
     );
     assert.ok(
-      (await (await fetch(root + '/api/jobs?profile=tester')).json()).some((j) => j.id === job.id),
+      (await (await fetch(root + '/api/jobs?profile=tester')).json()).some(
+        (j) => j.id === job.id,
+      ),
     );
-    assert.equal((await (await fetch(root + '/api/games?profile=other')).json()).games.length, 0);
+    assert.equal(
+      (await (await fetch(root + '/api/games?profile=other')).json()).games
+        .length,
+      0,
+    );
     app.store.updateJob(job.id, 'completed', job.data);
     app.store.putAnalysis(a.id, {
       source: 'verified',
@@ -128,11 +159,19 @@ test('HTTP game rows include older active jobs and remain profile-isolated', asy
       positions: [{ depth: 9 }],
     });
     assert.equal(
-      (await (await fetch(root + '/api/games?profile=tester&status=quick')).json()).total,
+      (
+        await (
+          await fetch(root + '/api/games?profile=tester&status=quick')
+        ).json()
+      ).total,
       1,
     );
     assert.equal(
-      (await (await fetch(root + '/api/games?profile=tester&status=pending')).json()).total,
+      (
+        await (
+          await fetch(root + '/api/games?profile=tester&status=pending')
+        ).json()
+      ).total,
       1,
     );
   } finally {

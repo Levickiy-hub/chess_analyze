@@ -4,8 +4,16 @@ import { Chess } from 'chess.js';
 import { Store } from '../app/database.mjs';
 import { analytics, selectGames } from '../app/analytics.mjs';
 import { matchesOpponent } from '../app/opponent-kind.mjs';
-import { startLearning, learningReport, learningCandidates } from '../app/learning.mjs';
-import { practiceDashboard, randomPracticePuzzle, practiceAction } from '../app/practice.mjs';
+import {
+  startLearning,
+  learningReport,
+  learningCandidates,
+} from '../app/learning.mjs';
+import {
+  practiceDashboard,
+  randomPracticePuzzle,
+  practiceAction,
+} from '../app/practice.mjs';
 import { randomPuzzleCandidates } from '../app/training.mjs';
 import { createApplication } from '../app/server.mjs';
 
@@ -24,7 +32,10 @@ function seed(s) {
         time_control: '600',
         end_time: 1782864000 + i * 60,
         white: { username: 'tester', rating: 1000 },
-        black: { username: bot ? 'Coach-David' : 'person' + i, rating: bot ? 2000 : 1100 + i },
+        black: {
+          username: bot ? 'Coach-David' : 'person' + i,
+          rating: bot ? 2000 : 1100 + i,
+        },
       },
       'tester',
     );
@@ -62,8 +73,17 @@ function seed(s) {
       fullLine: ['e2e4', 'e7e5'],
     };
     s.db
-      .prepare('INSERT INTO puzzles(id,game_id,profile,ply,data,due_at) VALUES(?,?,?,?,?,?)')
-      .run(p.id, game.id, 'tester', 1, JSON.stringify(p), '2026-01-01T00:00:00Z');
+      .prepare(
+        'INSERT INTO puzzles(id,game_id,profile,ply,data,due_at) VALUES(?,?,?,?,?,?)',
+      )
+      .run(
+        p.id,
+        game.id,
+        'tester',
+        1,
+        JSON.stringify(p),
+        '2026-01-01T00:00:00Z',
+      );
     result.push(game);
   }
   return result;
@@ -73,8 +93,14 @@ test('one source predicate drives all selected analytics and session context', (
   const s = new Store(':memory:');
   seed(s);
   try {
-    assert.equal(matchesOpponent({ opponent: 'robot-lover', rated: false }, 'humans'), true);
-    assert.throws(() => selectGames(s, 'tester', { opponentType: 'invalid' }), /тип соперника/);
+    assert.equal(
+      matchesOpponent({ opponent: 'robot-lover', rated: false }, 'humans'),
+      true,
+    );
+    assert.throws(
+      () => selectGames(s, 'tester', { opponentType: 'invalid' }),
+      /тип соперника/,
+    );
     for (const [type, count] of [
       ['humans', 2],
       ['bots', 1],
@@ -88,7 +114,10 @@ test('one source predicate drives all selected analytics and session context', (
         count,
       );
       assert.equal(r.sessions[0].totalGames, count);
-      assert.equal(r.strongestOpponent.name === 'Coach-David', type !== 'humans');
+      assert.equal(
+        r.strongestOpponent.name === 'Coach-David',
+        type !== 'humans',
+      );
     }
   } finally {
     s.close();
@@ -104,11 +133,22 @@ test('cycles freeze source-specific baselines and switching source restores the 
     assert.notEqual(h.id, b.id);
     assert.equal(h.baseline.games, 2);
     assert.equal(b.baseline.games, 1);
-    assert.equal(learningReport(s, 'tester', Date.now(), 'humans').cycle.id, h.id);
-    assert.equal(learningReport(s, 'tester', Date.now(), 'bots').cycle.id, b.id);
-    assert.equal(startLearning(s, 'tester', { opponentType: 'humans' }).id, h.id);
     assert.equal(
-      learningCandidates(s, 'tester', h).every((e) => matchesOpponent(e.game, 'humans')),
+      learningReport(s, 'tester', Date.now(), 'humans').cycle.id,
+      h.id,
+    );
+    assert.equal(
+      learningReport(s, 'tester', Date.now(), 'bots').cycle.id,
+      b.id,
+    );
+    assert.equal(
+      startLearning(s, 'tester', { opponentType: 'humans' }).id,
+      h.id,
+    );
+    assert.equal(
+      learningCandidates(s, 'tester', h).every((e) =>
+        matchesOpponent(e.game, 'humans'),
+      ),
       true,
     );
   } finally {
@@ -141,8 +181,14 @@ test('puzzle pools, solutions and completion counters follow the same source sel
       now,
     );
     practiceAction(s, 'tester', 'p1', 'solution', { runId: run.runId }, now);
-    assert.equal(practiceDashboard(s, 'tester', now, 100, 'humans').random.attempts, 0);
-    assert.equal(practiceDashboard(s, 'tester', now, 100, 'bots').random.attempts, 1);
+    assert.equal(
+      practiceDashboard(s, 'tester', now, 100, 'humans').random.attempts,
+      0,
+    );
+    assert.equal(
+      practiceDashboard(s, 'tester', now, 100, 'bots').random.attempts,
+      1,
+    );
     const candidates = randomPuzzleCandidates(s, 'tester', () => 0, 'humans');
     assert.ok(candidates.every((e) => matchesOpponent(e.game, 'humans')));
   } finally {
@@ -156,11 +202,14 @@ test('HTTP source selection is shared by history, analytics, opening study, own 
   await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
   const root = 'http://127.0.0.1:' + app.server.address().port;
   const call = async (path, type, body) => {
-    const r = await fetch(root + path + '?profile=tester&opponentType=' + type, {
-      method: body ? 'POST' : 'GET',
-      headers: body ? { 'Content-Type': 'application/json' } : {},
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    const r = await fetch(
+      root + path + '?profile=tester&opponentType=' + type,
+      {
+        method: body ? 'POST' : 'GET',
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      },
+    );
     return { status: r.status, data: await r.json() };
   };
   try {
@@ -173,14 +222,22 @@ test('HTTP source selection is shared by history, analytics, opening study, own 
       assert.equal((await call('/api/analytics', type)).data.sample, count);
       assert.equal((await call('/api/opening-study', type)).data.games, count);
       assert.equal(
-        (await call('/api/opening-position', type, { fen: new Chess().fen() })).data.personal.games,
+        (await call('/api/opening-position', type, { fen: new Chess().fen() }))
+          .data.personal.games,
         count,
       );
       assert.equal((await call('/api/puzzles', type)).data.random.total, count);
       assert.equal((await call('/api/habits', type)).status, 200);
     }
-    assert.equal((await call('/api/puzzles/p1/start', 'humans', { mode: 'random' })).status, 400);
-    assert.equal((await call('/api/puzzles/p1/start', 'bots', { mode: 'random' })).status, 200);
+    assert.equal(
+      (await call('/api/puzzles/p1/start', 'humans', { mode: 'random' }))
+        .status,
+      400,
+    );
+    assert.equal(
+      (await call('/api/puzzles/p1/start', 'bots', { mode: 'random' })).status,
+      200,
+    );
     const h = await call('/api/learning/start', 'humans', { format: 'rapid' }),
       b = await call('/api/learning/start', 'bots', { format: 'rapid' });
     assert.equal(h.data.cycle.baseline.games, 2);

@@ -35,11 +35,16 @@ test('quality distribution uses classified own moves and excludes unknown catego
 });
 
 test('empty or unknown-only samples do not fabricate accuracy or category percentages', () => {
-  for (const report of [{}, { summary: { accuracy: 90 }, categories: { unknown: 10 } }]) {
+  for (const report of [
+    {},
+    { summary: { accuracy: 90 }, categories: { unknown: 10 } },
+  ]) {
     const data = moveQualityData(report);
     assert.equal(data.classified, 0);
     assert.equal(data.accuracy, null);
-    assert.ok(data.rows.every((row) => row.percent === null && row.width === 0));
+    assert.ok(
+      data.rows.every((row) => row.percent === null && row.width === 0),
+    );
     const html = moveQualityHTML(report);
     assert.doesNotMatch(html, /NaN|Infinity/);
     assert.match(html, /Пока нет классифицированных/);
@@ -48,7 +53,8 @@ test('empty or unknown-only samples do not fabricate accuracy or category percen
 
 test('zero accuracy is preserved and untrusted numeric values cannot enter markup', () => {
   assert.equal(
-    moveQualityData({ summary: { accuracy: 0 }, categories: { blunder: 2 } }).accuracy,
+    moveQualityData({ summary: { accuracy: 0 }, categories: { blunder: 2 } })
+      .accuracy,
     0,
   );
   const report = {
@@ -98,7 +104,9 @@ test('real analytics supplies only the player moves and honors category filters'
     assert.equal(data.accuracy, 80);
     assert.equal(data.rows.find((r) => r.key === 'best').percent, 50);
     assert.equal(data.rows.find((r) => r.key === 'blunder').count, 0);
-    const filtered = moveQualityData(analytics(store, 'tester', { category: 'best' }));
+    const filtered = moveQualityData(
+      analytics(store, 'tester', { category: 'best' }),
+    );
     assert.equal(filtered.classified, 1);
     assert.equal(filtered.rows.find((row) => row.key === 'best').percent, 100);
   } finally {

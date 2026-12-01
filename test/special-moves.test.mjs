@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeGame, finishAnalysis, upgradeSavedAnalysis } from '../app/domain.mjs';
-import { annotateSpecialMoves, sacrificeCandidate } from '../app/special-moves.mjs';
+import {
+  normalizeGame,
+  finishAnalysis,
+  upgradeSavedAnalysis,
+} from '../app/domain.mjs';
+import {
+  annotateSpecialMoves,
+  sacrificeCandidate,
+} from '../app/special-moves.mjs';
 import { Store } from '../app/database.mjs';
 import { analytics } from '../app/analytics.mjs';
 import { moveQualityData } from '../public/move-quality.mjs';
@@ -15,7 +22,9 @@ const position = (value, pv, lines = []) => ({
 function fixture() {
   const fen = '6k1/5ppp/8/8/8/3B4/8/3Q2K1 w - - 0 1';
   const game = normalizeGame(
-    { pgn: `[White "tester"]\n[Black "opponent"]\n[SetUp "1"]\n[FEN "${fen}"]\n\n1. Bxh7+ *` },
+    {
+      pgn: `[White "tester"]\n[Black "opponent"]\n[SetUp "1"]\n[FEN "${fen}"]\n\n1. Bxh7+ *`,
+    },
     'tester',
   );
   game.rating = 1200;
@@ -97,7 +106,9 @@ test('short or illegal variations never prove a sacrifice', () => {
 
 test('a recapture or equal exchange is not a persistent sacrifice', () => {
   const game = normalizeGame(
-    { pgn: '[White "tester"]\n[Black "opponent"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 *' },
+    {
+      pgn: '[White "tester"]\n[Black "opponent"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 *',
+    },
     'tester',
   );
   game.rating = 900;
@@ -133,8 +144,15 @@ test('rescue is color symmetric and requires preserving the available chance', (
     { pgn: '[White "opponent"]\n[Black "tester"]\n\n1. e4 e5 *' },
     'tester',
   );
-  const positions = [position(250, ['e2e4']), position(0, ['e7e5']), position(10, ['g1f3'])];
-  assert.equal(finishAnalysis(game, positions, { source: 'verified' }).moves[1].category, 'rescue');
+  const positions = [
+    position(250, ['e2e4']),
+    position(0, ['e7e5']),
+    position(10, ['g1f3']),
+  ];
+  assert.equal(
+    finishAnalysis(game, positions, { source: 'verified' }).moves[1].category,
+    'rescue',
+  );
   positions[2].score = cp(150);
   assert.notEqual(
     finishAnalysis(game, positions, { source: 'verified' }).moves[1].category,
@@ -144,7 +162,10 @@ test('rescue is color symmetric and requires preserving the available chance', (
 
 test('historical imports do not receive special marks; missing comparisons remain pending', () => {
   const f = fixture();
-  assert.notEqual(analyze(f, { source: 'recovered' }).moves[0].category, 'brilliant');
+  assert.notEqual(
+    analyze(f, { source: 'recovered' }).moves[0].category,
+    'brilliant',
+  );
   f.positions[0].lines.length = 1;
   const a = analyze(f);
   assert.equal(a.moves[0].special.brilliantPending, true);

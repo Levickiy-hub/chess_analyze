@@ -19,7 +19,7 @@ test('period picker contains calendar, supported ranges and exactly one checked 
   assert.match(html, /rating-calendar/);
   assert.match(html, /data-rating-period-label>90 дней/);
   assert.equal((html.match(/aria-checked="true"/g) ?? []).length, 1);
-  assert.match(html, /aria-checked="true" data-rating-period="90"/);
+  assert.match(html, /aria-checked="true"\s+data-rating-period="90"/);
   assert.deepEqual(
     RATING_PERIODS.map(([key]) => key),
     ['7', '30', '90', '365', 'all', 'custom'],
@@ -35,8 +35,15 @@ test('rating date selection updates visible metrics and month groups without cha
     model.visible.map((p) => p.gameId),
     ['a', 'b'],
   );
-  assert.deepEqual(model.summary(), { games: 2, last: 950, max: 950, change: 50 });
-  assert.deepEqual(model.monthly(), [{ month: '2026-01', games: 2, average: 925, change: 50 }]);
+  assert.deepEqual(model.summary(), {
+    games: 2,
+    last: 950,
+    max: 950,
+    change: 50,
+  });
+  assert.deepEqual(model.monthly(), [
+    { month: '2026-01', games: 2, average: 925, change: 50 },
+  ]);
   assert.equal(JSON.stringify(series), before);
   model.reset();
   assert.equal(model.visible.length, 4);
@@ -64,7 +71,9 @@ test('zoom is anchored to pointer time and panning is clamped within available d
     anchor = model.start + span * 0.25;
   model.zoom(0.5, 0.25);
   assert.ok(Math.abs(model.end - model.start - span / 2) < 0.001);
-  assert.ok(Math.abs(model.start + (model.end - model.start) * 0.25 - anchor) < 0.001);
+  assert.ok(
+    Math.abs(model.start + (model.end - model.start) * 0.25 - anchor) < 0.001,
+  );
   model.pan(-100);
   assert.equal(model.start, model.domain[0]);
   model.pan(100);
@@ -116,7 +125,9 @@ test('SVG uses real time spacing, preserves game links and handles single points
       'UTC',
     ),
     html = ratingSVG(m);
-  const xs = [...html.matchAll(/<circle[^>]*cx="([^"]+)"/g)].map((x) => Number(x[1]));
+  const xs = [...html.matchAll(/<circle[^>]*cx="([^"]+)"/g)].map((x) =>
+    Number(x[1]),
+  );
   assert.ok(Math.abs((xs[1] - xs[0]) / (xs[2] - xs[0]) - 0.1) < 0.00001);
   assert.doesNotMatch(html, /<script>/);
   assert.match(html, /&lt;script&gt;/);

@@ -1,12 +1,17 @@
 const esc = (value) =>
   String(value ?? '').replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ],
   );
 const number = (value) =>
   new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(value);
 export const openingMoveLabel = (san, ply) =>
-  ply ? `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '…'} ${san}` : 'Начальная позиция';
+  ply
+    ? `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '…'} ${san}`
+    : 'Начальная позиция';
 
 export function openingTreePerspectiveHTML(color = '', ply = 0) {
   const choices = [
@@ -16,10 +21,44 @@ export function openingTreePerspectiveHTML(color = '', ply = 0) {
     ],
     selected = ['w', 'b'].includes(color) ? color : '';
   const turn = ply % 2 ? 'b' : 'w';
-  return `<div class="opening-tree-perspective"><div class="opening-color-switch" role="group" aria-label="Ваш цвет в партиях">${choices.map(([value, label]) => `<button type="button" data-tree-color="${value}" aria-pressed="${selected === value}">${label}</button>`).join('')}</div>${selected ? `<span class="subtle">${selected === turn ? 'Ваш ход' : 'Ход соперника'}</span>` : ''}</div>`;
+  return /* HTML */ `
+    <div class="opening-tree-perspective">
+      <div
+        class="opening-color-switch"
+        role="group"
+        aria-label="Ваш цвет в партиях"
+      >
+        ${choices
+          .map(
+            ([value, label]) => /* HTML */ `
+              <button
+                type="button"
+                data-tree-color="${value}"
+                aria-pressed="${selected === value}"
+              >
+                ${label}
+              </button>
+            `,
+          )
+          .join('')}
+      </div>
+      ${
+        selected
+          ? /* HTML */ `
+              <span class="subtle">
+                ${selected === turn ? 'Ваш ход' : 'Ход соперника'}
+              </span>
+            `
+          : ''
+      }
+    </div>
+  `;
 }
 
-export function openingTreeDiagram(root, { path = [], depth = 2, branches = 2 } = {}) {
+export function openingTreeDiagram(
+  root,
+  { path = [], depth = 2, branches = 2 } = {},
+) {
   depth = [1, 2, 3].includes(Number(depth)) ? Number(depth) : 2;
   branches = [2, 3, 4].includes(Number(branches)) ? Number(branches) : 2;
   const draw = (node, keys, level) => {
@@ -37,21 +76,65 @@ export function openingTreeDiagram(root, { path = [], depth = 2, branches = 2 } 
         : 'neutral';
     const label = openingMoveLabel(node.san, keys.length),
       encoded = esc(keys.join(' '));
-    const card = `<button type="button" class="opening-node ${tone} ${level === 0 ? 'current' : ''}" data-tree-path="${encoded}" ${level === 0 ? 'aria-current="step"' : ''} aria-label="${esc(label)} · ${number(node.games)} партий · ${rate === null ? 'нет результатов' : number(rate) + '% побед'}"><strong>${esc(label)}</strong><span>${number(node.games)} партий</span><small>${rate === null ? '—' : number(rate) + '% побед'}</small></button>`;
+    const card = /* HTML */ `
+      <button
+        type="button"
+        class="opening-node ${tone} ${level === 0 ? 'current' : ''}"
+        data-tree-path="${encoded}"
+        ${level === 0 ? 'aria-current="step"' : ''}
+        aria-label="${esc(label)} · ${number(node.games)} партий · ${rate === null ? 'нет результатов' : number(rate) + '% побед'}"
+      >
+        <strong>${esc(label)}</strong>
+        <span>${number(node.games)} партий</span>
+        <small>${rate === null ? '—' : number(rate) + '% побед'}</small>
+      </button>
+    `;
     const more =
       children.length > branches && level < depth
-        ? `<button type="button" class="opening-more" data-tree-all="${encoded}">Другие ходы: ${children.length - branches}</button>`
+        ? /* HTML */ `
+            <button
+              type="button"
+              class="opening-more"
+              data-tree-all="${encoded}"
+            >
+              Другие ходы: ${children.length - branches}
+            </button>
+          `
         : '';
-    return `<li><div class="opening-node-wrap">${card}${more}</div>${
-      level < depth && children.length
-        ? `<ul>${children
-            .slice(0, branches)
-            .map(([uci, child]) => draw(child, [...keys, uci], level + 1))
-            .join('')}</ul>`
-        : ''
-    }</li>`;
+    return /* HTML */ `
+      <li>
+        <div class="opening-node-wrap">${card}${more}</div>
+        ${
+          level < depth && children.length
+            ? /* HTML */ `
+                <ul>
+                  ${children
+                    .slice(0, branches)
+                    .map(([uci, child]) =>
+                      draw(child, [...keys, uci], level + 1),
+                    )
+                    .join('')}
+                </ul>
+              `
+            : ''
+        }
+      </li>
+    `;
   };
   if (!root?.games)
     return '<p class="empty">Нет партий для построения дерева по выбранным фильтрам.</p>';
-  return `<div class="opening-tree-scroll" tabindex="0" role="region" aria-label="Графическое дерево дебютов. Прокручивайте по горизонтали, чтобы увидеть ветви."><div class="opening-tree"><ul>${draw(root, path, 0)}</ul></div></div>`;
+  return /* HTML */ `
+    <div
+      class="opening-tree-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Графическое дерево дебютов. Прокручивайте по горизонтали, чтобы увидеть ветви."
+    >
+      <div class="opening-tree">
+        <ul>
+          ${draw(root, path, 0)}
+        </ul>
+      </div>
+    </div>
+  `;
 }

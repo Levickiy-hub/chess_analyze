@@ -3,7 +3,12 @@ import { Chess } from 'chess.js';
 import { expectation } from './domain.mjs';
 import { centipawnLoss } from './skill-profile.mjs';
 
-export function randomPuzzleCandidates(store, profile, random = Math.random, opponents = 'all') {
+export function randomPuzzleCandidates(
+  store,
+  profile,
+  random = Math.random,
+  opponents = 'all',
+) {
   const analyses = store.analyses(profile),
     existing = new Set(
       store.db
@@ -12,7 +17,9 @@ export function randomPuzzleCandidates(store, profile, random = Math.random, opp
         .map((p) => p.game_id + '|' + p.ply),
     ),
     candidates = [];
-  for (const game of store.games(profile).filter((g) => matchesOpponent(g, opponents))) {
+  for (const game of store
+    .games(profile)
+    .filter((g) => matchesOpponent(g, opponents))) {
     const analysis = analyses.get(game.id);
     if (analysis?.source !== 'verified') continue;
     for (const move of analysis.moves) {
@@ -63,10 +70,18 @@ export function puzzleCandidate(result, move) {
     const board = new Chess(move.fen);
     if (board.turn() !== move.color) return null;
     for (const uci of solution)
-      board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+      board.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci[4],
+      });
     const alternative = new Chess(move.fen),
       uci = second.pv[0];
-    alternative.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    alternative.move({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci[4],
+    });
   } catch {
     return null;
   }
@@ -80,9 +95,14 @@ export function puzzleCandidate(result, move) {
 }
 
 export function nextPuzzleReview(interval, dueAt, now = Date.now()) {
-  const days = Number.isFinite(interval) && interval > 0 ? Math.min(90, interval) : 0;
+  const days =
+    Number.isFinite(interval) && interval > 0 ? Math.min(90, interval) : 0;
   const due = Date.parse(dueAt);
-  if (days && Number.isFinite(due) && due > now) return { interval: days, dueAt };
+  if (days && Number.isFinite(due) && due > now)
+    return { interval: days, dueAt };
   const next = days ? Math.min(90, days * 2) : 1;
-  return { interval: next, dueAt: new Date(now + next * 86400000).toISOString() };
+  return {
+    interval: next,
+    dueAt: new Date(now + next * 86400000).toISOString(),
+  };
 }

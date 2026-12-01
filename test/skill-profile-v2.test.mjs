@@ -27,9 +27,18 @@ function data(count = 200) {
     })),
   );
   const analyses = new Map(
-    games.map((g) => [g.id, { source: 'verified', moves: moves.filter((m) => m.gameId === g.id) }]),
+    games.map((g) => [
+      g.id,
+      { source: 'verified', moves: moves.filter((m) => m.gameId === g.id) },
+    ]),
   );
-  return { games, playerMoves: moves, analyses, minSample: 5, includeRecovered: false };
+  return {
+    games,
+    playerMoves: moves,
+    analyses,
+    minSample: 5,
+    includeRecovered: false,
+  };
 }
 test('new profile uses raw evaluation loss, not saturated probability scores', () => {
   assert.equal(
@@ -140,7 +149,10 @@ test('attack and tactical samples use pre-move features, not a played check or c
   assert.equal(p.skills.find((s) => s.key === 'attack').n, 0);
   assert.equal(p.skills.find((s) => s.key === 'tactics').n, 0);
   for (const m of d.playerMoves) m.features.b.kingDanger = 3;
-  assert.equal(buildSkillProfile(d).skills.find((s) => s.key === 'attack').n, 60);
+  assert.equal(
+    buildSkillProfile(d).skills.find((s) => s.key === 'attack').n,
+    60,
+  );
 });
 
 test('time explanation distinguishes missing clocks, no pressure, exclusions and small samples', () => {
@@ -174,7 +186,9 @@ test('time explanation distinguishes missing clocks, no pressure, exclusions and
 test('time message does not claim absence of pressure when saved clocks are partial', () => {
   const d = data(6);
   d.playerMoves[0].clock = 60;
-  const reason = buildSkillProfile(d).skills.find((s) => s.key === 'time').unavailableReason;
+  const reason = buildSkillProfile(d).skills.find(
+    (s) => s.key === 'time',
+  ).unavailableReason;
   assert.equal(reason.code, 'no_pressure');
   assert.match(reason.message, /среди ходов с известными часами/);
 });

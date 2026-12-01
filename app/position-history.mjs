@@ -1,5 +1,6 @@
 import { setupPosition } from './setup-position.mjs';
-const key = (fen) => (typeof fen === 'string' ? fen.split(' ').slice(0, 4).join(' ') : null);
+const key = (fen) =>
+  typeof fen === 'string' ? fen.split(' ').slice(0, 4).join(' ') : null;
 
 export function positionHistory(games, fen) {
   const target = key(setupPosition(fen)),
@@ -23,13 +24,16 @@ export function positionHistory(games, fen) {
   matches.sort(
     (a, b) =>
       (Number.isFinite(b.date) ? b.date : -Infinity) -
-        (Number.isFinite(a.date) ? a.date : -Infinity) || a.gameId.localeCompare(b.gameId),
+        (Number.isFinite(a.date) ? a.date : -Infinity) ||
+      a.gameId.localeCompare(b.gameId),
   );
   return {
     games: matches.length,
     totalGames: games.length,
     occurrences,
-    percent: games.length ? Math.round((1000 * matches.length) / games.length) / 10 : null,
+    percent: games.length
+      ? Math.round((1000 * matches.length) / games.length) / 10
+      : null,
     matches: matches.slice(0, 20),
   };
 }

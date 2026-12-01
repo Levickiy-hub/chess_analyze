@@ -2,7 +2,12 @@ import { sacrificeCandidate, SPECIAL_VERSION } from './special-moves.mjs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Chess } from 'chess.js';
-import { digest, whiteScore, finishAnalysis, isPrematureDraw } from './domain.mjs';
+import {
+  digest,
+  whiteScore,
+  finishAnalysis,
+  isPrematureDraw,
+} from './domain.mjs';
 
 export const PRESETS = {
   quick: { depth: 12, movetime: 300, nodes: 30000 },
@@ -43,7 +48,11 @@ export async function analyzeClassifiablePosition(engine, fen, options) {
     };
     result = await engine.analyze(fen, retry);
     attempts++;
-    searchLimits = { depth: retry.depth, movetime: retry.movetime, nodes: retry.nodes };
+    searchLimits = {
+      depth: retry.depth,
+      movetime: retry.movetime,
+      nodes: retry.nodes,
+    };
   }
   return {
     ...result,
@@ -87,7 +96,9 @@ export class UciEngine {
     if (this.child) return;
     this.closed = false;
     const modulePath = new URL(import.meta.resolve('@se-oss/stockfish'));
-    const script = fileURLToPath(new URL('stockfish-17.1-8e4d048.cjs', modulePath));
+    const script = fileURLToPath(
+      new URL('stockfish-17.1-8e4d048.cjs', modulePath),
+    );
     this.child = spawn(process.execPath, [script], {
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
@@ -140,7 +151,10 @@ export class UciEngine {
       const wdl = /\bwdl (\d+) (\d+) (\d+)/.exec(line);
       const bound = /\b(lowerbound|upperbound)\b/.exec(line)?.[1] ?? null;
       const info = {
-        score: whiteScore({ type: score[1], value: Number(score[2]), bound }, current.fen),
+        score: whiteScore(
+          { type: score[1], value: Number(score[2]), bound },
+          current.fen,
+        ),
         pv,
         depth: Number(/\bdepth (\d+)/.exec(line)?.[1] ?? 0),
         nodes: Number(/\bnodes (\d+)/.exec(line)?.[1] ?? 0),
@@ -166,20 +180,30 @@ export class UciEngine {
         .map(([, lines]) => lines)
         .filter((lines) => lines[0]?.pv[0] === bestMove);
       const complete = (lines) =>
-        Array.from({ length: current.multiPV }, (_, i) => lines[i]?.pv[0]).every(Boolean) &&
+        Array.from(
+          { length: current.multiPV },
+          (_, i) => lines[i]?.pv[0],
+        ).every(Boolean) &&
         new Set(lines.map((l) => l?.pv[0])).size === current.multiPV;
       const seen = new Set();
-      const lines = (iterations.find(complete) ?? iterations[0] ?? current.lines).filter((info) => {
+      const lines = (
+        iterations.find(complete) ??
+        iterations[0] ??
+        current.lines
+      ).filter((info) => {
         const move = info?.pv[0];
         if (!move || seen.has(move)) return false;
         seen.add(move);
         return true;
       });
       const first = lines[0];
-      if (!first?.score) current.reject(new Error('Stockfish не вернул оценку позиции.'));
+      if (!first?.score)
+        current.reject(new Error('Stockfish не вернул оценку позиции.'));
       else if (first.pv[0] !== bestMove)
         current.reject(
-          new Error('Stockfish не вернул оценку для выбранного лучшего хода. Повторите поиск.'),
+          new Error(
+            'Stockfish не вернул оценку для выбранного лучшего хода. Повторите поиск.',
+          ),
         );
       else
         current.resolve({
@@ -208,7 +232,10 @@ export class UciEngine {
       c.reject(error);
     }
   }
-  async analyze(fen, { initialFen = null, moves = [], signal, multiPV = 1, ...limits } = {}) {
+  async analyze(
+    fen,
+    { initialFen = null, moves = [], signal, multiPV = 1, ...limits } = {},
+  ) {
     if (signal?.aborted) throw new Error('Операция остановлена.');
     if (this.current) throw new Error('Движок занят.');
     const board = new Chess(initialFen ?? fen),
@@ -216,7 +243,11 @@ export class UciEngine {
       repetitions = new Map([[key(), 1]]);
     if (initialFen) {
       for (const uci of moves) {
-        board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+        board.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          promotion: uci[4],
+        });
         repetitions.set(key(), (repetitions.get(key()) ?? 0) + 1);
       }
       if (board.fen() !== new Chess(fen).fen())
@@ -233,7 +264,12 @@ export class UciEngine {
     )
       return {
         score: mate
-          ? { kind: 'mate', value: 0, pov: 'white', winner: board.turn() === 'w' ? 'b' : 'w' }
+          ? {
+              kind: 'mate',
+              value: 0,
+              pov: 'white',
+              winner: board.turn() === 'w' ? 'b' : 'w',
+            }
           : { kind: 'cp', value: 0, pov: 'white' },
         bestMove: null,
         lines: [],
@@ -269,9 +305,13 @@ export class UciEngine {
       this.current = current;
       signal?.addEventListener('abort', current.abort, { once: true });
       try {
-        this.send(`setoption name MultiPV value ${Math.min(3, Math.max(1, multiPV))}`);
         this.send(
-          'position fen ' + (initialFen ?? fen) + (moves.length ? ' moves ' + moves.join(' ') : ''),
+          `setoption name MultiPV value ${Math.min(3, Math.max(1, multiPV))}`,
+        );
+        this.send(
+          'position fen ' +
+            (initialFen ?? fen) +
+            (moves.length ? ' moves ' + moves.join(' ') : ''),
         );
         this.send(`go depth ${depth} movetime ${movetime} nodes ${nodes}`);
       } catch (e) {
@@ -295,7 +335,13 @@ export class UciEngine {
 export async function analyzeGame(
   game,
   store,
-  { preset = 'quick', signal, onProgress = () => {}, hash = 32, limits = null } = {},
+  {
+    preset = 'quick',
+    signal,
+    onProgress = () => {},
+    hash = 32,
+    limits = null,
+  } = {},
 ) {
   const engine = new UciEngine({ hash, threads: 1 }),
     options = limits ?? PRESETS[preset];

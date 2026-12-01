@@ -62,7 +62,11 @@ test(
     const engine = new UciEngine({ hash: 16 });
     try {
       const position = '7k/8/6K1/8/8/8/P7/1Q6 w - - 100 1';
-      const result = await engine.analyze(position, { depth: 5, movetime: 300, nodes: 20000 });
+      const result = await engine.analyze(position, {
+        depth: 5,
+        movetime: 300,
+        nodes: 20000,
+      });
       assert.ok(result.bestMove);
       assert.ok(
         (result.score.kind === 'mate' && result.score.winner === 'w') ||

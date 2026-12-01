@@ -5,11 +5,21 @@ export function duringTraining(data, time, now = Date.now()) {
     time >= Date.parse(data.startedAt) &&
     time <= now &&
     !(data.pauses ?? []).some(
-      (p) => time >= Date.parse(p.from) && time < (p.to ? Date.parse(p.to) : now + 1),
+      (p) =>
+        time >= Date.parse(p.from) &&
+        time < (p.to ? Date.parse(p.to) : now + 1),
     )
   );
 }
-export function transitionTraining(store, table, profile, id, action, report, now = Date.now()) {
+export function transitionTraining(
+  store,
+  table,
+  profile,
+  id,
+  action,
+  report,
+  now = Date.now(),
+) {
   if (
     !['learning_cycles', 'habit_training'].includes(table) ||
     !['pause', 'resume', 'complete'].includes(action)
@@ -24,7 +34,9 @@ export function transitionTraining(store, table, profile, id, action, report, no
     at = new Date(now).toISOString();
   if (status === 'completed') {
     if (action === 'complete') return { id, ...data };
-    throw new Error('Завершённая тренировка доступна в истории. Начните новую.');
+    throw new Error(
+      'Завершённая тренировка доступна в истории. Начните новую.',
+    );
   }
   if (action === 'pause' && status === 'active') {
     data.pauses ??= [];
@@ -34,7 +46,9 @@ export function transitionTraining(store, table, profile, id, action, report, no
   if (action === 'resume' && status === 'paused') {
     if (table === 'learning_cycles') {
       const other = store.db
-        .prepare('SELECT id,data FROM learning_cycles WHERE profile=? AND id<>?')
+        .prepare(
+          'SELECT id,data FROM learning_cycles WHERE profile=? AND id<>?',
+        )
         .all(profile, id)
         .find((r) => {
           const d = JSON.parse(r.data);
@@ -43,7 +57,8 @@ export function transitionTraining(store, table, profile, id, action, report, no
             (d.opponentType ?? 'all') === (data.opponentType ?? 'all')
           );
         });
-      if (other) throw new Error('Сначала приостановите или завершите текущий цикл.');
+      if (other)
+        throw new Error('Сначала приостановите или завершите текущий цикл.');
     }
     data.pauses.at(-1).to = at;
     data.status = 'active';

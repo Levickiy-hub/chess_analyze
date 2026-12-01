@@ -1,9 +1,15 @@
-const collator = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' });
+const collator = new Intl.Collator('ru', {
+  numeric: true,
+  sensitivity: 'base',
+});
 const missing = (value) =>
-  value === null || value === undefined || (typeof value === 'number' && !Number.isFinite(value));
+  value === null ||
+  value === undefined ||
+  (typeof value === 'number' && !Number.isFinite(value));
 
 export function compareSortValues(a, b, direction = 'asc') {
-  if (missing(a) || missing(b)) return missing(a) === missing(b) ? 0 : missing(a) ? 1 : -1;
+  if (missing(a) || missing(b))
+    return missing(a) === missing(b) ? 0 : missing(a) ? 1 : -1;
   let result;
   if (Array.isArray(a) && Array.isArray(b)) {
     for (let i = 0; i < Math.max(a.length, b.length); i++) {
@@ -25,14 +31,25 @@ export function parseSortValue(text) {
     .replace(/\u2212/g, '-');
   if (!value || /^[-—–−]+$/.test(value)) return null;
   const normalized = value.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
-  if (/^[+-]?\d+(?:\.\d+)?%?$/.test(normalized)) return Number(normalized.replace('%', ''));
-  const duration = /^([+-]?\d+(?:\.\d+)?)(мс|ms|с|сек|s|мин|m|ч|h)$/i.exec(normalized);
+  if (/^[+-]?\d+(?:\.\d+)?%?$/.test(normalized))
+    return Number(normalized.replace('%', ''));
+  const duration = /^([+-]?\d+(?:\.\d+)?)(мс|ms|с|сек|s|мин|m|ч|h)$/i.exec(
+    normalized,
+  );
   if (duration)
     return (
       Number(duration[1]) *
-      { мс: 0.001, ms: 0.001, с: 1, сек: 1, s: 1, мин: 60, m: 60, ч: 3600, h: 3600 }[
-        duration[2].toLowerCase()
-      ]
+      {
+        мс: 0.001,
+        ms: 0.001,
+        с: 1,
+        сек: 1,
+        s: 1,
+        мин: 60,
+        m: 60,
+        ч: 3600,
+        h: 3600,
+      }[duration[2].toLowerCase()]
     );
   const clock = /^(\d+):(\d{2})(?::(\d{2}))?$/.exec(normalized);
   if (clock)
@@ -43,9 +60,14 @@ export function parseSortValue(text) {
   if (tuple) return normalized.split('/').map(Number);
   if (/^\d{4}-\d{2}(?:-\d{2})?$/.test(normalized))
     return Date.parse(
-      normalized.length === 7 ? normalized + '-01T00:00:00Z' : normalized + 'T00:00:00Z',
+      normalized.length === 7
+        ? normalized + '-01T00:00:00Z'
+        : normalized + 'T00:00:00Z',
     );
-  const range = /^([+-]?\d+(?:\.\d+)?)(?:[–—-][+-]?\d+(?:\.\d+)?|\+)(?:с|s)?$/.exec(normalized);
+  const range =
+    /^([+-]?\d+(?:\.\d+)?)(?:[–—-][+-]?\d+(?:\.\d+)?|\+)(?:с|s)?$/.exec(
+      normalized,
+    );
   if (range) return Number(range[1]);
   return value;
 }
@@ -57,7 +79,9 @@ function cellValue(cell) {
       ? cell.dataset.sortValue
       : parseSortValue(cell.dataset.sortValue);
   const copy = cell.cloneNode(true);
-  for (const secondary of copy.querySelectorAll('.secondary-text, .sort-indicator'))
+  for (const secondary of copy.querySelectorAll(
+    '.secondary-text, .sort-indicator',
+  ))
     secondary.remove();
   return parseSortValue(copy.textContent);
 }
@@ -75,9 +99,13 @@ export function createTableSorter({ onRemoteSort = async () => {} } = {}) {
       );
       const button = header.querySelector('[data-table-sort]');
       if (button) {
-        const next = active && direction === 'asc' ? 'по убыванию' : 'по возрастанию';
+        const next =
+          active && direction === 'asc' ? 'по убыванию' : 'по возрастанию';
         button.title = `${header.dataset.sortLabel}: ${next}`;
-        button.setAttribute('aria-label', `Сортировать: ${header.dataset.sortLabel}, ${next}`);
+        button.setAttribute(
+          'aria-label',
+          `Сортировать: ${header.dataset.sortLabel}, ${next}`,
+        );
       }
     });
   }
@@ -96,9 +124,15 @@ export function createTableSorter({ onRemoteSort = async () => {} } = {}) {
   }
   function enhance(root) {
     for (const table of root.querySelectorAll('table')) {
-      if (!table.tHead?.rows[0] || !table.tBodies[0] || table.dataset.sortPrepared) continue;
+      if (
+        !table.tHead?.rows[0] ||
+        !table.tBodies[0] ||
+        table.dataset.sortPrepared
+      )
+        continue;
       const columns = headers(table);
-      const title = table.closest('.card')?.querySelector('h2')?.textContent ?? '';
+      const title =
+        table.closest('.card')?.querySelector('h2')?.textContent ?? '';
       const key = [
         location.hash.split('/')[0],
         title,
@@ -106,12 +140,17 @@ export function createTableSorter({ onRemoteSort = async () => {} } = {}) {
       ].join('::');
       table.dataset.sortKey = key;
       table.dataset.sortPrepared = 'true';
-      [...table.tBodies[0].rows].forEach((row, index) => originalOrder.set(row, index));
+      [...table.tBodies[0].rows].forEach((row, index) =>
+        originalOrder.set(row, index),
+      );
       const remoteKeys = table.dataset.serverSort?.split(',');
       columns.forEach((header, index) => {
         const text = header.textContent.trim();
         header.scope = 'col';
-        if (/^(Пример|Продолжить|Действия)$/i.test(text) || (remoteKeys && !remoteKeys[index]))
+        if (
+          /^(Пример|Продолжить|Действия)$/i.test(text) ||
+          (remoteKeys && !remoteKeys[index])
+        )
           return;
         header.dataset.sortLabel = text;
         const button = document.createElement('button');
@@ -147,7 +186,9 @@ export function createTableSorter({ onRemoteSort = async () => {} } = {}) {
     const table = button.closest('table'),
       column = Number(button.dataset.tableSort);
     const direction =
-      button.closest('th').getAttribute('aria-sort') === 'ascending' ? 'desc' : 'asc';
+      button.closest('th').getAttribute('aria-sort') === 'ascending'
+        ? 'desc'
+        : 'asc';
     const remoteKeys = table.dataset.serverSort?.split(',');
     if (remoteKeys) {
       const buttons = [...table.querySelectorAll('[data-table-sort]')];

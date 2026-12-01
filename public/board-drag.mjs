@@ -5,7 +5,9 @@ export function cancelBoardDrag(container) {
 
 export function dropMoves(Chess, fen, from, to) {
   if (from === to || !from || !to) return [];
-  return new Chess(fen).moves({ square: from, verbose: true }).filter((m) => m.to === to);
+  return new Chess(fen)
+    .moves({ square: from, verbose: true })
+    .filter((m) => m.to === to);
 }
 
 export function bindBoardDrag(container, options) {
@@ -21,7 +23,9 @@ export function bindBoardDrag(container, options) {
   const doc = container.ownerDocument,
     win = doc.defaultView;
   function destination(event) {
-    const cell = doc.elementFromPoint(event.clientX, event.clientY)?.closest('[data-square]');
+    const cell = doc
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest('[data-square]');
     return cell && container.contains(cell) ? cell : null;
   }
   function cleanup() {
@@ -33,7 +37,8 @@ export function bindBoardDrag(container, options) {
     container.classList.remove('is-dragging');
     for (const cell of container.querySelectorAll('.drag-legal,.drag-target'))
       cell.classList.remove('drag-legal', 'drag-target');
-    if (container.hasPointerCapture?.(s.id)) container.releasePointerCapture(s.id);
+    if (container.hasPointerCapture?.(s.id))
+      container.releasePointerCapture(s.id);
     doc.removeEventListener('pointermove', move, true);
     doc.removeEventListener('pointerup', up, true);
     doc.removeEventListener('pointercancel', cancel, true);
@@ -58,7 +63,8 @@ export function bindBoardDrag(container, options) {
       cancel();
       return;
     }
-    if (!s.dragging && Math.hypot(event.clientX - s.x, event.clientY - s.y) < 6) return;
+    if (!s.dragging && Math.hypot(event.clientX - s.x, event.clientY - s.y) < 6)
+      return;
     if (!s.dragging) {
       s.dragging = true;
       container.setPointerCapture?.(s.id);
@@ -70,7 +76,8 @@ export function bindBoardDrag(container, options) {
       ghost.className = 'drag-piece';
       ghost.setAttribute('aria-hidden', 'true');
       ghost.textContent =
-        s.source.querySelector('.piece-token')?.textContent ?? s.source.textContent;
+        s.source.querySelector('.piece-token')?.textContent ??
+        s.source.textContent;
       Object.assign(ghost.style, {
         width: rect.width + 'px',
         height: rect.height + 'px',
@@ -90,7 +97,8 @@ export function bindBoardDrag(container, options) {
     const target = destination(event);
     for (const cell of container.querySelectorAll('.drag-target'))
       cell.classList.remove('drag-target');
-    if (target && s.legal.has(target.dataset.square)) target.classList.add('drag-target');
+    if (target && s.legal.has(target.dataset.square))
+      target.classList.add('drag-target');
   }
   function up(event) {
     const s = control.active;
@@ -99,7 +107,10 @@ export function bindBoardDrag(container, options) {
       callback = control.options.onMove;
     const to = target?.dataset.square,
       valid =
-        s.dragging && s.legal.has(to) && container.isConnected && control.options.fen === s.fen;
+        s.dragging &&
+        s.legal.has(to) &&
+        container.isConnected &&
+        control.options.fen === s.fen;
     if (s.dragging) {
       control.suppressUntil = Date.now() + 500;
       if (event.cancelable) event.preventDefault();
@@ -128,7 +139,9 @@ export function bindBoardDrag(container, options) {
       if (!info) return;
       from = info.from;
       legal = new Set(
-        [...container.querySelectorAll('[data-square]')].map((cell) => cell.dataset.square),
+        [...container.querySelectorAll('[data-square]')].map(
+          (cell) => cell.dataset.square,
+        ),
       );
     } else {
       const board = new Chess(fen);
@@ -149,7 +162,10 @@ export function bindBoardDrag(container, options) {
       dragging: false,
       legal,
     };
-    doc.addEventListener('pointermove', move, { capture: true, passive: false });
+    doc.addEventListener('pointermove', move, {
+      capture: true,
+      passive: false,
+    });
     doc.addEventListener('pointerup', up, true);
     doc.addEventListener('pointercancel', cancel, true);
     doc.addEventListener('keydown', key, true);

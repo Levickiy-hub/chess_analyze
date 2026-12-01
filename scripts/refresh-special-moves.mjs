@@ -14,13 +14,16 @@ if (!profile)
   throw new Error(
     'Укажите имя профиля или --all. Пересчитываются только кандидаты в блестящие ходы.',
   );
-const store = new Store(fileURLToPath(new URL('../data/chess.sqlite', import.meta.url)));
+const store = new Store(
+  fileURLToPath(new URL('../data/chess.sqlite', import.meta.url)),
+);
 const engine = new UciEngine({ hash: store.settings().hash });
 let checked = 0,
   brilliant = 0,
   pending = 0;
 try {
-  const profiles = profile === '--all' ? store.profiles().map((p) => p.username) : [profile];
+  const profiles =
+    profile === '--all' ? store.profiles().map((p) => p.username) : [profile];
   for (const name of profiles) {
     if (!store.profile(name)) throw new Error('Неизвестный профиль: ' + name);
     for (const [id, analysis] of store.analyses(name)) {
@@ -76,7 +79,15 @@ try {
       store.putAnalysis(id, refreshed);
       brilliant += refreshed.moves.filter((m) => m.special?.brilliant).length;
       pending += refreshed.specialCoverage.pending;
-      console.log(JSON.stringify({ profile: name, game: id, checked, brilliant, pending }));
+      console.log(
+        JSON.stringify({
+          profile: name,
+          game: id,
+          checked,
+          brilliant,
+          pending,
+        }),
+      );
     }
   }
 } finally {

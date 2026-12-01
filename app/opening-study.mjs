@@ -8,7 +8,10 @@ function lines() {
   catalogue = [];
   for (const file of ['a.tsv', 'b.tsv', 'c.tsv', 'd.tsv', 'e.tsv']) {
     for (const row of fs
-      .readFileSync(new URL('../resources/chess-openings/' + file, import.meta.url), 'utf8')
+      .readFileSync(
+        new URL('../resources/chess-openings/' + file, import.meta.url),
+        'utf8',
+      )
       .trim()
       .split(/\r?\n/)
       .slice(1)) {
@@ -42,10 +45,16 @@ export function studyLine(id) {
   };
 }
 
-export function openingStudy(games, { q = '', line = null, order = 'personal' } = {}) {
+export function openingStudy(
+  games,
+  { q = '', line = null, order = 'personal' } = {},
+) {
   const search = String(q).trim().toLocaleLowerCase().slice(0, 120),
     ecoCounts = new Map();
-  const annotated = games.map((game) => ({ game, theory: openingTheory(game) }));
+  const annotated = games.map((game) => ({
+    game,
+    theory: openingTheory(game),
+  }));
   for (const { game: g, theory } of annotated) {
     const prefix = theory.firstOutsidePly
       ? theory.moves.slice(0, theory.firstOutsidePly - 1)
@@ -54,7 +63,9 @@ export function openingStudy(games, { q = '', line = null, order = 'personal' } 
     if (eco) ecoCounts.set(eco, (ecoCounts.get(eco) ?? 0) + 1);
   }
   const found = lines().filter(
-    (l) => !search || (l.eco + ' ' + l.name + ' ' + l.pgn).toLocaleLowerCase().includes(search),
+    (l) =>
+      !search ||
+      (l.eco + ' ' + l.name + ' ' + l.pgn).toLocaleLowerCase().includes(search),
   );
   const depth = (l) =>
     l.pgn
@@ -66,9 +77,11 @@ export function openingStudy(games, { q = '', line = null, order = 'personal' } 
     .sort((a, b) =>
       order === 'deep'
         ? depth(b) - depth(a) || a.eco.localeCompare(b.eco)
-        : (ecoCounts.get(b.eco) ?? 0) - (ecoCounts.get(a.eco) ?? 0) || a.eco.localeCompare(b.eco),
+        : (ecoCounts.get(b.eco) ?? 0) - (ecoCounts.get(a.eco) ?? 0) ||
+          a.eco.localeCompare(b.eco),
     );
-  const selected = line === null ? sorted[0] : lines().find((l) => l.id === line);
+  const selected =
+    line === null ? sorted[0] : lines().find((l) => l.id === line);
   if (line !== null && !selected) throw new Error('Вариант не найден.');
   // Keep all matching choices accessible by searching, without rendering thousands of options.
   const choices = sorted.slice(0, 100).map((l) => ({
@@ -86,8 +99,11 @@ export function openingStudy(games, { q = '', line = null, order = 'personal' } 
       plies: depth(selected),
       games: ecoCounts.get(selected.eco) ?? 0,
     });
-  const selectedIndex = selected ? sorted.findIndex((l) => l.id === selected.id) : -1;
-  const nextLineId = selectedIndex >= 0 ? (sorted[selectedIndex + 1]?.id ?? null) : null;
+  const selectedIndex = selected
+    ? sorted.findIndex((l) => l.id === selected.id)
+    : -1;
+  const nextLineId =
+    selectedIndex >= 0 ? (sorted[selectedIndex + 1]?.id ?? null) : null;
   const deviations = [];
   for (const { game: g, theory } of annotated) {
     const ply = theory.firstOutsidePly;

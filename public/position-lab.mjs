@@ -3,7 +3,10 @@ import { StudyEngine } from './study-engine.mjs';
 const esc = (v) =>
   String(v ?? '').replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ],
   );
 const glyphs = {
   w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
@@ -12,8 +15,59 @@ const glyphs = {
 
 export function positionHistoryHTML(personal) {
   if (!personal) return '';
-  const number = (v) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(v);
-  return `<div class="position-frequency"><p><strong>В ваших партиях: ${number(personal.games)} из ${number(personal.totalGames)}${personal.percent === null ? '' : ' (' + number(personal.percent) + '%)'}</strong><br><span class="subtle">Всего появлений: ${number(personal.occurrences)} · история выбранного типа соперников</span></p>${personal.matches.length ? `<details><summary>Посмотреть партии${personal.games > 20 ? ' · последние 20' : ''}</summary>${personal.matches.map((g) => `<p>${esc(g.opponent)} <small class="subtle">${esc(g.format)}${Number.isFinite(g.date) ? ' · ' + new Date(g.date * 1000).toLocaleDateString('ru-RU') : ''}</small><br>${g.plies.map((ply) => `<a href="#game/${encodeURIComponent(g.gameId)}/${ply}">${ply ? 'Полуход ' + ply : 'Начало партии'}</a>`).join(' · ')}</p>`).join('')}</details>` : ''}</div>`;
+  const number = (v) =>
+    new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(v);
+  return /* HTML */ `
+    <div class="position-frequency">
+      <p>
+        <strong>
+          В ваших партиях: ${number(personal.games)} из
+          ${number(personal.totalGames)}${personal.percent === null ? '' : ' (' + number(personal.percent) + '%)'}
+        </strong>
+        <br />
+        <span class="subtle">
+          Всего появлений: ${number(personal.occurrences)} · история выбранного
+          типа соперников
+        </span>
+      </p>
+      ${
+        personal.matches.length
+          ? /* HTML */ `
+              <details>
+                <summary>
+                  Посмотреть
+                  партии${personal.games > 20 ? ' · последние 20' : ''}
+                </summary>
+                ${personal.matches
+                  .map(
+                    (g) => /* HTML */ `
+                      <p>
+                        ${esc(g.opponent)}
+                        <small class="subtle">
+                          ${esc(g.format)}${Number.isFinite(g.date) ? ' · ' + new Date(g.date * 1000).toLocaleDateString('ru-RU') : ''}
+                        </small>
+                        <br />
+                        ${g.plies
+                          .map(
+                            (ply) => /* HTML */ `
+                              <a
+                                href="#game/${encodeURIComponent(g.gameId)}/${ply}"
+                              >
+                                ${ply ? 'Полуход ' + ply : 'Начало партии'}
+                              </a>
+                            `,
+                          )
+                          .join(' · ')}
+                      </p>
+                    `,
+                  )
+                  .join('')}
+              </details>
+            `
+          : ''
+      }
+    </div>
+  `;
 }
 
 export class PositionLab {
@@ -73,7 +127,11 @@ export class PositionLab {
   }
   place(square, piece) {
     if (!/^[a-h][1-8]$/.test(square)) return;
-    if (piece && (!['w', 'b'].includes(piece.color) || !/^[kqrbnp]$/.test(piece.type))) return;
+    if (
+      piece &&
+      (!['w', 'b'].includes(piece.color) || !/^[kqrbnp]$/.test(piece.type))
+    )
+      return;
     if (piece?.type === 'k')
       for (const [s, p] of this.pieces)
         if (p.color === piece.color && p.type === 'k') this.pieces.delete(s);
@@ -120,7 +178,10 @@ export class PositionLab {
   playLine(moves) {
     const b = new this.Chess(this.root);
     try {
-      for (const m of [...this.current.history({ verbose: true }).map((m) => m.lan), ...moves])
+      for (const m of [
+        ...this.current.history({ verbose: true }).map((m) => m.lan),
+        ...moves,
+      ])
         b.move(m);
     } catch {
       return false;
@@ -179,52 +240,242 @@ export function mountPositionLab(
   }
   function editorBoard() {
     const files = lab.orientation === 'w' ? 'abcdefgh' : 'hgfedcba',
-      ranks = lab.orientation === 'w' ? [8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8];
-    return `<div class="board-wrap"><div class="board setup-board" role="group" aria-label="Редактор позиции">${ranks
-      .flatMap((rank, row) =>
-        [...files].map((file, col) => {
-          const square = file + rank,
-            p = lab.pieces.get(square);
-          return `<button type="button" data-square="${square}" class="square ${(file.charCodeAt(0) - 97 + rank) % 2 === 1 ? 'dark' : ''} ${p?.color === 'w' ? 'white-piece' : 'black-piece'} ${lab.selected === square ? 'selected' : ''}" aria-label="${square}${p ? ' ' + p.color + ' ' + p.type : ''}">${p ? `<span class="piece-token" aria-hidden="true">${glyphs[p.color][p.type]}</span>` : ''}${col === 0 || row === 7 ? `<small>${col === 0 ? rank : ''}${row === 7 ? file : ''}</small>` : ''}</button>`;
-        }),
-      )
-      .join('')}</div></div>`;
+      ranks =
+        lab.orientation === 'w'
+          ? [8, 7, 6, 5, 4, 3, 2, 1]
+          : [1, 2, 3, 4, 5, 6, 7, 8];
+    return /* HTML */ `
+      <div class="board-wrap">
+        <div
+          class="board setup-board"
+          role="group"
+          aria-label="Редактор позиции"
+        >
+          ${ranks
+            .flatMap((rank, row) =>
+              [...files].map((file, col) => {
+                const square = file + rank,
+                  p = lab.pieces.get(square);
+                return /* HTML */ `
+                  <button
+                    type="button"
+                    data-square="${square}"
+                    class="square ${(file.charCodeAt(0) - 97 + rank) % 2 === 1 ? 'dark' : ''} ${p?.color === 'w' ? 'white-piece' : 'black-piece'} ${lab.selected === square ? 'selected' : ''}"
+                    aria-label="${square}${p ? ' ' + p.color + ' ' + p.type : ''}"
+                  >
+                    ${
+                      p
+                        ? /* HTML */ `
+                            <span
+                              class="piece-token"
+                              aria-hidden="true"
+                            >
+                              ${glyphs[p.color][p.type]}
+                            </span>
+                          `
+                        : ''
+                    }${
+                      col === 0 || row === 7
+                        ? /* HTML */ `
+                            <small>
+                              ${col === 0 ? rank : ''}${row === 7 ? file : ''}
+                            </small>
+                          `
+                        : ''
+                    }
+                  </button>
+                `;
+              }),
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
   }
   function paint() {
     if (!alive) return;
     const fen = lab.editing ? lab.editorFen() : lab.current.fen();
-    host.innerHTML = `<section class="card"><div class="review"><div><div id="lab-board"></div><div class="board-controls"><button class="button secondary small" data-lab="flip">Повернуть</button>${lab.editing ? '<button class="button secondary small" data-lab="initial">Начальная</button><button class="button ghost small" data-lab="clear">Очистить</button>' : '<button class="button secondary small" data-lab="undo">Назад</button><button class="button ghost small" data-lab="reset">К заданной позиции</button><button class="button secondary small" data-lab="edit">Редактировать</button>'}</div></div><div>${
-      lab.editing
-        ? `<h2>Задайте позицию</h2><div class="setup-palette">${['w', 'b']
-            .map((color) =>
-              Object.entries(glyphs[color])
-                .map(
-                  ([type, glyph]) =>
-                    `<button type="button" class="palette-piece ${color === 'w' ? 'white-piece' : 'black-piece'} ${lab.tool === color + type ? 'active' : ''}" data-palette="${color + type}" aria-label="${color} ${type}" title="${color} ${type}"><span class="piece-token" aria-hidden="true">${glyph}</span></button>`,
-                )
-                .join(''),
-            )
-            .join(
-              '',
-            )}<button type="button" class="button secondary small" data-palette="move">Перемещать</button><button type="button" class="button ghost small" data-palette="erase">Удалять</button></div><p class="subtle">Выберите фигуру и поле или перетащите фигуру из набора. На доске фигуры можно переставлять свободно.</p><div class="section-actions"><label>Ход <select id="lab-turn"><option value="w" ${lab.turn === 'w' ? 'selected' : ''}>Белых</option><option value="b" ${lab.turn === 'b' ? 'selected' : ''}>Чёрных</option></select></label><label>На проходе <select id="lab-ep">${['-', ...'abcdefgh'.split('').map((f) => f + '3'), ...'abcdefgh'.split('').map((f) => f + '6')].map((s) => `<option ${lab.ep === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div><div class="section-actions"><span>Рокировка:</span>${[
-            ['K', 'Белые O-O'],
-            ['Q', 'Белые O-O-O'],
-            ['k', 'Чёрные O-O'],
-            ['q', 'Чёрные O-O-O'],
-          ]
-            .map(
-              ([r, label]) =>
-                `<label><input type="checkbox" data-right="${r}" ${lab.rights.includes(r) ? 'checked' : ''}> ${label}</label>`,
-            )
-            .join(
-              '',
-            )}</div><button class="button" data-lab="apply">Найти дебют и рассчитать</button>`
-        : '<h2>Продолжения из позиции</h2><p class="subtle">Играйте за обе стороны. После каждого хода обновляются справочник и оценка Stockfish.</p>'
-    }<form id="lab-fen-form" class="form-grid"><label class="field">FEN<textarea id="lab-fen" rows="3" spellcheck="false">${esc(fen)}</textarea></label><button class="button secondary small">Найти по FEN</button></form><p id="lab-error" class="method" role="status"></p><details><summary>Об истории позиции</summary><p class="method">Очередь хода и права должны быть указаны правильно. История до заданной позиции неизвестна; повторения до неё не учитываются. Справочник не охватывает все дебюты.</p></details></div></div></section><br><div class="grid two"><section class="card" id="lab-book"></section><section class="card study-engine" id="lab-engine"></section></div>`;
+    host.innerHTML = /* HTML */ `
+      <section class="card">
+        <div class="review">
+          <div>
+            <div id="lab-board"></div>
+            <div class="board-controls">
+              <button
+                class="button secondary small"
+                data-lab="flip"
+              >
+                Повернуть
+              </button>
+              ${lab.editing ? '<button class="button secondary small" data-lab="initial">Начальная</button><button class="button ghost small" data-lab="clear">Очистить</button>' : '<button class="button secondary small" data-lab="undo">Назад</button><button class="button ghost small" data-lab="reset">К заданной позиции</button><button class="button secondary small" data-lab="edit">Редактировать</button>'}
+            </div>
+          </div>
+          <div>
+            ${
+              lab.editing
+                ? /* HTML */ `
+                    <h2>Задайте позицию</h2>
+                    <div class="setup-palette">
+                      ${['w', 'b']
+                        .map((color) =>
+                          Object.entries(glyphs[color])
+                            .map(
+                              ([type, glyph]) => /* HTML */ `
+                                <button
+                                  type="button"
+                                  class="palette-piece ${color === 'w' ? 'white-piece' : 'black-piece'} ${lab.tool === color + type ? 'active' : ''}"
+                                  data-palette="${color + type}"
+                                  aria-label="${color} ${type}"
+                                  title="${color} ${type}"
+                                >
+                                  <span
+                                    class="piece-token"
+                                    aria-hidden="true"
+                                  >
+                                    ${glyph}
+                                  </span>
+                                </button>
+                              `,
+                            )
+                            .join(''),
+                        )
+                        .join('')}
+                      <button
+                        type="button"
+                        class="button secondary small"
+                        data-palette="move"
+                      >
+                        Перемещать
+                      </button>
+                      <button
+                        type="button"
+                        class="button ghost small"
+                        data-palette="erase"
+                      >
+                        Удалять
+                      </button>
+                    </div>
+                    <p class="subtle">
+                      Выберите фигуру и поле или перетащите фигуру из набора. На
+                      доске фигуры можно переставлять свободно.
+                    </p>
+                    <div class="section-actions">
+                      <label>
+                        Ход
+                        <select id="lab-turn">
+                          <option
+                            value="w"
+                            ${lab.turn === 'w' ? 'selected' : ''}
+                          >
+                            Белых
+                          </option>
+                          <option
+                            value="b"
+                            ${lab.turn === 'b' ? 'selected' : ''}
+                          >
+                            Чёрных
+                          </option>
+                        </select>
+                      </label>
+                      <label>
+                        На проходе
+                        <select id="lab-ep">
+                          ${[
+                            '-',
+                            ...'abcdefgh'.split('').map((f) => f + '3'),
+                            ...'abcdefgh'.split('').map((f) => f + '6'),
+                          ]
+                            .map(
+                              (s) => /* HTML */ `
+                                <option ${lab.ep === s ? 'selected' : ''}>
+                                  ${s}
+                                </option>
+                              `,
+                            )
+                            .join('')}
+                        </select>
+                      </label>
+                    </div>
+                    <div class="section-actions">
+                      <span>Рокировка:</span>
+                      ${[
+                        ['K', 'Белые O-O'],
+                        ['Q', 'Белые O-O-O'],
+                        ['k', 'Чёрные O-O'],
+                        ['q', 'Чёрные O-O-O'],
+                      ]
+                        .map(
+                          ([r, label]) => /* HTML */ `
+                            <label>
+                              <input
+                                type="checkbox"
+                                data-right="${r}"
+                                ${lab.rights.includes(r) ? 'checked' : ''}
+                              />
+                              ${label}
+                            </label>
+                          `,
+                        )
+                        .join('')}
+                    </div>
+                    <button
+                      class="button"
+                      data-lab="apply"
+                    >
+                      Найти дебют и рассчитать
+                    </button>
+                  `
+                : '<h2>Продолжения из позиции</h2><p class="subtle">Играйте за обе стороны. После каждого хода обновляются справочник и оценка Stockfish.</p>'
+            }
+            <form
+              id="lab-fen-form"
+              class="form-grid"
+            >
+              <label class="field">
+                FEN
+                <textarea
+                  id="lab-fen"
+                  rows="3"
+                  spellcheck="false"
+                >
+${esc(fen)}</textarea>
+              </label>
+              <button class="button secondary small">Найти по FEN</button>
+            </form>
+            <p
+              id="lab-error"
+              class="method"
+              role="status"
+            ></p>
+            <details>
+              <summary>Об истории позиции</summary>
+              <p class="method">
+                Очередь хода и права должны быть указаны правильно. История до
+                заданной позиции неизвестна; повторения до неё не учитываются.
+                Справочник не охватывает все дебюты.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+      <br />
+      <div class="grid two">
+        <section
+          class="card"
+          id="lab-book"
+        ></section>
+        <section
+          class="card study-engine"
+          id="lab-engine"
+        ></section>
+      </div>
+    `;
     if (lab.editing) $('#lab-board').innerHTML = editorBoard();
     else {
       const legal = lab.selected
-        ? lab.current.moves({ square: lab.selected, verbose: true }).map((m) => m.to)
+        ? lab.current
+            .moves({ square: lab.selected, verbose: true })
+            .map((m) => m.to)
         : [];
       drawBoard($('#lab-board'), fen, {
         orientation: lab.orientation,
@@ -238,12 +489,17 @@ export function mountPositionLab(
         onSquare: (square) => {
           if (
             lab.selected &&
-            lab.current.moves({ square: lab.selected, verbose: true }).some((m) => m.to === square)
+            lab.current
+              .moves({ square: lab.selected, verbose: true })
+              .some((m) => m.to === square)
           ) {
             play(lab.selected, square);
             return;
           }
-          lab.selected = lab.current.get(square)?.color === lab.current.turn() ? square : null;
+          lab.selected =
+            lab.current.get(square)?.color === lab.current.turn()
+              ? square
+              : null;
           paint();
         },
       });
@@ -271,8 +527,11 @@ export function mountPositionLab(
       fen: lab.editorFen(),
       dragSource: (source) => {
         const tool = source.dataset.palette;
-        if (tool && /^[wb][kqrbnp]$/.test(tool)) return { from: 'palette:' + tool };
-        return lab.pieces.has(source.dataset.square) ? { from: source.dataset.square } : null;
+        if (tool && /^[wb][kqrbnp]$/.test(tool))
+          return { from: 'palette:' + tool };
+        return lab.pieces.has(source.dataset.square)
+          ? { from: source.dataset.square }
+          : null;
       },
       onMove: (from, to) => {
         stop();
@@ -295,22 +554,114 @@ export function mountPositionLab(
         : loading
           ? '<p role="status">Ищем позицию…</p>'
           : book
-            ? `${positionHistoryHTML(book.personal)}${book.named.length ? `<p><strong>${book.named.map((n) => esc(n.eco + ' · ' + n.name)).join('<br>')}</strong></p>` : book.total ? '<p>Позиция встречается внутри справочных линий.</p>' : '<p>Позиция не найдена в локальном справочнике.</p>'}${book.continuations.length ? '<h4>Справочные продолжения</h4>' + book.continuations.map((m) => `<p><button class="button secondary small" data-book-move="${m.uci}">${esc(m.san)}</button> <small>${esc(m.eco + ' · ' + m.name)}</small></p>`).join('') : ''}${book.lines.length ? `<details><summary>Линии через позицию · ${book.total}</summary>${book.lines.map((l) => `<p><a href="#theory" data-lab-line="${l.id}">${esc(l.eco + ' · ' + l.name)}</a></p>`).join('')}</details>` : ''}<small class="subtle">Lichess chess-openings · CC0</small>`
+            ? `${positionHistoryHTML(book.personal)}${
+                book.named.length
+                  ? /* HTML */ `
+                      <p>
+                        <strong>
+                          ${book.named.map((n) => esc(n.eco + ' · ' + n.name)).join('<br>')}
+                        </strong>
+                      </p>
+                    `
+                  : book.total
+                    ? '<p>Позиция встречается внутри справочных линий.</p>'
+                    : '<p>Позиция не найдена в локальном справочнике.</p>'
+              }${
+                book.continuations.length
+                  ? '<h4>Справочные продолжения</h4>' +
+                    book.continuations
+                      .map(
+                        (m) => /* HTML */ `
+                          <p>
+                            <button
+                              class="button secondary small"
+                              data-book-move="${m.uci}"
+                            >
+                              ${esc(m.san)}
+                            </button>
+                            <small>${esc(m.eco + ' · ' + m.name)}</small>
+                          </p>
+                        `,
+                      )
+                      .join('')
+                  : ''
+              }${
+                book.lines.length
+                  ? /* HTML */ `
+                      <details>
+                        <summary>Линии через позицию · ${book.total}</summary>
+                        ${book.lines
+                          .map(
+                            (l) => /* HTML */ `
+                              <p>
+                                <a
+                                  href="#theory"
+                                  data-lab-line="${l.id}"
+                                >
+                                  ${esc(l.eco + ' · ' + l.name)}
+                                </a>
+                              </p>
+                            `,
+                          )
+                          .join('')}
+                      </details>
+                    `
+                  : ''
+              }<small class="subtle">Lichess chess-openings · CC0</small>`
             : '');
     const r = lab.editing ? null : engine.result;
-    $('#lab-engine').innerHTML =
-      `<div class="card-head"><h3>Stockfish</h3><button class="button secondary small" data-lab="engine" ${lab.editing || engine.busy ? 'disabled' : ''}>${r ? 'Уточнить оценку' : 'Рассчитать'}</button>${engine.busy || engine.pending ? '<button class="button ghost small" data-lab="stop">Стоп</button>' : ''}</div><p class="subtle" role="status">${engine.busy ? 'Считаем…' : engine.pending ? 'Готовится расчёт…' : engine.error ? esc(engine.error) : r ? 'С точки зрения белых · глубина ' + r.depth : lab.editing ? 'Расчёт после применения позиции.' : ''}</p>${
+    $('#lab-engine').innerHTML = /* HTML */ `
+      <div class="card-head">
+        <h3>Stockfish</h3>
+        <button
+          class="button secondary small"
+          data-lab="engine"
+          ${lab.editing || engine.busy ? 'disabled' : ''}
+        >
+          ${r ? 'Уточнить оценку' : 'Рассчитать'}
+        </button>
+        ${engine.busy || engine.pending ? '<button class="button ghost small" data-lab="stop">Стоп</button>' : ''}
+      </div>
+      <p
+        class="subtle"
+        role="status"
+      >
+        ${engine.busy ? 'Считаем…' : engine.pending ? 'Готовится расчёт…' : engine.error ? esc(engine.error) : r ? 'С точки зрения белых · глубина ' + r.depth : lab.editing ? 'Расчёт после применения позиции.' : ''}
+      </p>
+      ${
         !lab.editing && r
-          ? `<strong class="study-eval">${evalText(r.score)}</strong>${(r.lines ?? [])
-              .filter((l) => l.pv?.length)
-              .slice(0, 3)
-              .map(
-                (l, i) =>
-                  `<div class="variation"><strong>${i + 1}. ${evalText(l.score)}</strong><p>${esc(pvSAN(lab.current.fen(), l.pv))}</p><div class="section-actions"><button class="button secondary small" data-engine-first="${i}">Сыграть ход</button><button class="button ghost small" data-engine-line="${i}">Проиграть линию</button></div></div>`,
-              )
-              .join('')}`
+          ? /* HTML */ `
+              <strong class="study-eval">${evalText(r.score)}</strong>
+              ${(r.lines ?? [])
+                .filter((l) => l.pv?.length)
+                .slice(0, 3)
+                .map(
+                  (l, i) => /* HTML */ `
+                    <div class="variation">
+                      <strong>${i + 1}. ${evalText(l.score)}</strong>
+                      <p>${esc(pvSAN(lab.current.fen(), l.pv))}</p>
+                      <div class="section-actions">
+                        <button
+                          class="button secondary small"
+                          data-engine-first="${i}"
+                        >
+                          Сыграть ход
+                        </button>
+                        <button
+                          class="button ghost small"
+                          data-engine-line="${i}"
+                        >
+                          Проиграть линию
+                        </button>
+                      </div>
+                    </div>
+                  `,
+                )
+                .join('')}
+            `
           : ''
-      }`;
+      }
+    `;
   }
   async function lookup() {
     stop();
@@ -367,7 +718,9 @@ export function mountPositionLab(
     }
   }
   function play(from, to) {
-    const options = lab.current.moves({ square: from, verbose: true }).filter((m) => m.to === to);
+    const options = lab.current
+      .moves({ square: from, verbose: true })
+      .filter((m) => m.to === to);
     if (!options.length) return;
     const fen = lab.current.fen(),
       commit = (piece) => {
@@ -399,7 +752,12 @@ export function mountPositionLab(
         if (lab.selected) lab.moveEditor(lab.selected, square);
         else if (lab.pieces.has(square)) lab.selected = square;
       } else
-        lab.place(square, lab.tool === 'erase' ? null : { color: lab.tool[0], type: lab.tool[1] });
+        lab.place(
+          square,
+          lab.tool === 'erase'
+            ? null
+            : { color: lab.tool[0], type: lab.tool[1] },
+        );
       paint();
       return;
     }
@@ -408,10 +766,18 @@ export function mountPositionLab(
       if (lab.play(u.slice(0, 2), u.slice(2, 4), u[4])) void lookup();
       return;
     }
-    if (target.dataset.engineFirst !== undefined || target.dataset.engineLine !== undefined) {
+    if (
+      target.dataset.engineFirst !== undefined ||
+      target.dataset.engineLine !== undefined
+    ) {
       const i = Number(target.dataset.engineFirst ?? target.dataset.engineLine),
         pv = engine.result?.lines[i]?.pv;
-      if (pv && lab.playLine(target.dataset.engineFirst !== undefined ? pv.slice(0, 1) : pv))
+      if (
+        pv &&
+        lab.playLine(
+          target.dataset.engineFirst !== undefined ? pv.slice(0, 1) : pv,
+        )
+      )
         void lookup();
       return;
     }
@@ -468,8 +834,9 @@ export function mountPositionLab(
     if (!e.target.dataset.right) return;
     stop();
     lab.rights =
-      [...host.querySelectorAll('[data-right]:checked')].map((c) => c.dataset.right).join('') ||
-      '-';
+      [...host.querySelectorAll('[data-right]:checked')]
+        .map((c) => c.dataset.right)
+        .join('') || '-';
     paint();
   };
   paint();

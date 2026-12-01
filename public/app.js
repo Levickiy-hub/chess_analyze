@@ -4,18 +4,34 @@ import { gameQualityHTML, compactGameQuality } from './game-quality.mjs';
 import { SolutionReplay } from './solution-replay.mjs';
 import { StudySave } from './study-save.mjs';
 import { mountRatingChart } from './rating-chart.mjs';
-import { analysisStatusHTML, analysisQueue, withAnalysisJob } from './analysis-status.mjs';
+import {
+  analysisStatusHTML,
+  analysisQueue,
+  withAnalysisJob,
+} from './analysis-status.mjs';
 import { mountPositionLab } from './position-lab.mjs';
 import { habitCardsHTML, habitTrainingHTML } from './habit-view.mjs';
 import { StudyEngine } from './study-engine.mjs';
-import { OpeningStudy, openingStudyHTML, studyMoveNote } from './opening-study.mjs';
-import { theoryBadge, theoryMoveHTML, theorySummaryHTML } from './opening-theory.mjs';
+import {
+  OpeningStudy,
+  openingStudyHTML,
+  studyMoveNote,
+} from './opening-study.mjs';
+import {
+  theoryBadge,
+  theoryMoveHTML,
+  theorySummaryHTML,
+} from './opening-theory.mjs';
 import { navigationContext, navigationHTML } from './navigation.mjs';
 import { learningViewHTML } from './learning-view.mjs';
 import { Chess } from '/vendor/chess.js';
 import { createTableSorter } from './table-sort.mjs';
 import { coachHTML, explanationHTML } from './coach-view.mjs';
-import { skillRadar, skillCards, skillProfileControls } from './skill-radar.mjs';
+import {
+  skillRadar,
+  skillCards,
+  skillProfileControls,
+} from './skill-radar.mjs';
 import {
   openingTreeDiagram,
   openingMoveLabel,
@@ -30,14 +46,21 @@ const $ = (selector) => document.querySelector(selector),
 const esc = (value) =>
   String(value ?? '').replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ],
   );
 const fmt = (value, digits = 0) =>
   value === null || value === undefined || !Number.isFinite(Number(value))
     ? '—'
-    : new Intl.NumberFormat('ru-RU', { maximumFractionDigits: digits }).format(value);
-const percent = (value) => (value === null || value === undefined ? '—' : fmt(value, 1) + '%');
-const score = (value) => (value === null || value === undefined ? '—' : fmt(value, 1));
+    : new Intl.NumberFormat('ru-RU', { maximumFractionDigits: digits }).format(
+        value,
+      );
+const percent = (value) =>
+  value === null || value === undefined ? '—' : fmt(value, 1) + '%';
+const score = (value) =>
+  value === null || value === undefined ? '—' : fmt(value, 1);
 const hours = (value) =>
   value === null || value === undefined ? '—' : fmt(value / 3600, 1) + ' ч';
 const duration = (value) =>
@@ -102,14 +125,19 @@ const labels = {
   undeveloped: 'Неразвитые лёгкие фигуры',
 };
 const label = (value) => labels[value] ?? value;
-const pill = (value, text) =>
-  `<span class="pill ${esc(value)}">${esc(text ?? label(value))}</span>`;
-const linkGame = (id, ply, text = 'Открыть партию') =>
-  `<a href="#game/${encodeURIComponent(id)}${ply ? '/' + ply : ''}">${esc(text)}</a>`;
+const pill = (value, text) => /* HTML */ `
+  <span class="pill ${esc(value)}">${esc(text ?? label(value))}</span>
+`;
+const linkGame = (id, ply, text = 'Открыть партию') => /* HTML */ `
+  <a href="#game/${encodeURIComponent(id)}${ply ? '/' + ply : ''}">
+    ${esc(text)}
+  </a>
+`;
 let navigationMemory = {};
 try {
   const saved = JSON.parse(localStorage.getItem('chess-navigation') ?? '{}');
-  if (saved && typeof saved === 'object' && !Array.isArray(saved)) navigationMemory = saved;
+  if (saved && typeof saved === 'object' && !Array.isArray(saved))
+    navigationMemory = saved;
 } catch {}
 const state = {
   boot: null,
@@ -149,7 +177,9 @@ const date = (time, full = false) =>
         timeZone: state.boot?.settings.timezone ?? 'Europe/Moscow',
         day: 'numeric',
         month: 'short',
-        ...(full ? { hour: '2-digit', minute: '2-digit' } : { year: 'numeric' }),
+        ...(full
+          ? { hour: '2-digit', minute: '2-digit' }
+          : { year: 'numeric' }),
       }).format(new Date(time * 1000))
     : '—';
 async function api(
@@ -166,9 +196,13 @@ async function api(
   const url = new URL(route, location.origin);
   if (profile) url.searchParams.set('profile', profile);
   if (!url.searchParams.has('opponentType'))
-    url.searchParams.set('opponentType', state.filters.opponentType ?? 'humans');
+    url.searchParams.set(
+      'opponentType',
+      state.filters.opponentType ?? 'humans',
+    );
   if (filters)
-    for (const [k, v] of Object.entries(state.filters)) if (v !== '') url.searchParams.set(k, v);
+    for (const [k, v] of Object.entries(state.filters))
+      if (v !== '') url.searchParams.set(k, v);
   const response = await fetch(url, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : {},
@@ -192,28 +226,85 @@ function toast(text) {
   toastTimer = setTimeout(() => $('#toast').classList.remove('show'), 6000);
 }
 function showError(error) {
-  $('#content').innerHTML =
-    `<div class="error-panel"><h2>Не удалось получить данные</h2><p>${esc(error.message)}</p><button class="button secondary" data-action="reload">Повторить</button></div>`;
+  $('#content').innerHTML = /* HTML */ `
+    <div class="error-panel">
+      <h2>Не удалось получить данные</h2>
+      <p>${esc(error.message)}</p>
+      <button
+        class="button secondary"
+        data-action="reload"
+      >
+        Повторить
+      </button>
+    </div>
+  `;
 }
-const empty = (text = 'В этой выборке пока нет данных.') => `<div class="empty">${esc(text)}</div>`;
-const progress = (value) =>
-  `<div class="progress-track"><span data-width="${Math.max(0, Math.min(100, value ?? 0))}"></span></div>`;
+const empty = (text = 'В этой выборке пока нет данных.') => /* HTML */ `
+  <div class="empty">${esc(text)}</div>
+`;
+const progress = (value) => /* HTML */ `
+  <div class="progress-track">
+    <span data-width="${Math.max(0, Math.min(100, value ?? 0))}"></span>
+  </div>
+`;
 function decorate() {
-  for (const element of $$('[data-width]')) element.style.width = element.dataset.width + '%';
+  for (const element of $$('[data-width]'))
+    element.style.width = element.dataset.width + '%';
   tableSorter.enhance($('#content'));
 }
-const metric = (title, value, foot, symbol = '') =>
-  `<article class="card"><span class="metric-symbol">${symbol}</span><div class="metric-label">${title}</div><div class="metric-value mono">${value}</div><div class="metric-foot">${foot}</div></article>`;
+const metric = (title, value, foot, symbol = '') => /* HTML */ `
+  <article class="card">
+    <span class="metric-symbol">${symbol}</span>
+    <div class="metric-label">${title}</div>
+    <div class="metric-value mono">${value}</div>
+    <div class="metric-foot">${foot}</div>
+  </article>
+`;
 function section(title, content, note = '') {
-  return `<section class="card"><div class="card-head"><h2>${title}</h2>${note ? `<small>${note}</small>` : ''}</div>${content}</section>`;
+  return /* HTML */ `
+    <section class="card">
+      <div class="card-head">
+        <h2>${title}</h2>
+        ${
+          note
+            ? /* HTML */ `
+                <small>${note}</small>
+              `
+            : ''
+        }
+      </div>
+      ${content}
+    </section>
+  `;
 }
 function table(headers, rows, { remote = false } = {}) {
   return rows.length
-    ? `<div class="table-wrap"><table${remote ? ` data-server-sort="date,opponent,color,rating,result,format,accuracy,chesscomAccuracy,status" data-sort-column="${esc(state.sort)}" data-sort-direction="${esc(state.direction)}"` : ''}><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+    ? /* HTML */ `<div class="table-wrap"><table${remote ? ` data-server-sort="date,opponent,color,rating,result,format,accuracy,chesscomAccuracy,status" data-sort-column="${esc(state.sort)}" data-sort-direction="${esc(state.direction)}"` : ''}><thead><tr>${headers
+        .map(
+          (h) => /* HTML */ `
+            <th>${h}</th>
+          `,
+        )
+        .join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
     : empty();
 }
 function resultBar(g) {
-  return `<div class="result-bar"><span class="wins" data-width="${(100 * g.wins) / (g.games || 1)}"></span><span class="draws" data-width="${(100 * g.draws) / (g.games || 1)}"></span><span class="losses" data-width="${(100 * g.losses) / (g.games || 1)}"></span></div>`;
+  return /* HTML */ `
+    <div class="result-bar">
+      <span
+        class="wins"
+        data-width="${(100 * g.wins) / (g.games || 1)}"
+      ></span>
+      <span
+        class="draws"
+        data-width="${(100 * g.draws) / (g.games || 1)}"
+      ></span>
+      <span
+        class="losses"
+        data-width="${(100 * g.losses) / (g.games || 1)}"
+      ></span>
+    </div>
+  `;
 }
 function lineChart(
   points,
@@ -247,7 +338,9 @@ function lineChart(
   min -= pad;
   max += pad;
   const x = (i) =>
-      left + (width - left - right) * (points.length === 1 ? 0.5 : i / (points.length - 1)),
+      left +
+      (width - left - right) *
+        (points.length === 1 ? 0.5 : i / (points.length - 1)),
     y = (v) => top + (height - top - bottom) * (1 - (v - min) / (max - min));
   let path = '',
     started = false;
@@ -256,39 +349,95 @@ function lineChart(
       started = false;
       continue;
     }
-    path += (started ? ' L' : ' M') + x(i).toFixed(2) + ',' + y(points[i]).toFixed(2);
+    path +=
+      (started ? ' L' : ' M') + x(i).toFixed(2) + ',' + y(points[i]).toFixed(2);
     started = true;
   }
   const grid = Array.from({ length: 4 }, (_, i) => {
     const v = min + ((max - min) * i) / 3;
-    return `<line class="gridline" x1="${left}" x2="${width - right}" y1="${y(v)}" y2="${y(v)}"/><text x="${left - 8}" y="${y(v) + 3}" text-anchor="end">${fmt(v, max - min > 20 ? 0 : 1)}${unit}</text>`;
+    return /* HTML */ `
+      <line
+        class="gridline"
+        x1="${left}"
+        x2="${width - right}"
+        y1="${y(v)}"
+        y2="${y(v)}"
+      />
+      <text
+        x="${left - 8}"
+        y="${y(v) + 3}"
+        text-anchor="end"
+      >
+        ${fmt(v, max - min > 20 ? 0 : 1)}${unit}
+      </text>
+    `;
   }).join('');
   const dots = points
     .map((v, i) =>
       Number.isFinite(v)
-        ? `<circle class="point" data-point-index="${i}" cx="${x(i)}" cy="${y(v)}" r="${points.length > 100 ? 1.7 : 3}" ${gameIds[i] ? `data-game="${esc(gameIds[i])}" tabindex="0" role="link" aria-label="Открыть партию"` : ''}><title>${esc(pointLabels[i] ?? 'Точка ' + (i + 1))}: ${fmt(v, 1)}${unit}</title></circle>`
+        ? /* HTML */ `
+            <circle
+              class="point"
+              data-point-index="${i}"
+              cx="${x(i)}"
+              cy="${y(v)}"
+              r="${points.length > 100 ? 1.7 : 3}"
+              ${gameIds[i] ? `data-game="${esc(gameIds[i])}" tabindex="0" role="link" aria-label="Открыть партию"` : ''}
+            >
+              <title>
+                ${esc(pointLabels[i] ?? 'Точка ' + (i + 1))}:
+                ${fmt(v, 1)}${unit}
+              </title>
+            </circle>
+          `
         : '',
     )
     .join('');
   const ticks = [0, Math.floor((points.length - 1) / 2), points.length - 1]
     .filter((x, i, a) => a.indexOf(x) === i)
     .map(
-      (i) =>
-        `<text x="${x(i)}" y="${height - 5}" text-anchor="middle">${esc(pointLabels[i] ?? i + 1)}</text>`,
+      (i) => /* HTML */ `
+        <text
+          x="${x(i)}"
+          y="${height - 5}"
+          text-anchor="middle"
+        >
+          ${esc(pointLabels[i] ?? i + 1)}
+        </text>
+      `,
     )
     .join('');
-  return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="График изменения показателя">${grid}<path class="line ${color}" d="${path}"/>${dots}${ticks}</svg>`;
+  return /* HTML */ `
+    <svg
+      class="chart"
+      viewBox="0 0 ${width} ${height}"
+      role="img"
+      aria-label="График изменения показателя"
+    >
+      ${grid}
+      <path
+        class="line ${color}"
+        d="${path}"
+      />
+      ${dots}${ticks}
+    </svg>
+  `;
 }
 function heatmap(r) {
   const days = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
   let html =
     '<small></small>' +
-    Array.from({ length: 8 }, (_, i) => `<small>${String(i * 3).padStart(2, '0')}:00</small>`).join(
-      '',
-    );
+    Array.from(
+      { length: 8 },
+      (_, i) => /* HTML */ `
+        <small>${String(i * 3).padStart(2, '0')}:00</small>
+      `,
+    ).join('');
   for (let d = 1; d <= 7; d++) {
     const day = d % 7;
-    html += `<small>${days[day]}</small>`;
+    html += /* HTML */ `
+      <small>${days[day]}</small>
+    `;
     for (let h = 0; h < 24; h += 3) {
       const cell = r.heatmap.find((x) => x.key === day + ':' + h),
         level = !cell
@@ -296,37 +445,130 @@ function heatmap(r) {
           : cell.games < state.boot.settings.minSample
             ? 1
             : Math.max(1, Math.min(4, Math.ceil(cell.winRate / 25)));
-      html += `<button class="heat level-${level}" data-heat-day="${day}" title="${days[day]}, ${h}–${h + 3}: ${cell ? cell.games + ' партий, побед ' + percent(cell.winRate) : 'нет партий'}" aria-label="Партии ${days[day]}, ${h}–${h + 3}" data-heat-hour="${h}"></button>`;
+      html += /* HTML */ `
+        <button
+          class="heat level-${level}"
+          data-heat-day="${day}"
+          title="${days[day]}, ${h}–${h + 3}: ${cell ? cell.games + ' партий, побед ' + percent(cell.winRate) : 'нет партий'}"
+          aria-label="Партии ${days[day]}, ${h}–${h + 3}"
+          data-heat-hour="${h}"
+        ></button>
+      `;
     }
   }
-  return `<div class="heatmap">${html}</div><p class="subtle">${esc(r.timezone)} · Время окончания live-партий · Ячейка — три часа · Яркость — доля побед; минимум ${state.boot.settings.minSample} партий для вывода</p>`;
+  return /* HTML */ `
+    <div class="heatmap">${html}</div>
+    <p class="subtle">
+      ${esc(r.timezone)} · Время окончания live-партий · Ячейка — три часа ·
+      Яркость — доля побед; минимум ${state.boot.settings.minSample} партий для
+      вывода
+    </p>
+  `;
 }
 function criticalTable(rows, limit = 12) {
   return table(
     ['Партия', 'Ход', 'Стадия', 'Потеря, cp', 'Качество'],
-    rows
-      .slice(0, limit)
-      .map(
-        (m) =>
-          `<tr data-game="${esc(m.gameId)}" data-ply="${m.ply}"><td>${esc(m.opponent)}<span class="secondary-text">${date(m.date)}</span></td><td>${esc(m.san)}<span class="secondary-text">полуход ${m.ply}</span></td><td>${esc(label(m.phase))}</td><td>${fmt(m.loss, 1)}</td><td>${pill(m.category)}</td></tr>`,
-      ),
+    rows.slice(0, limit).map(
+      (m) => /* HTML */ `
+        <tr
+          data-game="${esc(m.gameId)}"
+          data-ply="${m.ply}"
+        >
+          <td>
+            ${esc(m.opponent)}
+            <span class="secondary-text">${date(m.date)}</span>
+          </td>
+          <td>
+            ${esc(m.san)}
+            <span class="secondary-text">полуход ${m.ply}</span>
+          </td>
+          <td>${esc(label(m.phase))}</td>
+          <td>${fmt(m.loss, 1)}</td>
+          <td>${pill(m.category)}</td>
+        </tr>
+      `,
+    ),
   );
 }
 
 function specialMovesHTML(r) {
   const stats = r.specialMoves;
   if (!stats) return '';
-  return `<div class="special-move-examples">${['brilliant', 'rescue'].map((key) => `<div><strong>${esc(label(key))}: ${fmt(stats[key]?.count ?? 0)}</strong><div class="section-actions">${(stats[key]?.examples ?? []).map((m) => linkGame(m.gameId, m.ply, esc(m.san + ' · ' + m.opponent))).join('')}</div></div>`).join('')}${stats.pending ? `<p class="method">Жертв, для которых не хватает сравнения альтернатив: ${fmt(stats.pending)}. Для проверки запустите повторный анализ соответствующих партий.</p>` : ''}<details class="method"><summary>Как определяются особые ходы</summary><p>Блестящий (!!): после хода позиция не хуже −0,5 пешки; движок подтверждает взятие сыгранной фигуры и жертву, сохраняющуюся на следующих 4–6 полуходах своего варианта. Проверяются два продолжения одной глубины от 10: без сыгранного хода оценка не выше +1,5. Допуск потери оценки и минимальная жертва зависят от рейтинга: до 1000 — 50 cp / 1 пешка; 1000–1599 — 30 cp / 2 пешки; от 1600 или неизвестный рейтинг — 15 cp / 3 пешки.</p><p>Спасение: до ошибки соперника оценка была не выше −2 пешек, после неё появилась возможность удержать не хуже −0,5; игрок нашёл лучший или близкий к нему ход и сохранил эту оценку. Источник — только новый анализ Stockfish с оценками без границ. Жертвы, которые движок не принимает в основном варианте, пока не отмечаются. Если ход подходит под обе отметки, в распределении он считается один раз как блестящий.</p></details></div>`;
+  return /* HTML */ `
+    <div class="special-move-examples">
+      ${['brilliant', 'rescue']
+        .map(
+          (key) => /* HTML */ `
+            <div>
+              <strong>
+                ${esc(label(key))}: ${fmt(stats[key]?.count ?? 0)}
+              </strong>
+              <div class="section-actions">
+                ${(stats[key]?.examples ?? []).map((m) => linkGame(m.gameId, m.ply, esc(m.san + ' · ' + m.opponent))).join('')}
+              </div>
+            </div>
+          `,
+        )
+        .join('')}${
+        stats.pending
+          ? /* HTML */ `
+              <p class="method">
+                Жертв, для которых не хватает сравнения альтернатив:
+                ${fmt(stats.pending)}. Для проверки запустите повторный анализ
+                соответствующих партий.
+              </p>
+            `
+          : ''
+      }
+      <details class="method">
+        <summary>Как определяются особые ходы</summary>
+        <p>
+          Блестящий (!!): после хода позиция не хуже −0,5 пешки; движок
+          подтверждает взятие сыгранной фигуры и жертву, сохраняющуюся на
+          следующих 4–6 полуходах своего варианта. Проверяются два продолжения
+          одной глубины от 10: без сыгранного хода оценка не выше +1,5. Допуск
+          потери оценки и минимальная жертва зависят от рейтинга: до 1000 — 50
+          cp / 1 пешка; 1000–1599 — 30 cp / 2 пешки; от 1600 или неизвестный
+          рейтинг — 15 cp / 3 пешки.
+        </p>
+        <p>
+          Спасение: до ошибки соперника оценка была не выше −2 пешек, после неё
+          появилась возможность удержать не хуже −0,5; игрок нашёл лучший или
+          близкий к нему ход и сохранил эту оценку. Источник — только новый
+          анализ Stockfish с оценками без границ. Жертвы, которые движок не
+          принимает в основном варианте, пока не отмечаются. Если ход подходит
+          под обе отметки, в распределении он считается один раз как блестящий.
+        </p>
+      </details>
+    </div>
+  `;
 }
 function specialMoveDetails(move) {
   const special = move?.special;
   if (!special) return '';
   return (
     (special.brilliant
-      ? `<p class="method"><strong>!! Обоснованная жертва.</strong> Потеря материала: ${fmt(special.brilliant.materialLoss)} пешки. Лучшее другое продолжение: ${fmt(special.brilliant.alternative / 100, 2)} с точки зрения сделавшего ход. Проверка: ${esc(pvSAN(move.after, special.brilliant.line))}.</p>`
+      ? /* HTML */ `
+          <p class="method">
+            <strong>!! Обоснованная жертва.</strong>
+            Потеря материала: ${fmt(special.brilliant.materialLoss)} пешки.
+            Лучшее другое продолжение:
+            ${fmt(special.brilliant.alternative / 100, 2)} с точки зрения
+            сделавшего ход. Проверка:
+            ${esc(pvSAN(move.after, special.brilliant.line))}.
+          </p>
+        `
       : '') +
     (special.rescue
-      ? `<p class="method"><strong>Спасение позиции.</strong> После ошибки соперника: ${fmt(special.rescue.previous / 100, 2)} → ${fmt(special.rescue.before / 100, 2)}; после сыгранного хода: ${fmt(special.rescue.after / 100, 2)}. Оценки с точки зрения сделавшего ход.</p>`
+      ? /* HTML */ `
+          <p class="method">
+            <strong>Спасение позиции.</strong>
+            После ошибки соперника: ${fmt(special.rescue.previous / 100, 2)} →
+            ${fmt(special.rescue.before / 100, 2)}; после сыгранного хода:
+            ${fmt(special.rescue.after / 100, 2)}. Оценки с точки зрения
+            сделавшего ход.
+          </p>
+        `
       : '') +
     (special.brilliantPending
       ? '<p class="method">Обнаружена возможная жертва. Для отметки !! требуется повторный анализ со сравнением альтернатив.</p>'
@@ -342,31 +584,103 @@ function dashboard(r) {
       r.filter.opponentType === 'bots'
         ? null
         : profile?.stats?.['chess_' + rating?.format]?.last?.rating;
-  return `<div class="grid four">${metric('Партий в выборке', fmt(s.games), `${fmt(s.activeDays)} активных дней`, '▤')}${metric('Рейтинг · ' + esc(rating?.format ?? 'нет формата'), fmt(official ?? rating?.currentObserved), official ? 'По Chess.com stats' : 'Наблюдаемый до последней партии', '⌁')}${metric('Победы', percent(s.winRate), `Победы: ${fmt(s.wins)} · Ничьи: ${fmt(s.draws)} · Поражения: ${fmt(s.losses)}`, '◈')}${metric('Качество ходов', score(s.accuracy) + '<small> / 100</small>', `${fmt(s.evaluated)} ходов · собственная методика`, '◎')}</div>
-  <div class="grid wide">${section(
-    'Динамика рейтинга',
-    rating
-      ? lineChart(
-          rating.series.map((p) => p.rating),
-          {
-            labels: rating.series.map((p) => date(p.time)),
-            gameIds: rating.series.map((p) => p.gameId),
-          },
-        )
-      : empty('Импортируйте рейтинговые партии.'),
-    esc(rating?.format ?? ''),
-  )}${section('Игра белыми и чёрными', r.colors.map((c) => `<div class="color-summary"><span class="color-piece ${c.key === 'b' ? 'black' : ''}">${c.key === 'w' ? '♔' : '♚'}</span><div><div class="color-name">${c.key === 'w' ? 'Белые' : 'Чёрные'}</div><small>${fmt(c.games)} партий · качество ${score(c.accuracy)}</small></div><div class="big">${percent(c.winRate)}</div></div>${resultBar(c)}`).join('') + `<div class="legend"><span>Победы</span><span class="gray">Ничьи</span><span class="red">Поражения</span></div>`)}</div>
-  <div class="grid wide">${section('Ваш дебютный репертуар', openingTable(r.openings.slice(0, 5)), '<a href="#openings">Все дебюты</a>')}${section('Качество по стадиям', r.phases.map((p) => `<div class="row-label"><span>${p.label}</span><strong>${score(p.accuracy)} <small class="subtle">/100</small></strong></div>${progress(p.accuracy)}<div class="subtle">${fmt(p.evaluated)} оценённых ходов</div>`).join(''))}</div>
-  <div class="grid two">${section('На чём сосредоточиться', habitCardsHTML(state.habits, 1))}${section('Когда вы играете лучше', heatmap(r))}</div>
-  <div class="grid four">${metric('Средняя длина партии', fmt(s.averageMoves, 1) + '<small> хода</small>', `${fmt(s.plies)} полуходов всего`)}${metric('Время за игрой', hours(s.totalSeconds), `Продолжительность известна для ${s.durationCoverage} партий`)}${metric('Лучшая серия побед', fmt(s.bestWinStreak), `${Object.values(state.filters).some((v) => v !== '') ? 'По выбранным фильтрам' : 'Вся загруженная история'} · без поражений: ${s.bestUnbeatenStreak}${s.streakExcluded ? ' · без точного времени исключено: ' + s.streakExcluded : ''}`)}${metric('Средняя потеря', fmt(s.acpl, 1) + '<small> cp</small>', 'По вашим ходам, включая нули')}</div>
-  ${section('Качество ходов', moveQualityHTML(r) + specialMovesHTML(r))}`;
+  return /* HTML */ `
+    <div class="grid four">
+      ${metric('Партий в выборке', fmt(s.games), `${fmt(s.activeDays)} активных дней`, '▤')}${metric('Рейтинг · ' + esc(rating?.format ?? 'нет формата'), fmt(official ?? rating?.currentObserved), official ? 'По Chess.com stats' : 'Наблюдаемый до последней партии', '⌁')}${metric('Победы', percent(s.winRate), `Победы: ${fmt(s.wins)} · Ничьи: ${fmt(s.draws)} · Поражения: ${fmt(s.losses)}`, '◈')}${metric('Качество ходов', score(s.accuracy) + '<small> / 100</small>', `${fmt(s.evaluated)} ходов · собственная методика`, '◎')}
+    </div>
+    <div class="grid wide">
+      ${section(
+        'Динамика рейтинга',
+        rating
+          ? lineChart(
+              rating.series.map((p) => p.rating),
+              {
+                labels: rating.series.map((p) => date(p.time)),
+                gameIds: rating.series.map((p) => p.gameId),
+              },
+            )
+          : empty('Импортируйте рейтинговые партии.'),
+        esc(rating?.format ?? ''),
+      )}${section(
+        'Игра белыми и чёрными',
+        r.colors
+          .map(
+            (c) => /* HTML */ `
+              <div class="color-summary">
+                <span class="color-piece ${c.key === 'b' ? 'black' : ''}">
+                  ${c.key === 'w' ? '♔' : '♚'}
+                </span>
+                <div>
+                  <div class="color-name">
+                    ${c.key === 'w' ? 'Белые' : 'Чёрные'}
+                  </div>
+                  <small>
+                    ${fmt(c.games)} партий · качество ${score(c.accuracy)}
+                  </small>
+                </div>
+                <div class="big">${percent(c.winRate)}</div>
+              </div>
+              ${resultBar(c)}
+            `,
+          )
+          .join('') +
+          /* HTML */ `
+            <div class="legend">
+              <span>Победы</span>
+              <span class="gray">Ничьи</span>
+              <span class="red">Поражения</span>
+            </div>
+          `,
+      )}
+    </div>
+    <div class="grid wide">
+      ${section('Ваш дебютный репертуар', openingTable(r.openings.slice(0, 5)), '<a href="#openings">Все дебюты</a>')}${section(
+        'Качество по стадиям',
+        r.phases
+          .map(
+            (p) => /* HTML */ `
+              <div class="row-label">
+                <span>${p.label}</span>
+                <strong>
+                  ${score(p.accuracy)}
+                  <small class="subtle">/100</small>
+                </strong>
+              </div>
+              ${progress(p.accuracy)}
+              <div class="subtle">${fmt(p.evaluated)} оценённых ходов</div>
+            `,
+          )
+          .join(''),
+      )}
+    </div>
+    <div class="grid two">
+      ${section('На чём сосредоточиться', habitCardsHTML(state.habits, 1))}${section('Когда вы играете лучше', heatmap(r))}
+    </div>
+    <div class="grid four">
+      ${metric('Средняя длина партии', fmt(s.averageMoves, 1) + '<small> хода</small>', `${fmt(s.plies)} полуходов всего`)}${metric('Время за игрой', hours(s.totalSeconds), `Продолжительность известна для ${s.durationCoverage} партий`)}${metric('Лучшая серия побед', fmt(s.bestWinStreak), `${Object.values(state.filters).some((v) => v !== '') ? 'По выбранным фильтрам' : 'Вся загруженная история'} · без поражений: ${s.bestUnbeatenStreak}${s.streakExcluded ? ' · без точного времени исключено: ' + s.streakExcluded : ''}`)}${metric('Средняя потеря', fmt(s.acpl, 1) + '<small> cp</small>', 'По вашим ходам, включая нули')}
+    </div>
+    ${section('Качество ходов', moveQualityHTML(r) + specialMovesHTML(r))}
+  `;
 }
 function openingTable(rows) {
   return table(
     ['Дебют', 'Партий', 'Победы', 'Качество'],
     rows.map(
-      (o) =>
-        `<tr><td class="table-title"><button class="button ghost small" data-opening="${esc(o.key.split(' · ').at(-1))}">${esc(o.key)}</button></td><td>${o.games}</td><td>${percent(o.winRate)}</td><td>${score(o.openingAccuracy ?? o.accuracy)}</td></tr>`,
+      (o) => /* HTML */ `
+        <tr>
+          <td class="table-title">
+            <button
+              class="button ghost small"
+              data-opening="${esc(o.key.split(' · ').at(-1))}"
+            >
+              ${esc(o.key)}
+            </button>
+          </td>
+          <td>${o.games}</td>
+          <td>${percent(o.winRate)}</td>
+          <td>${score(o.openingAccuracy ?? o.accuracy)}</td>
+        </tr>
+      `,
     ),
   );
 }
@@ -377,10 +691,16 @@ function ratingView(r) {
         section(
           'Рейтинг · ' +
             esc(
-              { rapid: 'Рапид', blitz: 'Блиц', bullet: 'Пуля', daily: 'Заочные' }[x.format] ??
-                x.format,
+              {
+                rapid: 'Рапид',
+                blitz: 'Блиц',
+                bullet: 'Пуля',
+                daily: 'Заочные',
+              }[x.format] ?? x.format,
             ),
-          `<div data-rating-chart="${esc(x.format)}"></div>`,
+          /* HTML */ `
+            <div data-rating-chart="${esc(x.format)}"></div>
+          `,
         ),
       )
       .join('<br>') || empty('В выборке нет рейтинговых партий.')
@@ -391,7 +711,12 @@ function mountRatingCharts(r) {
   state.ratingCharts = [];
   for (const host of $$('[data-rating-chart]')) {
     const rating = r.ratings.find((x) => x.format === host.dataset.ratingChart),
-      key = JSON.stringify([state.profile, state.filters, r.timezone, rating.format]);
+      key = JSON.stringify([
+        state.profile,
+        state.filters,
+        r.timezone,
+        rating.format,
+      ]);
     state.ratingCharts.push(
       mountRatingChart(host, rating.series, {
         timezone: r.timezone,
@@ -405,16 +730,34 @@ function mountRatingCharts(r) {
   }
 }
 function openingsView(r) {
-  return `<div class="grid wide">${section('Результативность дебютов', openingTable(r.openings))}${section('Дерево дебютов', '<a class="button secondary" href="#tree">Открыть дерево</a>')}</div>${section(
-    'Качество дебюта и первые ошибки',
-    table(
-      ['Дебют', 'Первый типичный сбой, ход', 'Среднее время, с', 'Оценка после 10-го, cp'],
-      r.openings.map(
-        (o) =>
-          `<tr><td class="table-title">${esc(o.key)}</td><td>${fmt(o.firstError, 1)}</td><td>${fmt(o.thinking, 1)}</td><td>${fmt(o.checkpoints.find((x) => x.move === 10)?.evaluation)}</td></tr>`,
+  return /* HTML */ `
+    <div class="grid wide">
+      ${section('Результативность дебютов', openingTable(r.openings))}${section('Дерево дебютов', '<a class="button secondary" href="#tree">Открыть дерево</a>')}
+    </div>
+    ${section(
+      'Качество дебюта и первые ошибки',
+      table(
+        [
+          'Дебют',
+          'Первый типичный сбой, ход',
+          'Среднее время, с',
+          'Оценка после 10-го, cp',
+        ],
+        r.openings.map(
+          (o) => /* HTML */ `
+            <tr>
+              <td class="table-title">${esc(o.key)}</td>
+              <td>${fmt(o.firstError, 1)}</td>
+              <td>${fmt(o.thinking, 1)}</td>
+              <td>
+                ${fmt(o.checkpoints.find((x) => x.move === 10)?.evaluation)}
+              </td>
+            </tr>
+          `,
+        ),
       ),
-    ),
-  )}`;
+    )}
+  `;
 }
 function treeView(r) {
   let node = r.tree;
@@ -427,33 +770,205 @@ function treeView(r) {
     labels.push(openingMoveLabel(node.san, valid.length));
   }
   state.treePath = valid;
-  const items = Object.entries(node.children).sort((a, b) => b[1].games - a[1].games),
+  const items = Object.entries(node.children).sort(
+      (a, b) => b[1].games - a[1].games,
+    ),
     depth = state.treeDepth ?? 2,
     branches = state.treeBranches ?? 2;
-  const controls = `<div class="opening-tree-controls"><div class="section-actions"><button class="button ghost small" data-action="tree-root">Начало</button><button class="button secondary small" data-action="tree-back" ${valid.length ? '' : 'disabled'}>Назад</button><span class="subtle">${node.games} партий · ${valid.length} полуходов</span></div><label>Глубина схемы <select id="tree-depth" aria-label="Глубина схемы">${[1, 2, 3].map((n) => `<option value="${n}" ${n === depth ? 'selected' : ''}>${n} ${n === 1 ? 'полуход' : 'полухода'}</option>`).join('')}</select></label><label>Ветвей на узел <select id="tree-branches" aria-label="Ветвей на узел">${[2, 3, 4].map((n) => `<option value="${n}" ${n === branches ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`;
-  const breadcrumbs = `<nav class="opening-breadcrumbs" aria-label="Выбранная дебютная линия"><button class="button ghost small" data-tree-path="">Начало</button>${labels.map((label, i) => `<span aria-hidden="true">›</span><button class="button ghost small" data-tree-path="${esc(valid.slice(0, i + 1).join(' '))}">${esc(label)}</button>`).join('')}</nav>`;
+  const controls = /* HTML */ `
+    <div class="opening-tree-controls">
+      <div class="section-actions">
+        <button
+          class="button ghost small"
+          data-action="tree-root"
+        >
+          Начало
+        </button>
+        <button
+          class="button secondary small"
+          data-action="tree-back"
+          ${valid.length ? '' : 'disabled'}
+        >
+          Назад
+        </button>
+        <span class="subtle">
+          ${node.games} партий · ${valid.length} полуходов
+        </span>
+      </div>
+      <label>
+        Глубина схемы
+        <select
+          id="tree-depth"
+          aria-label="Глубина схемы"
+        >
+          ${[1, 2, 3]
+            .map(
+              (n) => /* HTML */ `
+                <option
+                  value="${n}"
+                  ${n === depth ? 'selected' : ''}
+                >
+                  ${n} ${n === 1 ? 'полуход' : 'полухода'}
+                </option>
+              `,
+            )
+            .join('')}
+        </select>
+      </label>
+      <label>
+        Ветвей на узел
+        <select
+          id="tree-branches"
+          aria-label="Ветвей на узел"
+        >
+          ${[2, 3, 4]
+            .map(
+              (n) => /* HTML */ `
+                <option
+                  value="${n}"
+                  ${n === branches ? 'selected' : ''}
+                >
+                  ${n}
+                </option>
+              `,
+            )
+            .join('')}
+        </select>
+      </label>
+    </div>
+  `;
+  const breadcrumbs = /* HTML */ `
+    <nav
+      class="opening-breadcrumbs"
+      aria-label="Выбранная дебютная линия"
+    >
+      <button
+        class="button ghost small"
+        data-tree-path=""
+      >
+        Начало
+      </button>
+      ${labels
+        .map(
+          (label, i) => /* HTML */ `
+            <span aria-hidden="true">›</span>
+            <button
+              class="button ghost small"
+              data-tree-path="${esc(valid.slice(0, i + 1).join(' '))}"
+            >
+              ${esc(label)}
+            </button>
+          `,
+        )
+        .join('')}
+    </nav>
+  `;
   return `${section('Персональное дерево дебютов', openingTreePerspectiveHTML(r.filter.color, valid.length) + controls + breadcrumbs + openingTreeDiagram(node, { path: valid, depth, branches }) + '<p class="method">Нажмите на ход, чтобы раскрыть ветвь. Зелёный — побед больше 50%, красный — меньше 50%.</p>')}<br><div class="grid two">${section(
     'Все продолжения выбранной позиции',
-    `<div id="tree-continuations">${table(
-      ['Следующий ход', 'Партий', 'Победы', 'Продолжить'],
-      items.map(
-        ([uci, n]) =>
-          `<tr><td><strong>${esc(openingMoveLabel(n.san, valid.length + 1))}</strong></td><td>${n.games}</td><td>${percent((100 * n.wins) / n.games)}</td><td><button class="button secondary small" data-tree="${esc(uci)}">Открыть ветвь</button></td></tr>`,
-      ),
-    )}</div>`,
+    /* HTML */ `
+      <div id="tree-continuations">
+        ${table(
+          ['Следующий ход', 'Партий', 'Победы', 'Продолжить'],
+          items.map(
+            ([uci, n]) => /* HTML */ `
+              <tr>
+                <td>
+                  <strong>
+                    ${esc(openingMoveLabel(n.san, valid.length + 1))}
+                  </strong>
+                </td>
+                <td>${n.games}</td>
+                <td>${percent((100 * n.wins) / n.games)}</td>
+                <td>
+                  <button
+                    class="button secondary small"
+                    data-tree="${esc(uci)}"
+                  >
+                    Открыть ветвь
+                  </button>
+                </td>
+              </tr>
+            `,
+          ),
+        )}
+      </div>
+    `,
   )}${section('Позиция варианта', '<div id="tree-board" class="mini-board"></div><p class="method">До 24 полуходов. Транспозиции не объединяются.</p>')}</div>`;
 }
 function stagesView(r) {
-  return `<div class="grid three">${r.phases.map((p) => section(p.label, `<div class="metric-value">${score(p.accuracy)}<small> / 100</small></div><p class="subtle">${p.games} партий · ${p.evaluated} оценённых ходов</p>${progress(p.accuracy)}<div class="stat-strip"><div><strong>${fmt(p.acpl, 1)}</strong><small>ACPL</small></div><div><strong>${fmt(p.errorsPer100, 1)}</strong><small>Ошибок на 100 ходов</small></div></div><button class="button secondary small" data-phase="${p.key}">Показать партии</button>`)).join('')}</div><div class="grid two">${section(
-    'Реализация преимущества',
-    table(
-      ['Устойчивый перевес', 'Партий', 'Победы', 'Ничьи', 'Поражения'],
-      r.conversion.map(
-        (c) =>
-          `<tr><td>+${fmt(c.threshold / 100, 1)}</td><td>${c.games}</td><td>${percent(c.winRate)}</td><td>${c.draws}</td><td>${c.losses}</td></tr>`,
-      ),
-    ) + '<p class="subtle">Порог сохранялся не менее двух ваших последовательных ходов.</p>',
-  )}${section('Упущенные возможности', `<div class="stat-strip"><div><strong>${r.missedMates.length}</strong><small>Упущенных форсированных матов</small></div><div><strong>${r.comebacks.wins}</strong><small>Побед после позиции −3 или хуже</small></div></div>${criticalTable(r.missedMates, 6)}`)}</div>${section('Критические моменты', criticalTable(r.critical))}`;
+  return /* HTML */ `
+    <div class="grid three">
+      ${r.phases
+        .map((p) =>
+          section(
+            p.label,
+            /* HTML */ `
+              <div class="metric-value">
+                ${score(p.accuracy)}
+                <small>/ 100</small>
+              </div>
+              <p class="subtle">
+                ${p.games} партий · ${p.evaluated} оценённых ходов
+              </p>
+              ${progress(p.accuracy)}
+              <div class="stat-strip">
+                <div>
+                  <strong>${fmt(p.acpl, 1)}</strong>
+                  <small>ACPL</small>
+                </div>
+                <div>
+                  <strong>${fmt(p.errorsPer100, 1)}</strong>
+                  <small>Ошибок на 100 ходов</small>
+                </div>
+              </div>
+              <button
+                class="button secondary small"
+                data-phase="${p.key}"
+              >
+                Показать партии
+              </button>
+            `,
+          ),
+        )
+        .join('')}
+    </div>
+    <div class="grid two">
+      ${section(
+        'Реализация преимущества',
+        table(
+          ['Устойчивый перевес', 'Партий', 'Победы', 'Ничьи', 'Поражения'],
+          r.conversion.map(
+            (c) => /* HTML */ `
+              <tr>
+                <td>+${fmt(c.threshold / 100, 1)}</td>
+                <td>${c.games}</td>
+                <td>${percent(c.winRate)}</td>
+                <td>${c.draws}</td>
+                <td>${c.losses}</td>
+              </tr>
+            `,
+          ),
+        ) +
+          '<p class="subtle">Порог сохранялся не менее двух ваших последовательных ходов.</p>',
+      )}${section(
+        'Упущенные возможности',
+        /* HTML */ `
+          <div class="stat-strip">
+            <div>
+              <strong>${r.missedMates.length}</strong>
+              <small>Упущенных форсированных матов</small>
+            </div>
+            <div>
+              <strong>${r.comebacks.wins}</strong>
+              <small>Побед после позиции −3 или хуже</small>
+            </div>
+          </div>
+          ${criticalTable(r.missedMates, 6)}
+        `,
+      )}
+    </div>
+    ${section('Критические моменты', criticalTable(r.critical))}
+  `;
 }
 function endingsView(r) {
   return `${section(
@@ -461,84 +976,179 @@ function endingsView(r) {
     table(
       ['Тип', 'Партий', 'Победы', 'Качество', 'ACPL', 'Ходов'],
       r.endings.map(
-        (e) =>
-          `<tr><td>${esc(label(e.key))}</td><td>${e.games}</td><td>${percent(e.winRate)}</td><td>${score(e.accuracy)}</td><td>${fmt(e.acpl, 1)}</td><td>${e.evaluated}</td></tr>`,
+        (e) => /* HTML */ `
+          <tr>
+            <td>${esc(label(e.key))}</td>
+            <td>${e.games}</td>
+            <td>${percent(e.winRate)}</td>
+            <td>${score(e.accuracy)}</td>
+            <td>${fmt(e.acpl, 1)}</td>
+            <td>${e.evaluated}</td>
+          </tr>
+        `,
       ),
     ),
   )}<br>${section('О границах анализа', '<p class="method">Тип окончания определяется оставшимися фигурами, а качество — ходами в эндшпиле. Это оценка Stockfish и структурная классификация, а не доказательство теоретического результата. Таблицы Syzygy здесь не подключены.</p>')}`;
 }
 function tacticsView(r) {
-  return `<div class="grid two">${section(
-    'Тактические ситуации · эвристики',
-    table(
-      ['Признак', 'Позиций', 'С ошибкой', 'Пример'],
-      r.motifs.map(
-        (m) =>
-          `<tr><td>${esc(label(m.key))}</td><td>${m.count}</td><td>${m.errors}</td><td>${m.examples[0] ? linkGame(m.examples[0].gameId, m.examples[0].ply, 'Разобрать') : ''}</td></tr>`,
-      ),
-    ),
-  )}${section('Качество ходов', moveQualityHTML(r) + specialMovesHTML(r))}</div><p class="method">Вилки и связки — возможные мотивы; проверяйте их в позиции.</p>${section('Ошибки для разбора', criticalTable(r.critical, 30))}`;
+  return /* HTML */ `
+    <div class="grid two">
+      ${section(
+        'Тактические ситуации · эвристики',
+        table(
+          ['Признак', 'Позиций', 'С ошибкой', 'Пример'],
+          r.motifs.map(
+            (m) => /* HTML */ `
+              <tr>
+                <td>${esc(label(m.key))}</td>
+                <td>${m.count}</td>
+                <td>${m.errors}</td>
+                <td>
+                  ${m.examples[0] ? linkGame(m.examples[0].gameId, m.examples[0].ply, 'Разобрать') : ''}
+                </td>
+              </tr>
+            `,
+          ),
+        ),
+      )}${section('Качество ходов', moveQualityHTML(r) + specialMovesHTML(r))}
+    </div>
+    <p class="method">
+      Вилки и связки — возможные мотивы; проверяйте их в позиции.
+    </p>
+    ${section('Ошибки для разбора', criticalTable(r.critical, 30))}
+  `;
 }
 function positionsView(r) {
   return `${section(
     'Позиционная структура',
     table(
-      ['Признак', 'Среднее на позицию', 'Оценено ходов', 'Качество при наличии', 'Пример'],
+      [
+        'Признак',
+        'Среднее на позицию',
+        'Оценено ходов',
+        'Качество при наличии',
+        'Пример',
+      ],
       r.positional.map(
-        (p) =>
-          `<tr><td>${esc(label(p.key))}</td><td>${fmt(p.average, 2)}</td><td>${p.qualityWhenPresent.evaluated}</td><td>${score(p.qualityWhenPresent.accuracy)}</td><td>${p.examples[0] ? linkGame(p.examples[0].gameId, p.examples[0].ply, 'Позиция') : ''}</td></tr>`,
+        (p) => /* HTML */ `
+          <tr>
+            <td>${esc(label(p.key))}</td>
+            <td>${fmt(p.average, 2)}</td>
+            <td>${p.qualityWhenPresent.evaluated}</td>
+            <td>${score(p.qualityWhenPresent.accuracy)}</td>
+            <td>
+              ${p.examples[0] ? linkGame(p.examples[0].gameId, p.examples[0].ply, 'Позиция') : ''}
+            </td>
+          </tr>
+        `,
       ),
     ),
   )}<p class="method">Особенности позиции сами по себе не считаются ошибками.</p>`;
 }
 function timeView(r) {
-  return `<div class="grid four">${metric('Среднее время на ход', fmt(r.time.mean, 1) + '<small> с</small>', `${r.time.clockMoves} ходов с отметками`)}${metric('Медиана', fmt(r.time.median, 1) + '<small> с</small>', 'По известному времени обдумывания')}${metric('Поражения по времени', r.time.timeouts, 'По исходным кодам завершения')}${metric('Остаток в конце', clock(r.time.remaining), 'Последний известный clock игрока')}</div><div class="grid two">${section(
-    'Время обдумывания и качество',
-    lineChart(
-      r.time.buckets.map((b) => b.accuracy),
-      { labels: r.time.buckets.map((b) => b.label + ' с') },
-    ) +
-      table(
-        ['На ход', 'Ходов', 'Качество', 'Ошибок'],
-        r.time.buckets.map(
-          (b) =>
-            `<tr><td>${b.label} с</td><td>${b.evaluated}</td><td>${score(b.accuracy)}</td><td>${b.mistakes}</td></tr>`,
-        ),
-      ),
-  )}${section('Игра в цейтноте', `<div class="stat-strip"><div><strong>${score(r.time.pressure.accuracy)}</strong><small>Качество при остатке &lt;30 с</small></div><div><strong>${score(r.time.enough.accuracy)}</strong><small>При остатке ≥60 с</small></div></div><p class="method">Для сравнения выберите один контроль времени. Ходы без отметок времени исключены.</p>`)}</div>`;
+  return /* HTML */ `
+    <div class="grid four">
+      ${metric('Среднее время на ход', fmt(r.time.mean, 1) + '<small> с</small>', `${r.time.clockMoves} ходов с отметками`)}${metric('Медиана', fmt(r.time.median, 1) + '<small> с</small>', 'По известному времени обдумывания')}${metric('Поражения по времени', r.time.timeouts, 'По исходным кодам завершения')}${metric('Остаток в конце', clock(r.time.remaining), 'Последний известный clock игрока')}
+    </div>
+    <div class="grid two">
+      ${section(
+        'Время обдумывания и качество',
+        lineChart(
+          r.time.buckets.map((b) => b.accuracy),
+          { labels: r.time.buckets.map((b) => b.label + ' с') },
+        ) +
+          table(
+            ['На ход', 'Ходов', 'Качество', 'Ошибок'],
+            r.time.buckets.map(
+              (b) => /* HTML */ `
+                <tr>
+                  <td>${b.label} с</td>
+                  <td>${b.evaluated}</td>
+                  <td>${score(b.accuracy)}</td>
+                  <td>${b.mistakes}</td>
+                </tr>
+              `,
+            ),
+          ),
+      )}${section(
+        'Игра в цейтноте',
+        /* HTML */ `
+          <div class="stat-strip">
+            <div>
+              <strong>${score(r.time.pressure.accuracy)}</strong>
+              <small>Качество при остатке &lt;30 с</small>
+            </div>
+            <div>
+              <strong>${score(r.time.enough.accuracy)}</strong>
+              <small>При остатке ≥60 с</small>
+            </div>
+          </div>
+          <p class="method">
+            Для сравнения выберите один контроль времени. Ходы без отметок
+            времени исключены.
+          </p>
+        `,
+      )}
+    </div>
+  `;
 }
 function sessionsView(r) {
-  return `<div class="grid two">${section(
-    'Качество в течение сессии',
-    lineChart(
-      r.sessionPosition.map((s) => s.accuracy),
-      { labels: r.sessionPosition.map((s) => 'Партия ' + s.position) },
-    ),
-  )}${section(
-    'После предыдущего результата',
-    table(
-      ['После', 'Следующих партий', 'Победы', 'Качество'],
-      r.afterResult.map(
-        (s) =>
-          `<tr><td>${esc(label(s.after))}</td><td>${s.games}</td><td>${percent(s.winRate)}</td><td>${score(s.accuracy)}</td></tr>`,
-      ),
-    ) +
-      '<p class="method">Новая сессия — после паузы более ' +
-      state.boot.settings.sessionGap +
-      ' минут. Только live-партии. Контекст — по полной истории, показатели — по фильтрам.</p>',
-  )}</div>${section(
-    'Сессии',
-    table(
-      ['Начало', 'Длительность', 'Партий', 'Победы', 'Качество', 'Пример'],
-      r.sessions
-        .slice()
-        .reverse()
-        .map(
-          (s) =>
-            `<tr><td data-sort-value="${s.start ?? ''}">${date(s.start, true)}</td><td data-sort-value="${s.duration ?? ''}">${duration(s.duration)}</td><td>${s.games}</td><td>${percent(s.winRate)}</td><td>${score(s.accuracy)}</td><td>${linkGame(s.gameIds[0])}</td></tr>`,
+  return /* HTML */ `
+    <div class="grid two">
+      ${section(
+        'Качество в течение сессии',
+        lineChart(
+          r.sessionPosition.map((s) => s.accuracy),
+          { labels: r.sessionPosition.map((s) => 'Партия ' + s.position) },
         ),
-    ),
-  )}<br>${section('Время суток и день недели', heatmap(r))}`;
+      )}${section(
+        'После предыдущего результата',
+        table(
+          ['После', 'Следующих партий', 'Победы', 'Качество'],
+          r.afterResult.map(
+            (s) => /* HTML */ `
+              <tr>
+                <td>${esc(label(s.after))}</td>
+                <td>${s.games}</td>
+                <td>${percent(s.winRate)}</td>
+                <td>${score(s.accuracy)}</td>
+              </tr>
+            `,
+          ),
+        ) +
+          '<p class="method">Новая сессия — после паузы более ' +
+          state.boot.settings.sessionGap +
+          ' минут. Только live-партии. Контекст — по полной истории, показатели — по фильтрам.</p>',
+      )}
+    </div>
+    ${section(
+      'Сессии',
+      table(
+        ['Начало', 'Длительность', 'Партий', 'Победы', 'Качество', 'Пример'],
+        r.sessions
+          .slice()
+          .reverse()
+          .map(
+            (s) => /* HTML */ `
+              <tr>
+                <td data-sort-value="${s.start ?? ''}">
+                  ${date(s.start, true)}
+                </td>
+                <td data-sort-value="${s.duration ?? ''}">
+                  ${duration(s.duration)}
+                </td>
+                <td>${s.games}</td>
+                <td>${percent(s.winRate)}</td>
+                <td>${score(s.accuracy)}</td>
+                <td>${linkGame(s.gameIds[0])}</td>
+              </tr>
+            `,
+          ),
+      ),
+    )}
+    <br />
+    ${section('Время суток и день недели', heatmap(r))}
+  `;
 }
 function opponentsView(r) {
   const formats = {
@@ -554,8 +1164,14 @@ function opponentsView(r) {
       table(
         ['Группа', 'Партий', 'Победы', 'Качество'],
         rows.map(
-          (o) =>
-            `<tr><td>${esc(o.key)}</td><td>${o.games}</td><td>${percent(o.winRate)}</td><td>${score(o.accuracy)}</td></tr>`,
+          (o) => /* HTML */ `
+            <tr>
+              <td>${esc(o.key)}</td>
+              <td>${o.games}</td>
+              <td>${percent(o.winRate)}</td>
+              <td>${score(o.accuracy)}</td>
+            </tr>
+          `,
         ),
       ),
     );
@@ -563,36 +1179,135 @@ function opponentsView(r) {
     section(
       title,
       strongest
-        ? `<div class="stat-strip"><div><strong>${esc(strongest.name)}${strongest.opponentType === 'bot' ? ' · Бот' : ''}</strong><small>Соперник</small></div><div><strong>${fmt(strongest.rating)}</strong><small>${esc(formats[strongest.format] ?? strongest.format)}</small></div><div><strong>${esc(label(strongest.outcome))}</strong><small>${date(strongest.date)}</small></div></div><p>${linkGame(strongest.gameId, null, 'Открыть партию')}</p>`
+        ? /* HTML */ `
+            <div class="stat-strip">
+              <div>
+                <strong>
+                  ${esc(strongest.name)}${strongest.opponentType === 'bot' ? ' · Бот' : ''}
+                </strong>
+                <small>Соперник</small>
+              </div>
+              <div>
+                <strong>${fmt(strongest.rating)}</strong>
+                <small>
+                  ${esc(formats[strongest.format] ?? strongest.format)}
+                </small>
+              </div>
+              <div>
+                <strong>${esc(label(strongest.outcome))}</strong>
+                <small>${date(strongest.date)}</small>
+              </div>
+            </div>
+            <p>${linkGame(strongest.gameId, null, 'Открыть партию')}</p>
+          `
         : empty(message),
     );
-  return `<div class="grid two">${highlight('Сильнейший соперник', r.strongestOpponent, 'Нет встреч с известным рейтингом в этой выборке.')}${highlight('Сильнейший побеждённый соперник', r.strongestDefeatedOpponent, 'Нет побед с известным рейтингом соперника в этой выборке.')}</div><p class="subtle">Максимальный рейтинг на момент встречи в выбранной выборке.</p><div class="grid two">${group('По рейтингу соперника', r.ratingBands)}${group('По разнице рейтингов', r.differenceBands)}</div>${section(
-    'Личные встречи',
-    table(
-      ['Соперник', 'Рейтинг', 'Встреч', 'Победы / ничьи / поражения', 'Победы', 'Качество'],
-      r.opponents.map((o) => {
-        const rating = o.ratings,
-          tip = rating
-            ? `Последняя датированная встреча: ${rating.date ? date(rating.date) : 'дата неизвестна'}. Диапазон по форматам: ` +
-              rating.formats
-                .map(
-                  (f) =>
-                    `${formats[f.format] ?? f.format}: ${f.min === null ? 'нет рейтинга' : f.min === f.max ? f.min : f.min + '–' + f.max}`,
-                )
-                .join('; ')
-            : '';
-        return `<tr><td><button class="button ghost small" data-opponent="${esc(o.key)}">${esc(o.key)}</button>${rating?.botGames ? '<span class="pill" title="Встречи с компьютерным соперником">Бот</span>' : ''}</td><td data-sort-value="${rating?.latest ?? ''}" title="${esc(tip)}">${fmt(rating?.latest)}${rating?.format ? `<span class="secondary-text">${esc(formats[rating.format] ?? rating.format)}</span>` : ''}</td><td>${o.games}</td><td>${o.wins} / ${o.draws} / ${o.losses}</td><td>${percent(o.winRate)}</td><td>${score(o.accuracy)}</td></tr>`;
-      }),
-    ),
-  )}<p class="subtle">Рейтинг — в последней датированной встрече по выбранным фильтрам. Диапазон за все встречи — при наведении.</p>`;
+  return /* HTML */ `
+    <div class="grid two">
+      ${highlight('Сильнейший соперник', r.strongestOpponent, 'Нет встреч с известным рейтингом в этой выборке.')}${highlight('Сильнейший побеждённый соперник', r.strongestDefeatedOpponent, 'Нет побед с известным рейтингом соперника в этой выборке.')}
+    </div>
+    <p class="subtle">
+      Максимальный рейтинг на момент встречи в выбранной выборке.
+    </p>
+    <div class="grid two">
+      ${group('По рейтингу соперника', r.ratingBands)}${group('По разнице рейтингов', r.differenceBands)}
+    </div>
+    ${section(
+      'Личные встречи',
+      table(
+        [
+          'Соперник',
+          'Рейтинг',
+          'Встреч',
+          'Победы / ничьи / поражения',
+          'Победы',
+          'Качество',
+        ],
+        r.opponents.map((o) => {
+          const rating = o.ratings,
+            tip = rating
+              ? `Последняя датированная встреча: ${rating.date ? date(rating.date) : 'дата неизвестна'}. Диапазон по форматам: ` +
+                rating.formats
+                  .map(
+                    (f) =>
+                      `${formats[f.format] ?? f.format}: ${f.min === null ? 'нет рейтинга' : f.min === f.max ? f.min : f.min + '–' + f.max}`,
+                  )
+                  .join('; ')
+              : '';
+          return /* HTML */ `
+            <tr>
+              <td>
+                <button
+                  class="button ghost small"
+                  data-opponent="${esc(o.key)}"
+                >
+                  ${esc(o.key)}
+                </button>
+                ${rating?.botGames ? '<span class="pill" title="Встречи с компьютерным соперником">Бот</span>' : ''}
+              </td>
+              <td
+                data-sort-value="${rating?.latest ?? ''}"
+                title="${esc(tip)}"
+              >
+                ${fmt(rating?.latest)}${
+                  rating?.format
+                    ? /* HTML */ `
+                        <span class="secondary-text">
+                          ${esc(formats[rating.format] ?? rating.format)}
+                        </span>
+                      `
+                    : ''
+                }
+              </td>
+              <td>${o.games}</td>
+              <td>${o.wins} / ${o.draws} / ${o.losses}</td>
+              <td>${percent(o.winRate)}</td>
+              <td>${score(o.accuracy)}</td>
+            </tr>
+          `;
+        }),
+      ),
+    )}
+    <p class="subtle">
+      Рейтинг — в последней датированной встрече по выбранным фильтрам. Диапазон
+      за все встречи — при наведении.
+    </p>
+  `;
 }
 function skillsView(r) {
-  return `${section('Профиль игровых решений', `${skillProfileControls(r.skillProfile, r.timezone)}${skillRadar(r.skills)}<p class="method">100 — отсутствие потерь оценки в выборке, а не уровень мастерства. Реализация — доля побед после перевеса.</p>${skillCards(r.skills)}${(r.skillProfile?.notes ?? []).map((note) => `<p class="method">${esc(note)}</p>`).join('')}<p class="method">Минимум для оценки: ${r.skillProfile?.minMoves ?? 30} ходов в ${r.skillProfile?.minGames ?? 5} партиях.</p>`)}<br>${section('Сравнение периодов', `<p class="method">Выберите период в фильтрах.</p><button class="button secondary" data-action="compare">Сравнить с предыдущим периодом</button><div id="comparison"></div>`)}`;
+  return `${section(
+    'Профиль игровых решений',
+    `${skillProfileControls(r.skillProfile, r.timezone)}${skillRadar(r.skills)}<p class="method">100 — отсутствие потерь оценки в выборке, а не уровень мастерства. Реализация — доля побед после перевеса.</p>${skillCards(r.skills)}${(
+      r.skillProfile?.notes ?? []
+    )
+      .map(
+        (note) => /* HTML */ `
+          <p class="method">${esc(note)}</p>
+        `,
+      )
+      .join(
+        '',
+      )}<p class="method">Минимум для оценки: ${r.skillProfile?.minMoves ?? 30} ходов в ${r.skillProfile?.minGames ?? 5} партиях.</p>`,
+  )}<br>${section(
+    'Сравнение периодов',
+    /* HTML */ `
+      <p class="method">Выберите период в фильтрах.</p>
+      <button
+        class="button secondary"
+        data-action="compare"
+      >
+        Сравнить с предыдущим периодом
+      </button>
+      <div id="comparison"></div>
+    `,
+  )}`;
 }
 
 function coachPlanKey() {
   const now = new Date(),
-    local = new Date(now.toLocaleString('en-US', { timeZone: state.boot.settings.timezone }));
+    local = new Date(
+      now.toLocaleString('en-US', { timeZone: state.boot.settings.timezone }),
+    );
   local.setDate(local.getDate() - ((local.getDay() + 6) % 7));
   const week = `${local.getFullYear()}-${local.getMonth() + 1}-${local.getDate()}`;
   return (
@@ -641,24 +1356,103 @@ async function gamesView() {
   state.gameRows = data.games;
   return section(
     'История партий',
-    `<div class="section-actions"><label class="subtle">Сортировка <select id="game-sort"><option value="date">По дате</option><option value="rating">По рейтингу</option><option value="opponent">По сопернику</option><option value="moves">По длине</option><option value="color">По цвету</option><option value="result">По результату</option><option value="format">По формату</option><option value="accuracy">По моему качеству</option><option value="opponentAccuracy">По качеству соперника</option><option value="chesscomAccuracy">По моей точности Chess.com</option><option value="opponentChesscomAccuracy">По точности соперника Chess.com</option><option value="status">По анализу</option><option value="opponentRating">По рейтингу соперника</option><option value="opening">По дебюту</option></select></label><button class="button ghost small" data-action="sort-direction">${state.direction === 'desc' ? 'По убыванию' : 'По возрастанию'}</button></div><br>${table(
-      [
-        'Дата',
-        'Соперник',
-        'Цвет',
-        'Рейтинг',
-        'Результат',
-        'Формат',
-        '<span title="Качество / 100 · Вы / Соперник">Качество</span>',
-        '<span title="Точность Chess.com · Вы / Соперник">Chess.com</span>',
-        'Анализ',
-      ],
-      data.games.map(
-        (g) =>
-          `<tr data-game="${esc(g.id)}"><td>${date(g.end)}</td><td>${esc(g.opponent)}${g.opponentType === 'bot' ? ' · Бот' : ''}<span class="secondary-text">${g.opponentRating ?? '—'} · ${esc(g.opening).slice(0, 65)}</span></td><td>${g.color === 'w' ? '♔ Белые' : '♚ Чёрные'}</td><td>${g.rating ?? '—'}</td><td>${pill(g.result)}</td><td>${esc(g.format)}<span class="secondary-text">${esc(g.control)} · ${fmt(Math.ceil(g.plies / 2))} хода</span></td><td>${compactGameQuality(g.accuracy, g.opponentAccuracy)}</td><td>${compactGameQuality(g.chesscomAccuracy, g.opponentChesscomAccuracy, { percent: true })}</td><td data-game-analysis="${esc(g.id)}">${analysisStatusHTML(g.analysisInfo, { compact: true })}</td></tr>`,
-      ),
-      { remote: true },
-    )}<div class="pagination"><span>${data.total} партий · страница ${data.page} из ${Math.max(1, Math.ceil(data.total / data.limit))}</span><div class="section-actions"><button class="button secondary small" data-page="${data.page - 1}" ${data.page <= 1 ? 'disabled' : ''}>Назад</button><button class="button secondary small" data-page="${data.page + 1}" ${data.page * data.limit >= data.total ? 'disabled' : ''}>Далее</button></div></div>`,
+    /* HTML */ `
+      <div class="section-actions">
+        <label class="subtle">
+          Сортировка
+          <select id="game-sort">
+            <option value="date">По дате</option>
+            <option value="rating">По рейтингу</option>
+            <option value="opponent">По сопернику</option>
+            <option value="moves">По длине</option>
+            <option value="color">По цвету</option>
+            <option value="result">По результату</option>
+            <option value="format">По формату</option>
+            <option value="accuracy">По моему качеству</option>
+            <option value="opponentAccuracy">По качеству соперника</option>
+            <option value="chesscomAccuracy">По моей точности Chess.com</option>
+            <option value="opponentChesscomAccuracy">
+              По точности соперника Chess.com
+            </option>
+            <option value="status">По анализу</option>
+            <option value="opponentRating">По рейтингу соперника</option>
+            <option value="opening">По дебюту</option>
+          </select>
+        </label>
+        <button
+          class="button ghost small"
+          data-action="sort-direction"
+        >
+          ${state.direction === 'desc' ? 'По убыванию' : 'По возрастанию'}
+        </button>
+      </div>
+      <br />
+      ${table(
+        [
+          'Дата',
+          'Соперник',
+          'Цвет',
+          'Рейтинг',
+          'Результат',
+          'Формат',
+          '<span title="Качество / 100 · Вы / Соперник">Качество</span>',
+          '<span title="Точность Chess.com · Вы / Соперник">Chess.com</span>',
+          'Анализ',
+        ],
+        data.games.map(
+          (g) => /* HTML */ `
+            <tr data-game="${esc(g.id)}">
+              <td>${date(g.end)}</td>
+              <td>
+                ${esc(g.opponent)}${g.opponentType === 'bot' ? ' · Бот' : ''}
+                <span class="secondary-text">
+                  ${g.opponentRating ?? '—'} · ${esc(g.opening).slice(0, 65)}
+                </span>
+              </td>
+              <td>${g.color === 'w' ? '♔ Белые' : '♚ Чёрные'}</td>
+              <td>${g.rating ?? '—'}</td>
+              <td>${pill(g.result)}</td>
+              <td>
+                ${esc(g.format)}
+                <span class="secondary-text">
+                  ${esc(g.control)} · ${fmt(Math.ceil(g.plies / 2))} хода
+                </span>
+              </td>
+              <td>${compactGameQuality(g.accuracy, g.opponentAccuracy)}</td>
+              <td>
+                ${compactGameQuality(g.chesscomAccuracy, g.opponentChesscomAccuracy, { percent: true })}
+              </td>
+              <td data-game-analysis="${esc(g.id)}">
+                ${analysisStatusHTML(g.analysisInfo, { compact: true })}
+              </td>
+            </tr>
+          `,
+        ),
+        { remote: true },
+      )}
+      <div class="pagination">
+        <span>
+          ${data.total} партий · страница ${data.page} из
+          ${Math.max(1, Math.ceil(data.total / data.limit))}
+        </span>
+        <div class="section-actions">
+          <button
+            class="button secondary small"
+            data-page="${data.page - 1}"
+            ${data.page <= 1 ? 'disabled' : ''}
+          >
+            Назад
+          </button>
+          <button
+            class="button secondary small"
+            data-page="${data.page + 1}"
+            ${data.page * data.limit >= data.total ? 'disabled' : ''}
+          >
+            Далее
+          </button>
+        </div>
+      </div>
+    `,
   );
 }
 
@@ -677,110 +1471,401 @@ function jobHTML(job) {
     done = d.done ?? 0,
     total = d.total ?? 0,
     processed = job.kind === 'analysis' ? done + (d.failed ?? 0) : done;
-  return `<article class="job-row"><div class="job-title"><strong>${kind} ${d.preset ? '· ' + esc(label(d.preset)) : ''}</strong>${pill(job.status)}</div>${progress(total ? (100 * processed) / total : 0)}<p class="subtle">${done} / ${total || '…'} · ошибок ${d.failed ?? 0}${job.status === 'running' && d.plies ? ` · позиция ${d.ply}/${d.plies}` : ''}${job.kind === 'sync' ? ` · добавлено ${d.imported ?? 0}` : ''}</p><div class="job-actions">${['running', 'queued'].includes(job.status) ? `<button class="button secondary small" data-job="${job.id}" data-job-action="pause">Пауза</button>` : ''}${['paused', 'failed', 'interrupted'].includes(job.status) ? `<button class="button small" data-job="${job.id}" data-job-action="resume">Продолжить</button>` : ''}${['completed', 'failed'].includes(job.status) && d.failed && job.kind === 'analysis' ? `<button class="button secondary small" data-job="${job.id}" data-job-action="retry">Повторить ошибки</button>` : ''}${['running', 'queued', 'paused'].includes(job.status) ? `<button class="button ghost small" data-job="${job.id}" data-job-action="cancel">Отменить</button>` : ''}</div>${job.kind === 'puzzles' ? `<p class="subtle">Подготовлено упражнений: ${d.created ?? 0}</p>` : ''}${d.note ? `<p class="method">${esc(d.note)}</p>` : ''}${
-    d.errors?.length
-      ? `<div class="job-errors">${d.errors
-          .slice(-3)
-          .map((e) => esc(e.message))
-          .join('<br>')}</div>`
-      : ''
-  }</article>`;
+  return /* HTML */ `
+    <article class="job-row">
+      <div class="job-title">
+        <strong>${kind} ${d.preset ? '· ' + esc(label(d.preset)) : ''}</strong>
+        ${pill(job.status)}
+      </div>
+      ${progress(total ? (100 * processed) / total : 0)}
+      <p class="subtle">
+        ${done} / ${total || '…'} · ошибок
+        ${d.failed ?? 0}${job.status === 'running' && d.plies ? ` · позиция ${d.ply}/${d.plies}` : ''}${job.kind === 'sync' ? ` · добавлено ${d.imported ?? 0}` : ''}
+      </p>
+      <div class="job-actions">
+        ${
+          ['running', 'queued'].includes(job.status)
+            ? /* HTML */ `
+                <button
+                  class="button secondary small"
+                  data-job="${job.id}"
+                  data-job-action="pause"
+                >
+                  Пауза
+                </button>
+              `
+            : ''
+        }${
+          ['paused', 'failed', 'interrupted'].includes(job.status)
+            ? /* HTML */ `
+                <button
+                  class="button small"
+                  data-job="${job.id}"
+                  data-job-action="resume"
+                >
+                  Продолжить
+                </button>
+              `
+            : ''
+        }${
+          ['completed', 'failed'].includes(job.status) &&
+          d.failed &&
+          job.kind === 'analysis'
+            ? /* HTML */ `
+                <button
+                  class="button secondary small"
+                  data-job="${job.id}"
+                  data-job-action="retry"
+                >
+                  Повторить ошибки
+                </button>
+              `
+            : ''
+        }${
+          ['running', 'queued', 'paused'].includes(job.status)
+            ? /* HTML */ `
+                <button
+                  class="button ghost small"
+                  data-job="${job.id}"
+                  data-job-action="cancel"
+                >
+                  Отменить
+                </button>
+              `
+            : ''
+        }
+      </div>
+      ${
+        job.kind === 'puzzles'
+          ? /* HTML */ `
+              <p class="subtle">Подготовлено упражнений: ${d.created ?? 0}</p>
+            `
+          : ''
+      }${
+        d.note
+          ? /* HTML */ `
+              <p class="method">${esc(d.note)}</p>
+            `
+          : ''
+      }${
+        d.errors?.length
+          ? /* HTML */ `
+              <div class="job-errors">
+                ${d.errors
+                  .slice(-3)
+                  .map((e) => esc(e.message))
+                  .join('<br>')}
+              </div>
+            `
+          : ''
+      }
+    </article>
+  `;
 }
 async function settingsView() {
   const s = state.boot.settings;
   state.jobs = await api('/api/jobs');
-  return `<div class="grid two">${section('Импорт и фоновый анализ', `<p class="method">Импортируется вся доступная история. Анализ продолжается после перезапуска.</p><div class="section-actions"><button class="button" data-action="sync">Импортировать всю историю</button><button class="button secondary" data-action="analyze">Анализировать необработанные</button><button class="button ghost" data-action="reanalyze">Повторный анализ выборки</button></div><br><h3>Добавить профиль</h3><form id="add-profile" class="section-actions"><input name="username" placeholder="Chess.com username" required minlength="2" maxlength="50"><button class="button secondary">Подключить</button></form><br><h3>Импортировать PGN</h3><input type="file" id="pgn-file" accept=".pgn,.txt"><p class="subtle">Партийные теги White/Black должны содержать выбранный username.</p><div id="jobs">${state.jobs.map(jobHTML).join('') || empty('Заданий пока нет.')}</div>`)}${section(
-    'Параметры приложения',
-    `<form id="settings-form" class="form-grid"><label class="field">Часовой пояс<input name="timezone" value="${esc(s.timezone)}" required></label><label class="field">Пауза между сессиями, мин<input name="sessionGap" type="number" min="5" max="240" value="${s.sessionGap}"></label><label class="field">Минимальная выборка<input name="minSample" type="number" min="3" max="1000" value="${s.minSample}"></label><label class="field">Режим Stockfish<select name="preset">${Object.keys(
-      state.boot.presets,
-    )
-      .map((k) => `<option value="${k}" ${k === s.preset ? 'selected' : ''}>${label(k)}</option>`)
-      .join(
-        '',
-      )}</select></label><label class="field">Hash, MiB<input name="hash" type="number" min="16" max="256" value="${s.hash}"></label><label class="field checkbox"><input name="autoAnalyze" type="checkbox" ${s.autoAnalyze ? 'checked' : ''}>Анализировать новые партии после синхронизации</label><label class="field checkbox"><input name="includeRecovered" type="checkbox" ${s.includeRecovered ? 'checked' : ''}>Учитывать исторические оценки с пометкой</label><button class="button">Сохранить настройки</button></form><br><button class="button secondary" data-action="backup">Создать резервную копию базы</button>`,
-  )}</div>${section(
-    'Как считаются показатели',
-    `<dl class="method">${Object.entries(state.report?.methodology ?? {})
-      .filter(([k]) => k !== 'version')
-      .map(
-        ([k, v]) =>
-          `<dt>${esc({ accuracy: 'Качество ходов', acpl: 'ACPL', phases: 'Стадии', motifs: 'Мотивы', rating: 'Рейтинг', sessions: 'Сессии', time: 'Время' }[k] ?? k)}</dt><dd>${esc(v)}</dd>`,
-      )
-      .join('')}</dl>`,
-  )}<br>${section(
-    'Параметры режимов',
-    table(
-      ['Режим', 'Макс. глубина', 'Лимит на позицию', 'Лимит узлов'],
-      Object.entries(state.boot.presets).map(
-        ([k, v]) =>
-          `<tr><td>${esc(label(k))}</td><td>${v.depth}</td><td>${v.movetime} ms</td><td>${fmt(v.nodes)}</td></tr>`,
-      ),
-    ) + '<p class="method">Поиск останавливается при достижении любого из лимитов.</p>',
-  )}`;
+  return /* HTML */ `
+    <div class="grid two">
+      ${section(
+        'Импорт и фоновый анализ',
+        /* HTML */ `
+          <p class="method">
+            Импортируется вся доступная история. Анализ продолжается после
+            перезапуска.
+          </p>
+          <div class="section-actions">
+            <button
+              class="button"
+              data-action="sync"
+            >
+              Импортировать всю историю
+            </button>
+            <button
+              class="button secondary"
+              data-action="analyze"
+            >
+              Анализировать необработанные
+            </button>
+            <button
+              class="button ghost"
+              data-action="reanalyze"
+            >
+              Повторный анализ выборки
+            </button>
+          </div>
+          <br />
+          <h3>Добавить профиль</h3>
+          <form
+            id="add-profile"
+            class="section-actions"
+          >
+            <input
+              name="username"
+              placeholder="Chess.com username"
+              required
+              minlength="2"
+              maxlength="50"
+            />
+            <button class="button secondary">Подключить</button>
+          </form>
+          <br />
+          <h3>Импортировать PGN</h3>
+          <input
+            type="file"
+            id="pgn-file"
+            accept=".pgn,.txt"
+          />
+          <p class="subtle">
+            Партийные теги White/Black должны содержать выбранный username.
+          </p>
+          <div id="jobs">
+            ${state.jobs.map(jobHTML).join('') || empty('Заданий пока нет.')}
+          </div>
+        `,
+      )}${section(
+        'Параметры приложения',
+        /* HTML */ `
+          <form
+            id="settings-form"
+            class="form-grid"
+          >
+            <label class="field">
+              Часовой пояс
+              <input
+                name="timezone"
+                value="${esc(s.timezone)}"
+                required
+              />
+            </label>
+            <label class="field">
+              Пауза между сессиями, мин
+              <input
+                name="sessionGap"
+                type="number"
+                min="5"
+                max="240"
+                value="${s.sessionGap}"
+              />
+            </label>
+            <label class="field">
+              Минимальная выборка
+              <input
+                name="minSample"
+                type="number"
+                min="3"
+                max="1000"
+                value="${s.minSample}"
+              />
+            </label>
+            <label class="field">
+              Режим Stockfish
+              <select name="preset">
+                ${Object.keys(state.boot.presets)
+                  .map(
+                    (k) => /* HTML */ `
+                      <option
+                        value="${k}"
+                        ${k === s.preset ? 'selected' : ''}
+                      >
+                        ${label(k)}
+                      </option>
+                    `,
+                  )
+                  .join('')}
+              </select>
+            </label>
+            <label class="field">
+              Hash, MiB
+              <input
+                name="hash"
+                type="number"
+                min="16"
+                max="256"
+                value="${s.hash}"
+              />
+            </label>
+            <label class="field checkbox">
+              <input
+                name="autoAnalyze"
+                type="checkbox"
+                ${s.autoAnalyze ? 'checked' : ''}
+              />
+              Анализировать новые партии после синхронизации
+            </label>
+            <label class="field checkbox">
+              <input
+                name="includeRecovered"
+                type="checkbox"
+                ${s.includeRecovered ? 'checked' : ''}
+              />
+              Учитывать исторические оценки с пометкой
+            </label>
+            <button class="button">Сохранить настройки</button>
+          </form>
+          <br />
+          <button
+            class="button secondary"
+            data-action="backup"
+          >
+            Создать резервную копию базы
+          </button>
+        `,
+      )}
+    </div>
+    ${section(
+      'Как считаются показатели',
+      /* HTML */ `
+        <dl class="method">
+          ${Object.entries(state.report?.methodology ?? {})
+            .filter(([k]) => k !== 'version')
+            .map(
+              ([k, v]) => /* HTML */ `
+                <dt>
+                  ${esc({ accuracy: 'Качество ходов', acpl: 'ACPL', phases: 'Стадии', motifs: 'Мотивы', rating: 'Рейтинг', sessions: 'Сессии', time: 'Время' }[k] ?? k)}
+                </dt>
+                <dd>${esc(v)}</dd>
+              `,
+            )
+            .join('')}
+        </dl>
+      `,
+    )}
+    <br />
+    ${section(
+      'Параметры режимов',
+      table(
+        ['Режим', 'Макс. глубина', 'Лимит на позицию', 'Лимит узлов'],
+        Object.entries(state.boot.presets).map(
+          ([k, v]) => /* HTML */ `
+            <tr>
+              <td>${esc(label(k))}</td>
+              <td>${v.depth}</td>
+              <td>${v.movetime} ms</td>
+              <td>${fmt(v.nodes)}</td>
+            </tr>
+          `,
+        ),
+      ) +
+        '<p class="method">Поиск останавливается при достижении любого из лимитов.</p>',
+    )}
+  `;
 }
 
 function renderFilters() {
   const f = state.filters;
-  const select = (key, title, values) =>
-    `<select name="${key}" aria-label="${title}"><option value="">${title}</option>${values.map(([value, text]) => `<option value="${value}" ${f[key] === value ? 'selected' : ''}>${text}</option>`).join('')}</select>`;
-  $('#filters').innerHTML =
-    `<label class="filter-label">С <input type="date" name="from" value="${esc(f.from)}" aria-label="Начало периода"></label><label class="filter-label">по <input type="date" name="to" value="${esc(f.to)}" aria-label="Конец периода"></label>${select(
-      'format',
-      'Все форматы',
-      [
-        ['rapid', 'Рапид'],
-        ['blitz', 'Блиц'],
-        ['bullet', 'Пуля'],
-        ['daily', 'Заочные'],
-      ],
-    )}${select('color', 'Оба цвета', [
+  const select = (key, title, values) => /* HTML */ `
+    <select
+      name="${key}"
+      aria-label="${title}"
+    >
+      <option value="">${title}</option>
+      ${values
+        .map(
+          ([value, text]) => /* HTML */ `
+            <option
+              value="${value}"
+              ${f[key] === value ? 'selected' : ''}
+            >
+              ${text}
+            </option>
+          `,
+        )
+        .join('')}
+    </select>
+  `;
+  $('#filters').innerHTML = /* HTML */ `
+    <label class="filter-label">
+      С
+      <input
+        type="date"
+        name="from"
+        value="${esc(f.from)}"
+        aria-label="Начало периода"
+      />
+    </label>
+    <label class="filter-label">
+      по
+      <input
+        type="date"
+        name="to"
+        value="${esc(f.to)}"
+        aria-label="Конец периода"
+      />
+    </label>
+    ${select('format', 'Все форматы', [
+      ['rapid', 'Рапид'],
+      ['blitz', 'Блиц'],
+      ['bullet', 'Пуля'],
+      ['daily', 'Заочные'],
+    ])}${select('color', 'Оба цвета', [
       ['w', 'Белые'],
       ['b', 'Чёрные'],
     ])}${select('result', 'Все результаты', [
       ['win', 'Победы'],
       ['draw', 'Ничьи'],
       ['loss', 'Поражения'],
-    ])}<button type="button" class="button ghost small" data-action="more-filters">Ещё фильтры</button><button type="button" class="button ghost small" data-action="reset-filters">Сбросить</button><div class="filter-more">${select(
-      'status',
-      'Любой анализ',
-      [
+    ])}
+    <button
+      type="button"
+      class="button ghost small"
+      data-action="more-filters"
+    >
+      Ещё фильтры
+    </button>
+    <button
+      type="button"
+      class="button ghost small"
+      data-action="reset-filters"
+    >
+      Сбросить
+    </button>
+    <div class="filter-more">
+      ${select('status', 'Любой анализ', [
         ['pending', 'Не анализировалась'],
         ['queued', 'В очереди'],
         ['running', 'Рассчитывается'],
         ['quick', 'Быстрый'],
         ['standard', 'Стандартный'],
         ['deep', 'Глубокий'],
-      ],
-    )}${select('phase', 'Любая стадия', [
-      ['opening', 'Дебют'],
-      ['middlegame', 'Миттельшпиль'],
-      ['endgame', 'Эндшпиль'],
-    ])}${select('category', 'Любой ход', [
-      ['brilliant', '!! Блестящий'],
-      ['rescue', 'Спасение'],
-      ['best', 'Лучший'],
-      ['inaccuracy', 'Неточность'],
-      ['mistake', 'Ошибка'],
-      ['blunder', 'Зевок'],
-    ])}${select('rated', 'Все партии', [
-      ['true', 'Рейтинговые'],
-      ['false', 'Нерейтинговые'],
-    ])}${[
-      ['opponent', 'Соперник'],
-      ['opening', 'Дебют / ECO'],
-      ['control', 'Контроль, например 600+5'],
-      ['minRating', 'Ваш рейтинг от'],
-      ['maxRating', 'Ваш рейтинг до'],
-      ['minOpponent', 'Рейтинг соперника от'],
-      ['maxOpponent', 'Рейтинг соперника до'],
-      ['minDifference', 'Разница рейтингов от'],
-      ['maxDifference', 'Разница рейтингов до'],
-    ]
-      .map(
-        ([key, text]) =>
-          `<input name="${key}" value="${esc(f[key])}" placeholder="${text}" aria-label="${text}">`,
-      )
-      .join('')}</div>`;
+      ])}${select('phase', 'Любая стадия', [
+        ['opening', 'Дебют'],
+        ['middlegame', 'Миттельшпиль'],
+        ['endgame', 'Эндшпиль'],
+      ])}${select('category', 'Любой ход', [
+        ['brilliant', '!! Блестящий'],
+        ['rescue', 'Спасение'],
+        ['best', 'Лучший'],
+        ['inaccuracy', 'Неточность'],
+        ['mistake', 'Ошибка'],
+        ['blunder', 'Зевок'],
+      ])}${select('rated', 'Все партии', [
+        ['true', 'Рейтинговые'],
+        ['false', 'Нерейтинговые'],
+      ])}${[
+        ['opponent', 'Соперник'],
+        ['opening', 'Дебют / ECO'],
+        ['control', 'Контроль, например 600+5'],
+        ['minRating', 'Ваш рейтинг от'],
+        ['maxRating', 'Ваш рейтинг до'],
+        ['minOpponent', 'Рейтинг соперника от'],
+        ['maxOpponent', 'Рейтинг соперника до'],
+        ['minDifference', 'Разница рейтингов от'],
+        ['maxDifference', 'Разница рейтингов до'],
+      ]
+        .map(
+          ([key, text]) => /* HTML */ `
+            <input
+              name="${key}"
+              value="${esc(f[key])}"
+              placeholder="${text}"
+              aria-label="${text}"
+            />
+          `,
+        )
+        .join('')}
+    </div>
+  `;
 }
 function saveFilters() {
   localStorage.setItem('chess-filters', JSON.stringify(state.filters));
@@ -793,8 +1878,14 @@ async function loadBoot() {
   $('#profile').innerHTML =
     state.boot.profiles
       .map(
-        (p) =>
-          `<option value="${esc(p.username)}" ${p.username === state.profile ? 'selected' : ''}>${esc(p.username)}</option>`,
+        (p) => /* HTML */ `
+          <option
+            value="${esc(p.username)}"
+            ${p.username === state.profile ? 'selected' : ''}
+          >
+            ${esc(p.username)}
+          </option>
+        `,
       )
       .join('') || '<option>Добавьте профиль</option>';
 }
@@ -817,7 +1908,10 @@ async function render() {
   if (!isGame && group.pages.some(([key]) => key === view)) {
     navigationMemory[group.id] = view;
     try {
-      localStorage.setItem('chess-navigation', JSON.stringify(navigationMemory));
+      localStorage.setItem(
+        'chess-navigation',
+        JSON.stringify(navigationMemory),
+      );
     } catch {}
   }
   const navigation = navigationHTML(view, navigationMemory);
@@ -825,22 +1919,32 @@ async function render() {
   $('#section-navigation').innerHTML = navigation.tabs;
   $('#section-navigation').hidden = !navigation.tabs;
   $('#breadcrumb').textContent = group.title + ' / ' + page;
-  $('#page-head').innerHTML =
-    `<div class="page-title"><div><h1>${isGame ? 'Разбор партии' : esc(page)}</h1></div>${!isGame && view !== 'settings' ? '<div class="section-actions"><button class="button ghost" data-action="reload">Обновить показатели</button><a class="button secondary" href="#settings">Управление анализом</a></div>' : ''}</div>`;
+  $('#page-head').innerHTML = /* HTML */ `
+    <div class="page-title">
+      <div><h1>${isGame ? 'Разбор партии' : esc(page)}</h1></div>
+      ${!isGame && view !== 'settings' ? '<div class="section-actions"><button class="button ghost" data-action="reload">Обновить показатели</button><a class="button secondary" href="#settings">Управление анализом</a></div>' : ''}
+    </div>
+  `;
   $('#opponent-kind').value = state.filters.opponentType ?? 'humans';
   renderFilters();
   $('#filters [name=color]').hidden = view === 'tree';
   $('#filters').hidden = isGame || view === 'training' || view === 'position';
-  $('#content').innerHTML = '<div class="loading">Считаем показатели по вашим партиям…</div>';
+  $('#content').innerHTML =
+    '<div class="loading">Считаем показатели по вашим партиям…</div>';
   try {
     if (!state.profile && view !== 'settings') {
       $('#coverage').innerHTML = '';
-      $('#content').innerHTML = empty('Добавьте профиль в разделе «Анализ и настройки».');
+      $('#content').innerHTML = empty(
+        'Добавьте профиль в разделе «Анализ и настройки».',
+      );
       return;
     }
     if (isGame) {
       $('#coverage').innerHTML = '';
-      await reviewView(decodeURIComponent(parts[1] ?? ''), Number(parts[2]) || 0);
+      await reviewView(
+        decodeURIComponent(parts[1] ?? ''),
+        Number(parts[2]) || 0,
+      );
       return;
     }
     if (view === 'coach') {
@@ -848,8 +1952,16 @@ async function render() {
       if (sequence !== state.sequence) return;
       state.coach = coach.report;
       state.lastReportAt = Date.now();
-      $('#coverage').innerHTML =
-        `<div class="notice neutral"><span>Анализ: <strong>${coach.report.coverage.used}</strong> партий</span><a href="#settings">Методика</a></div>`;
+      $('#coverage').innerHTML = /* HTML */ `
+        <div class="notice neutral">
+          <span>
+            Анализ:
+            <strong>${coach.report.coverage.used}</strong>
+            партий
+          </span>
+          <a href="#settings">Методика</a>
+        </div>
+      `;
       $('#content').innerHTML = coach.html;
       decorate();
       return;
@@ -859,7 +1971,8 @@ async function render() {
       $('#content').innerHTML = '<div id="position-lab"></div>';
       let initialFen = state.customFen;
       try {
-        initialFen ??= localStorage.getItem('chess-position-' + state.profile) ?? undefined;
+        initialFen ??=
+          localStorage.getItem('chess-position-' + state.profile) ?? undefined;
         new Chess(initialFen);
       } catch {
         initialFen = undefined;
@@ -901,14 +2014,30 @@ async function render() {
       paintTrainingJobs();
       return;
     }
-    if (view === 'dashboard') state.habits = await api('/api/habits', { filters: true });
-    const report = state.profile ? await api('/api/analytics', { filters: true }) : null;
+    if (view === 'dashboard')
+      state.habits = await api('/api/habits', { filters: true });
+    const report = state.profile
+      ? await api('/api/analytics', { filters: true })
+      : null;
     if (sequence !== state.sequence) return;
     state.report = report;
     state.lastReportAt = Date.now();
     const r = state.report;
     $('#coverage').innerHTML = r
-      ? `<div class="notice ${r.coverage.estimated ? '' : 'neutral'}"><span>${r.coverage.estimated ? '<strong>Предварительные показатели.</strong> ' + r.coverage.recovered + ' партий с историческими оценками.' : ''} Новый анализ: <strong>${r.coverage.verified}</strong> из ${r.sample} партий.${r.coverage.missing ? ' Без оценок: ' + r.coverage.missing + '.' : ''}${r.coverage.boundedMoves ? ' Граничные оценки исключены из качества: ' + r.coverage.boundedMoves + ' ваших ходов.' : ''}${r.coverage.invalidatedPositions ? ' Старых сомнительных нулевых оценок: ' + r.coverage.invalidatedPositions + '.' : ''}</span><a href="#settings">${r.coverage.estimated ? 'Запустить новый анализ' : 'Методика'}</a></div>`
+      ? /* HTML */ `
+          <div class="notice ${r.coverage.estimated ? '' : 'neutral'}">
+            <span>
+              ${r.coverage.estimated ? '<strong>Предварительные показатели.</strong> ' + r.coverage.recovered + ' партий с историческими оценками.' : ''}
+              Новый анализ:
+              <strong>${r.coverage.verified}</strong>
+              из ${r.sample}
+              партий.${r.coverage.missing ? ' Без оценок: ' + r.coverage.missing + '.' : ''}${r.coverage.boundedMoves ? ' Граничные оценки исключены из качества: ' + r.coverage.boundedMoves + ' ваших ходов.' : ''}${r.coverage.invalidatedPositions ? ' Старых сомнительных нулевых оценок: ' + r.coverage.invalidatedPositions + '.' : ''}
+            </span>
+            <a href="#settings">
+              ${r.coverage.estimated ? 'Запустить новый анализ' : 'Методика'}
+            </a>
+          </div>
+        `
       : '';
     const views = {
       dashboard,
@@ -943,7 +2072,8 @@ async function render() {
         orientation: r.filter.color === 'b' ? 'b' : 'w',
       });
       const viewport = $('.opening-tree-scroll');
-      if (viewport) viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+      if (viewport)
+        viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
       state.treePreview = mountOpeningTreePreview($('#content'), {
         tree: r.tree,
         path: state.treePath,
@@ -962,10 +2092,18 @@ async function render() {
 }
 
 async function startJob(kind, extra = {}) {
-  const job = await api('/api/jobs', { method: 'POST', body: { kind, ...extra }, filters: true });
+  const job = await api('/api/jobs', {
+    method: 'POST',
+    body: { kind, ...extra },
+    filters: true,
+  });
   toast(
     'Задание создано: ' +
-      { analysis: 'анализ партий', sync: 'синхронизация', puzzles: 'генерация задач' }[kind],
+      {
+        analysis: 'анализ партий',
+        sync: 'синхронизация',
+        puzzles: 'генерация задач',
+      }[kind],
   );
   await pollJobs();
   return job;
@@ -1001,7 +2139,8 @@ async function pollJobs() {
             (!previous.find((p) => p.id === j.id) ||
               previous.find((p) => p.id === j.id).status !== j.status ||
               previous.find((p) => p.id === j.id).data.index !== j.data.index ||
-              previous.find((p) => p.id === j.id).data.currentGame !== j.data.currentGame),
+              previous.find((p) => p.id === j.id).data.currentGame !==
+                j.data.currentGame),
         ) ||
         previous.some(
           (p) =>
@@ -1015,7 +2154,9 @@ async function pollJobs() {
       }
       const queue = analysisQueue(state.jobs);
       for (const cell of $$('[data-game-analysis]')) {
-        const row = state.gameRows?.find((r) => r.id === cell.dataset.gameAnalysis);
+        const row = state.gameRows?.find(
+          (r) => r.id === cell.dataset.gameAnalysis,
+        );
         if (row)
           cell.innerHTML = analysisStatusHTML(
             withAnalysisJob(row.analysisInfo, queue.get(row.id)),
@@ -1024,14 +2165,16 @@ async function pollJobs() {
       }
     }
     if ($('#jobs')) {
-      $('#jobs').innerHTML = state.jobs.map(jobHTML).join('') || empty('Заданий пока нет.');
+      $('#jobs').innerHTML =
+        state.jobs.map(jobHTML).join('') || empty('Заданий пока нет.');
       decorate();
     }
     if (
       previous.length &&
       state.jobs.some(
         (j) =>
-          j.status === 'completed' && previous.find((p) => p.id === j.id)?.status !== 'completed',
+          j.status === 'completed' &&
+          previous.find((p) => p.id === j.id)?.status !== 'completed',
       )
     ) {
       toast('Фоновое задание завершено. Данные обновлены.');
@@ -1056,7 +2199,9 @@ document.addEventListener('click', (event) => {
 document.addEventListener('click', async (event) => {
   for (const popover of $$('.review-popover[open]'))
     if (!popover.contains(event.target)) popover.open = false;
-  const target = event.target.closest('button,a,[data-game],[data-puzzle],[data-review-ply]');
+  const target = event.target.closest(
+    'button,a,[data-game],[data-puzzle],[data-review-ply]',
+  );
   if (!target) return;
   try {
     if (target.dataset.habitKey) {
@@ -1089,10 +2234,16 @@ document.addEventListener('click', async (event) => {
       return;
     }
     if (target.dataset.habitSession) {
-      const t = state.habitTrainings?.find((t) => t.id === target.dataset.habitSession);
+      const t = state.habitTrainings?.find(
+        (t) => t.id === target.dataset.habitSession,
+      );
       if (!t?.puzzles.length) return;
       state.habitSession = { puzzles: t.puzzles, index: 0 };
-      await openPuzzle(t.puzzles[0].id, { mode: 'random', puzzle: t.puzzles[0], habit: true });
+      await openPuzzle(t.puzzles[0].id, {
+        mode: 'random',
+        puzzle: t.puzzles[0],
+        habit: true,
+      });
       return;
     }
     if (target.dataset.habitFormat) {
@@ -1145,7 +2296,10 @@ document.addEventListener('click', async (event) => {
       await render();
       return;
     }
-    if (target.dataset.treePath !== undefined || target.dataset.treeAll !== undefined) {
+    if (
+      target.dataset.treePath !== undefined ||
+      target.dataset.treeAll !== undefined
+    ) {
       state.treePath = (target.dataset.treePath ?? target.dataset.treeAll)
         .split(' ')
         .filter(Boolean);
@@ -1202,7 +2356,9 @@ document.addEventListener('click', async (event) => {
       if (location.hash === '#settings') await render();
     }
     if (action === 'analyze' || action === 'reanalyze') {
-      await startJob('analysis', { mode: action === 'reanalyze' ? 'all' : 'pending' });
+      await startJob('analysis', {
+        mode: action === 'reanalyze' ? 'all' : 'pending',
+      });
       if (location.hash === '#settings') await render();
     }
     if (action === 'sort-direction') {
@@ -1243,15 +2399,18 @@ document.addEventListener('change', async (event) => {
       return;
     }
     if (['tree-depth', 'tree-branches'].includes(event.target.id)) {
-      state[event.target.id === 'tree-depth' ? 'treeDepth' : 'treeBranches'] = Number(
-        event.target.value,
-      );
+      state[event.target.id === 'tree-depth' ? 'treeDepth' : 'treeBranches'] =
+        Number(event.target.value);
       await render();
       return;
     }
-    if (event.target.id === 'skill-window' || event.target.id === 'skill-band') {
-      state.filters[event.target.id === 'skill-window' ? 'skillWindow' : 'skillBand'] =
-        event.target.value;
+    if (
+      event.target.id === 'skill-window' ||
+      event.target.id === 'skill-band'
+    ) {
+      state.filters[
+        event.target.id === 'skill-window' ? 'skillWindow' : 'skillBand'
+      ] = event.target.value;
       saveFilters();
       await render();
       return;
@@ -1282,7 +2441,9 @@ document.addEventListener('change', async (event) => {
           method: 'POST',
           body: { pgn: await file.text() },
         });
-        toast(`Импортировано ${result.imported}. ${result.errors.slice(0, 2).join('; ')}`);
+        toast(
+          `Импортировано ${result.imported}. ${result.errors.slice(0, 2).join('; ')}`,
+        );
         await loadBoot();
         await render();
       }
@@ -1297,7 +2458,8 @@ document.addEventListener('submit', async (event) => {
   try {
     const data = Object.fromEntries(new FormData(event.target));
     if (event.target.id === 'settings-form') {
-      for (const k of ['sessionGap', 'minSample', 'hash']) data[k] = Number(data[k]);
+      for (const k of ['sessionGap', 'minSample', 'hash'])
+        data[k] = Number(data[k]);
       for (const k of ['autoAnalyze', 'includeRecovered'])
         data[k] = event.target.elements[k].checked;
       await api('/api/settings', { method: 'PATCH', body: data });
@@ -1332,7 +2494,9 @@ $('#sync').addEventListener('click', async () => {
     toast(error.message);
   }
 });
-$('#menu').addEventListener('click', () => $('.sidebar').classList.toggle('open'));
+$('#menu').addEventListener('click', () =>
+  $('.sidebar').classList.toggle('open'),
+);
 $('#close-modal').addEventListener('click', () => $('#modal').close());
 window.addEventListener('hashchange', () => {
   $('.sidebar').classList.remove('open');
@@ -1357,19 +2521,52 @@ async function comparePeriods() {
     toast('Конец периода должен быть позже начала.');
     return;
   }
-  const params = new URLSearchParams({ ...state.filters, from: previousFrom, to: previousTo }),
+  const params = new URLSearchParams({
+      ...state.filters,
+      from: previousFrom,
+      to: previousTo,
+    }),
     previous = await api('/api/analytics?' + params);
   $('#comparison').innerHTML =
     table(
       ['Показатель', 'Предыдущий период', 'Выбранный период'],
       [
         ['Партий', previous.sample, state.report.sample],
-        ['Качество', score(previous.summary.accuracy), score(state.report.summary.accuracy)],
-        ['ACPL', score(previous.summary.acpl), score(state.report.summary.acpl)],
-        ['Победы', percent(previous.summary.winRate), percent(state.report.summary.winRate)],
-      ].map((row) => `<tr>${row.map((x) => `<td>${x}</td>`).join('')}</tr>`),
+        [
+          'Качество',
+          score(previous.summary.accuracy),
+          score(state.report.summary.accuracy),
+        ],
+        [
+          'ACPL',
+          score(previous.summary.acpl),
+          score(state.report.summary.acpl),
+        ],
+        [
+          'Победы',
+          percent(previous.summary.winRate),
+          percent(state.report.summary.winRate),
+        ],
+      ].map(
+        (row) => /* HTML */ `
+          <tr>
+            ${row
+              .map(
+                (x) => /* HTML */ `
+                  <td>${x}</td>
+                `,
+              )
+              .join('')}
+          </tr>
+        `,
+      ),
     ) +
-    `<p class="subtle">Предыдущий период: ${previousFrom} — ${previousTo}. Сопоставимость зависит от режима анализа и покрытия.</p>`;
+    /* HTML */ `
+      <p class="subtle">
+        Предыдущий период: ${previousFrom} — ${previousTo}. Сопоставимость
+        зависит от режима анализа и покрытия.
+      </p>
+    `;
   decorate();
 }
 
@@ -1396,7 +2593,8 @@ function drawBoard(
   if (!container) return;
   const chess = new Chess(fen),
     files = orientation === 'w' ? 'abcdefgh' : 'hgfedcba',
-    ranks = orientation === 'w' ? [8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8];
+    ranks =
+      orientation === 'w' ? [8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8];
   const squares = ranks
     .flatMap((rank, row) =>
       [...files].map((file, col) => {
@@ -1411,7 +2609,36 @@ function drawBoard(
             hint === square ? 'hint-square' : '',
             legal.includes(square) ? 'legal' : '',
           ];
-        return `<button type="button" class="${classes.join(' ')}" data-square="${square}" aria-label="${square}${p ? ' ' + p.color + ' ' + p.type : ''}${hint === square ? ' · Подсказка' : ''}" ${interactive ? '' : 'tabindex="-1"'}>${p ? `<span class="piece-token" aria-hidden="true">${GLYPHS[p.color][p.type]}</span>` : ''}${col === 0 || row === 7 ? `<small>${col === 0 ? rank : ''}${row === 7 ? file : ''}</small>` : ''}</button>`;
+        return /* HTML */ `
+          <button
+            type="button"
+            class="${classes.join(' ')}"
+            data-square="${square}"
+            aria-label="${square}${p ? ' ' + p.color + ' ' + p.type : ''}${hint === square ? ' · Подсказка' : ''}"
+            ${interactive ? '' : 'tabindex="-1"'}
+          >
+            ${
+              p
+                ? /* HTML */ `
+                    <span
+                      class="piece-token"
+                      aria-hidden="true"
+                    >
+                      ${GLYPHS[p.color][p.type]}
+                    </span>
+                  `
+                : ''
+            }${
+              col === 0 || row === 7
+                ? /* HTML */ `
+                    <small>
+                      ${col === 0 ? rank : ''}${row === 7 ? file : ''}
+                    </small>
+                  `
+                : ''
+            }
+          </button>
+        `;
       }),
     )
     .join('');
@@ -1423,10 +2650,53 @@ function drawBoard(
     });
     const a = xy(best.slice(0, 2)),
       b = xy(best.slice(2, 4));
-    arrow = `<svg class="board-arrows" viewBox="0 0 800 800" aria-hidden="true"><defs><marker id="arrow-head" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4 Z" fill="#ddf876"/></marker></defs><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#ddf876" stroke-width="15" stroke-opacity=".82" marker-end="url(#arrow-head)"/></svg>`;
+    arrow = /* HTML */ `
+      <svg
+        class="board-arrows"
+        viewBox="0 0 800 800"
+        aria-hidden="true"
+      >
+        <defs>
+          <marker
+            id="arrow-head"
+            markerWidth="4"
+            markerHeight="4"
+            refX="2"
+            refY="2"
+            orient="auto"
+          >
+            <path
+              d="M0 0 L4 2 L0 4 Z"
+              fill="#ddf876"
+            />
+          </marker>
+        </defs>
+        <line
+          x1="${a.x}"
+          y1="${a.y}"
+          x2="${b.x}"
+          y2="${b.y}"
+          stroke="#ddf876"
+          stroke-width="15"
+          stroke-opacity=".82"
+          marker-end="url(#arrow-head)"
+        />
+      </svg>
+    `;
   }
   bindBoardDrag(container, { Chess, fen, interactive, onMove });
-  container.innerHTML = `<div class="board-wrap"><div class="board ${interactive ? 'board-interactive' : ''}" role="group" aria-label="Шахматная доска">${squares}</div>${arrow}</div>`;
+  container.innerHTML = /* HTML */ `
+    <div class="board-wrap">
+      <div
+        class="board ${interactive ? 'board-interactive' : ''}"
+        role="group"
+        aria-label="Шахматная доска"
+      >
+        ${squares}
+      </div>
+      ${arrow}
+    </div>
+  `;
   container.onclick = (event) => {
     const square = event.target.closest('[data-square]')?.dataset.square;
     if (square && interactive) onSquare?.(square);
@@ -1445,7 +2715,11 @@ function pvSAN(fen, pv) {
     return pv
       .map(
         (uci) =>
-          c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' }).san,
+          c.move({
+            from: uci.slice(0, 2),
+            to: uci.slice(2, 4),
+            promotion: uci[4] ?? 'q',
+          }).san,
       )
       .join(' ');
   } catch {
@@ -1473,11 +2747,16 @@ function saveReviewTree(s) {
   try {
     localStorage.setItem(
       reviewKey(s.game),
-      JSON.stringify({ ...s.tree.serialize(), signature: reviewSignature(s.game) }),
+      JSON.stringify({
+        ...s.tree.serialize(),
+        signature: reviewSignature(s.game),
+      }),
     );
   } catch {
     if (!s.saveFailed)
-      toast('Не удалось сохранить варианты в браузере. Их можно скопировать в PGN.');
+      toast(
+        'Не удалось сохранить варианты в браузере. Их можно скопировать в PGN.',
+      );
     s.saveFailed = true;
   }
 }
@@ -1490,7 +2769,9 @@ async function reviewView(id, ply = 0) {
     const saved = JSON.parse(localStorage.getItem(reviewKey(game)) ?? 'null');
     if (saved?.signature === reviewSignature(game)) tree.restore(saved);
   } catch {
-    toast('Сохранённые варианты не удалось восстановить. Исходная партия доступна.');
+    toast(
+      'Сохранённые варианты не удалось восстановить. Исходная партия доступна.',
+    );
   }
   const s = (state.review = {
     game,
@@ -1504,8 +2785,49 @@ async function reviewView(id, ply = 0) {
     busy: false,
     auto: localStorage.getItem('chess-review-auto') !== 'false',
   });
-  $('#content').innerHTML =
-    `<div class="review"><section><div id="player-top" class="player-line"></div><div id="review-board"></div><div id="player-bottom" class="player-line"></div><div id="review-play-controls"></div><div id="review-branches"></div></section><section class="card"><div class="card-head"><h2>${esc(game.opponent)}${game.opponentType === 'bot' ? ' · Бот' : ''} · ${pill(game.outcome)}</h2>${pill(game.analysis?.source ?? 'pending')}</div><p class="subtle">${date(game.end, true)} · ${esc(game.timeClass)} ${esc(game.timeControl)} · ${esc(game.opening)}</p>${gameQualityHTML(game)}${theorySummaryHTML(game.theory, game.moves)}<div id="eval-info"></div><p class="subtle">График и список ходов относятся к исходной партии.</p><div id="review-chart"></div><div class="move-list" id="move-list"></div><div id="move-info" class="move-info"></div><div id="variations"></div></section></div>`;
+  $('#content').innerHTML = /* HTML */ `
+    <div class="review">
+      <section>
+        <div
+          id="player-top"
+          class="player-line"
+        ></div>
+        <div id="review-board"></div>
+        <div
+          id="player-bottom"
+          class="player-line"
+        ></div>
+        <div id="review-play-controls"></div>
+        <div id="review-branches"></div>
+      </section>
+      <section class="card">
+        <div class="card-head">
+          <h2>
+            ${esc(game.opponent)}${game.opponentType === 'bot' ? ' · Бот' : ''}
+            · ${pill(game.outcome)}
+          </h2>
+          ${pill(game.analysis?.source ?? 'pending')}
+        </div>
+        <p class="subtle">
+          ${date(game.end, true)} · ${esc(game.timeClass)}
+          ${esc(game.timeControl)} · ${esc(game.opening)}
+        </p>
+        ${gameQualityHTML(game)}${theorySummaryHTML(game.theory, game.moves)}
+        <div id="eval-info"></div>
+        <p class="subtle">График и список ходов относятся к исходной партии.</p>
+        <div id="review-chart"></div>
+        <div
+          class="move-list"
+          id="move-list"
+        ></div>
+        <div
+          id="move-info"
+          class="move-info"
+        ></div>
+        <div id="variations"></div>
+      </section>
+    </div>
+  `;
   const analysis = game.analysis;
   $('#review-chart').innerHTML = lineChart(
     Array.from({ length: game.plies + 1 }, (_, i) => {
@@ -1525,8 +2847,20 @@ async function reviewView(id, ply = 0) {
   }
   $('#move-list').innerHTML = game.moves
     .map(
-      (m, i) =>
-        `<button class="move-button${game.theory?.moves[i] ? ' has-book' : ''}" data-review-ply="${i + 1}"><span class="number">${m.fullmove}${m.color === 'w' ? '.' : '…'}</span>${esc(m.san)}<small>${theoryBadge(game.theory?.moves[i])}${analysis?.moves[i] ? moveQualityIcon(analysis.moves[i].category) : ''}</small></button>`,
+      (m, i) => /* HTML */ `
+        <button
+          class="move-button${game.theory?.moves[i] ? ' has-book' : ''}"
+          data-review-ply="${i + 1}"
+        >
+          <span class="number">
+            ${m.fullmove}${m.color === 'w' ? '.' : '…'}
+          </span>
+          ${esc(m.san)}
+          <small>
+            ${theoryBadge(game.theory?.moves[i])}${analysis?.moves[i] ? moveQualityIcon(analysis.moves[i].category) : ''}
+          </small>
+        </button>
+      `,
     )
     .join('');
   scheduleReviewAnalysis(s);
@@ -1556,7 +2890,10 @@ function scheduleReviewAnalysis(s, attempt = 0) {
 }
 function reviewPosition(s) {
   const node = s.tree.current;
-  return s.cache.get(node.id) ?? (node.original ? s.game.analysis?.positions[node.mainPly] : null);
+  return (
+    s.cache.get(node.id) ??
+    (node.original ? s.game.analysis?.positions[node.mainPly] : null)
+  );
 }
 function paintReview() {
   const s = state.review;
@@ -1593,32 +2930,72 @@ function paintReview() {
         : [...game.moves.slice(0, ply)]
             .reverse()
             .find((m) => m.color === color && Number.isFinite(m.clock))?.clock;
-    $(target).innerHTML =
-      `<span class="color-piece ${color === 'b' ? 'black' : ''}">${color === 'w' ? '♔' : '♚'}</span><strong>${esc(self ? state.profile : game.opponent)}</strong><small>${(self ? game.rating : game.opponentRating) ?? '—'}</small><span class="clock">${branch ? 'Вариант' : clock(lastClock)}</span>`;
+    $(target).innerHTML = /* HTML */ `
+      <span class="color-piece ${color === 'b' ? 'black' : ''}">
+        ${color === 'w' ? '♔' : '♚'}
+      </span>
+      <strong>${esc(self ? state.profile : game.opponent)}</strong>
+      <small>${(self ? game.rating : game.opponentRating) ?? '—'}</small>
+      <span class="clock">${branch ? 'Вариант' : clock(lastClock)}</span>
+    `;
   }
   const score = status.terminal
     ? board.isCheckmate()
       ? { kind: 'mate', value: 0, winner: board.turn() === 'w' ? 'b' : 'w' }
       : { kind: 'cp', value: 0 }
     : position?.score;
-  $('#eval-info').innerHTML =
-    `<div class="eval-readout">${evalText(score)} <small class="subtle">с точки зрения белых${position?.depth ? ' · глубина ' + position.depth : ''}</small></div><div class="eval-meter"><span data-width="${score && !score.bound ? (score.kind === 'mate' ? (score.winner === 'w' ? 100 : 0) : 100 / (1 + Math.exp(-score.value / 250))) : 50}"></span></div><p class="subtle" role="status">${esc(s.busy ? 'Stockfish анализирует позицию…' : s.autoPending ? 'Готовится расчёт позиции…' : status.text)}</p>`;
+  $('#eval-info').innerHTML = /* HTML */ `
+    <div class="eval-readout">
+      ${evalText(score)}
+      <small class="subtle">
+        с точки зрения
+        белых${position?.depth ? ' · глубина ' + position.depth : ''}
+      </small>
+    </div>
+    <div class="eval-meter">
+      <span
+        data-width="${score && !score.bound ? (score.kind === 'mate' ? (score.winner === 'w' ? 100 : 0) : 100 / (1 + Math.exp(-score.value / 250))) : 50}"
+      ></span>
+    </div>
+    <p
+      class="subtle"
+      role="status"
+    >
+      ${esc(s.busy ? 'Stockfish анализирует позицию…' : s.autoPending ? 'Готовится расчёт позиции…' : status.text)}
+    </p>
+  `;
   if (s.searchError)
-    $('#eval-info').innerHTML +=
-      `<p class="method" role="status">${esc(s.searchError)} Можно повторить кнопкой «Оценить позицию».</p>`;
-  const incomplete = game.analysis?.moves.filter((m) => m.category === 'unknown').length ?? 0;
+    $('#eval-info').innerHTML += /* HTML */ `
+      <p
+        class="method"
+        role="status"
+      >
+        ${esc(s.searchError)} Можно повторить кнопкой «Оценить позицию».
+      </p>
+    `;
+  const incomplete =
+    game.analysis?.moves.filter((m) => m.category === 'unknown').length ?? 0;
   if (incomplete)
-    $('#eval-info').innerHTML +=
-      `<p class="method">В сохранённом анализе ${incomplete} ходов без категории: для оценки качества нужны оценки до и после без граничных значений. Выберите «Настройки разбора → Анализировать партию заново», чтобы пересчитать их; это отдельный расчёт от автооценки текущей позиции.</p>`;
+    $('#eval-info').innerHTML += /* HTML */ `
+      <p class="method">
+        В сохранённом анализе ${incomplete} ходов без категории: для оценки
+        качества нужны оценки до и после без граничных значений. Выберите
+        «Настройки разбора → Анализировать партию заново», чтобы пересчитать их;
+        это отдельный расчёт от автооценки текущей позиции.
+      </p>
+    `;
   if (game.analysis?.invalidatedPositions)
     $('#eval-info').innerHTML +=
       '<p class="method">Некоторые старые нулевые оценки по правилу 50 ходов исключены: для них требуется новый поиск.</p>';
   const menuOpen = $('.review-menu')?.open,
     expanded = $('.review-branch-library')?.open;
   const controls = $('#review-play-controls'),
-    focused = controls.contains(document.activeElement) ? document.activeElement : null,
+    focused = controls.contains(document.activeElement)
+      ? document.activeElement
+      : null,
     focusedAction = focused?.dataset.review,
-    focusedSummary = focused?.tagName === 'SUMMARY' ? '.review-menu>summary' : null;
+    focusedSummary =
+      focused?.tagName === 'SUMMARY' ? '.review-menu>summary' : null;
   $('#review-play-controls').innerHTML = reviewControlsHTML({
     branch,
     auto: s.auto,
@@ -1635,45 +3012,125 @@ function paintReview() {
     : focusedAction
       ? controls.querySelector(`[data-review="${focusedAction}"]`)
       : null;
-  if (focusTarget && !focusTarget.disabled) focusTarget.focus({ preventScroll: true });
+  if (focusTarget && !focusTarget.disabled)
+    focusTarget.focus({ preventScroll: true });
   const selected = node.original ? game.analysis?.moves[ply - 1] : null;
   $('#move-info').innerHTML = branch
-    ? `<strong>Альтернативный вариант</strong><p>${node.parent !== null ? esc(node.fullmove + (node.color === 'w' ? '.' : '…') + ' ' + node.san) : 'Начальная позиция'}. Часы и категории ошибок исходной партии к этой ветке не применяются.</p>`
+    ? /* HTML */ `
+        <strong>Альтернативный вариант</strong>
+        <p>
+          ${node.parent !== null ? esc(node.fullmove + (node.color === 'w' ? '.' : '…') + ' ' + node.san) : 'Начальная позиция'}.
+          Часы и категории ошибок исходной партии к этой ветке не применяются.
+        </p>
+      `
     : selected
-      ? `<strong>${esc(selected.fullmove + '. ' + selected.san)}</strong> ${moveQualityIcon(selected.category)}<br>До: ${evalText(selected.before)} · После: ${evalText(selected.scoreAfter)}<br>Потеря: ${fmt(selected.loss, 1)} cp · Качество: ${scoreText(selected.accuracy)} / 100<br>Лучший: ${esc(selected.bestMove ?? '—')} · ${esc(label(selected.features.phase))}<br>Обдумывание: ${fmt(selected.spent, 1)} с · Остаток: ${clock(selected.clock)}`
+      ? /* HTML */ `
+          <strong>${esc(selected.fullmove + '. ' + selected.san)}</strong>
+          ${moveQualityIcon(selected.category)}
+          <br />
+          До: ${evalText(selected.before)} · После:
+          ${evalText(selected.scoreAfter)}
+          <br />
+          Потеря: ${fmt(selected.loss, 1)} cp · Качество:
+          ${scoreText(selected.accuracy)} / 100
+          <br />
+          Лучший: ${esc(selected.bestMove ?? '—')} ·
+          ${esc(label(selected.features.phase))}
+          <br />
+          Обдумывание: ${fmt(selected.spent, 1)} с · Остаток:
+          ${clock(selected.clock)}
+        `
       : 'Начальная позиция. Выберите ход партии или сыграйте свой ход на доске.';
   if (!branch && ply) {
     if (!selected)
-      $('#move-info').innerHTML =
-        `<strong>${esc(game.moves[ply - 1]?.san)}</strong><p class="subtle">Для оценки качества запустите анализ партии.</p>`;
+      $('#move-info').innerHTML = /* HTML */ `
+        <strong>${esc(game.moves[ply - 1]?.san)}</strong>
+        <p class="subtle">Для оценки качества запустите анализ партии.</p>
+      `;
     $('#move-info').innerHTML += theoryMoveHTML(game.theory, ply);
   }
-  if (!branch && selected) $('#move-info').innerHTML += specialMoveDetails(selected);
+  if (!branch && selected)
+    $('#move-info').innerHTML += specialMoveDetails(selected);
   if (!branch && ply)
     $('#move-info').innerHTML += (game.habitTags ?? [])
       .filter((t) => t.ply === ply)
       .map(
-        (t) =>
-          `<p><a href="#coach" data-habit-format="${esc(t.format)}">Повторяющаяся проблема: ${esc(t.title)}</a><br><small>${esc(t.evidence)}</small></p>`,
+        (t) => /* HTML */ `
+          <p>
+            <a
+              href="#coach"
+              data-habit-format="${esc(t.format)}"
+            >
+              Повторяющаяся проблема: ${esc(t.title)}
+            </a>
+            <br />
+            <small>${esc(t.evidence)}</small>
+          </p>
+        `,
       )
       .join('');
   if (!branch && ply)
-    $('#move-info').innerHTML +=
-      `<p class="section-actions"><button class="button secondary small" data-review="replace">Заменить этот ход</button><button class="button ghost small" data-review="explain">Объяснить ход</button></p>${s.explanations?.[ply] ? explanationHTML(s.explanations[ply]) : ''}`;
+    $('#move-info').innerHTML += /* HTML */ `
+      <p class="section-actions">
+        <button
+          class="button secondary small"
+          data-review="replace"
+        >
+          Заменить этот ход
+        </button>
+        <button
+          class="button ghost small"
+          data-review="explain"
+        >
+          Объяснить ход
+        </button>
+      </p>
+      ${s.explanations?.[ply] ? explanationHTML(s.explanations[ply]) : ''}
+    `;
   $('#variations').innerHTML =
     (position?.lines ?? [])
       .map((line, i) => ({ line, i }))
       .filter(({ line }) => line.pv?.length)
       .map(
-        ({ line, i }) =>
-          `<div class="variation"><strong>${i + 1}. ${evalText(line.score)}</strong> · depth ${line.depth ?? '—'}<br>${esc(pvSAN(fen, line.pv))}<div class="section-actions"><button class="button ghost small" data-review="pv-first" data-review-line="${i}">Сыграть первый ход</button><button class="button ghost small" data-review="pv-line" data-review-line="${i}">Открыть линию</button></div></div>`,
+        ({ line, i }) => /* HTML */ `
+          <div class="variation">
+            <strong>${i + 1}. ${evalText(line.score)}</strong>
+            · depth ${line.depth ?? '—'}
+            <br />
+            ${esc(pvSAN(fen, line.pv))}
+            <div class="section-actions">
+              <button
+                class="button ghost small"
+                data-review="pv-first"
+                data-review-line="${i}"
+              >
+                Сыграть первый ход
+              </button>
+              <button
+                class="button ghost small"
+                data-review="pv-line"
+                data-review-line="${i}"
+              >
+                Открыть линию
+              </button>
+            </div>
+          </div>
+        `,
       )
       .join('') ||
-    `<p class="subtle">${status.terminal ? 'Вариант завершён.' : s.busy || s.autoPending ? 'Рассчитываются оценка и три лучших продолжения…' : 'Нажмите «Оценить позицию», чтобы получить оценку и продолжения Stockfish.'}</p>`;
+    /* HTML */ `
+      <p class="subtle">
+        ${status.terminal ? 'Вариант завершён.' : s.busy || s.autoPending ? 'Рассчитываются оценка и три лучших продолжения…' : 'Нажмите «Оценить позицию», чтобы получить оценку и продолжения Stockfish.'}
+      </p>
+    `;
   $('#review-branches').innerHTML = reviewBranchesHTML(s, { expanded });
   for (const button of $$('#move-list [data-review-ply]'))
-    button.classList.toggle('active', node.original && Number(button.dataset.reviewPly) === ply);
-  for (const button of $$('[data-review="position"]')) button.disabled = s.busy || status.terminal;
+    button.classList.toggle(
+      'active',
+      node.original && Number(button.dataset.reviewPly) === ply,
+    );
+  for (const button of $$('[data-review="position"]'))
+    button.disabled = s.busy || status.terminal;
   decorate();
 }
 const scoreText = (value) => score(value);
@@ -1708,7 +3165,8 @@ function reviewDrop(from, to) {
   if (!options.length) return;
   if (options.some((m) => m.promotion)) {
     showPromotion((piece) => {
-      if (state.review === s && s.tree.cursor === id) applyReviewMove(from, to, piece);
+      if (state.review === s && s.tree.cursor === id)
+        applyReviewMove(from, to, piece);
     });
     return;
   }
@@ -1720,8 +3178,14 @@ function showPromotion(onSelect) {
     '<h2>Превращение пешки</h2><div class="section-actions">' +
     ['q', 'r', 'b', 'n']
       .map(
-        (p) =>
-          `<button class="button secondary" data-promotion="${p}">${{ q: 'Ферзь', r: 'Ладья', b: 'Слон', n: 'Конь' }[p]}</button>`,
+        (p) => /* HTML */ `
+          <button
+            class="button secondary"
+            data-promotion="${p}"
+          >
+            ${{ q: 'Ферзь', r: 'Ладья', b: 'Слон', n: 'Конь' }[p]}
+          </button>
+        `,
       )
       .join('') +
     '</div>';
@@ -1752,12 +3216,16 @@ function applyReviewMove(from, to, promotion = 'q') {
     toast(error.message);
   }
 }
-async function searchReview(s, { reply = false, automatic = false, attempt = 0 } = {}) {
+async function searchReview(
+  s,
+  { reply = false, automatic = false, attempt = 0 } = {},
+) {
   if (s.busy || s.tree.status().terminal) return;
   const id = s.tree.cursor,
     request = s.tree.request();
   let result = reply ? reviewPosition(s) : null;
-  if (reply && s.game.analysis?.source !== 'verified' && !s.cache.has(id)) result = null;
+  if (reply && s.game.analysis?.source !== 'verified' && !s.cache.has(id))
+    result = null;
   if (!result?.bestMove || !reply) {
     cancelReviewSearch(s);
     s.searchError = null;
@@ -1769,13 +3237,25 @@ async function searchReview(s, { reply = false, automatic = false, attempt = 0 }
     try {
       result = await api('/api/position', {
         method: 'POST',
-        body: { ...request, preset: automatic ? 'quick' : state.boot.settings.preset },
+        body: {
+          ...request,
+          preset: automatic ? 'quick' : state.boot.settings.preset,
+        },
         signal: controller.signal,
       });
-      if (state.review !== s || s.requestToken !== token || s.tree.cursor !== id) return;
+      if (
+        state.review !== s ||
+        s.requestToken !== token ||
+        s.tree.cursor !== id
+      )
+        return;
       s.cache.set(id, result);
     } catch (error) {
-      if (error.name !== 'AbortError' && state.review === s && s.requestToken === token) {
+      if (
+        error.name !== 'AbortError' &&
+        state.review === s &&
+        s.requestToken === token
+      ) {
         if (automatic && error.status === 429 && attempt < 5) {
           s.busy = false;
           scheduleReviewAnalysis(s, attempt + 1);
@@ -1847,7 +3327,8 @@ async function reviewAction(event, target) {
   }
   const action = target.dataset.review;
   if (!action) return;
-  if (action !== 'auto') for (const popover of $$('.review-popover[open]')) popover.open = false;
+  if (action !== 'auto')
+    for (const popover of $$('.review-popover[open]')) popover.open = false;
   if (action === 'auto') {
     cancelReviewSearch(s);
     s.auto = !s.auto;
@@ -1861,7 +3342,10 @@ async function reviewAction(event, target) {
     target.disabled = true;
     try {
       const explanation = await api(
-        '/api/games/' + encodeURIComponent(s.game.id) + '/explanation?ply=' + ply,
+        '/api/games/' +
+          encodeURIComponent(s.game.id) +
+          '/explanation?ply=' +
+          ply,
       );
       s.explanations ??= {};
       s.explanations[ply] = explanation;
@@ -1913,13 +3397,17 @@ async function reviewAction(event, target) {
   if (action === 'branch') {
     s.sandbox = true;
     s.origin = s.tree.cursor;
-    toast('Выберите фигуру и поле назначения. Для проверки ответа нажмите «Ход Stockfish».');
+    toast(
+      'Выберите фигуру и поле назначения. Для проверки ответа нажмите «Ход Stockfish».',
+    );
   }
   if (action === 'error') {
     const ply = s.tree.origin().mainPly,
       errors =
         s.game.analysis?.moves.filter(
-          (m) => m.color === s.game.color && ['mistake', 'blunder'].includes(m.category),
+          (m) =>
+            m.color === s.game.color &&
+            ['mistake', 'blunder'].includes(m.category),
         ) ?? [];
     s.tree.goMain((errors.find((m) => m.ply > ply) ?? errors[0])?.ply ?? ply);
     s.sandbox = false;
@@ -1971,7 +3459,11 @@ document.addEventListener('keydown', (event) => {
       return;
     }
   }
-  if ($('#modal').open || ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
+  if (
+    $('#modal').open ||
+    ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)
+  )
+    return;
   if (['Enter', ' '].includes(event.key) && event.target.dataset.puzzle) {
     event.preventDefault();
     void openPuzzle(event.target.dataset.puzzle, {
@@ -2019,7 +3511,12 @@ document.addEventListener('keydown', (event) => {
     ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
   ) {
     event.preventDefault();
-    const action = { ArrowLeft: 'prev', ArrowRight: 'next', Home: 'start', End: 'end' }[event.key];
+    const action = {
+      ArrowLeft: 'prev',
+      ArrowRight: 'next',
+      Home: 'start',
+      End: 'end',
+    }[event.key];
     void reviewAction(event, { dataset: { review: action } });
   }
   if (['Enter', ' '].includes(event.key) && event.target.dataset.game) {
@@ -2089,7 +3586,9 @@ function paintTrainingJobs() {
 function mountPuzzleBoards() {
   for (const p of state.training.puzzles)
     drawBoard($('#mini-' + p.id), p.fen, { orientation: p.color });
-  for (const p of state.training.random?.puzzles ?? state.training.archive ?? [])
+  for (const p of state.training.random?.puzzles ??
+    state.training.archive ??
+    [])
     drawBoard($('#mini-random-' + p.id), p.fen, { orientation: p.color });
 }
 async function openRandomPuzzle() {
@@ -2106,7 +3605,12 @@ async function openRandomPuzzle() {
       '/api/puzzles/random?exclude=' +
         encodeURIComponent((state.randomSeen ?? []).slice(-100).join(',')),
     );
-    if (state.profile !== profile || sequence !== state.sequence || !$('#puzzle-workspace')) return;
+    if (
+      state.profile !== profile ||
+      sequence !== state.sequence ||
+      !$('#puzzle-workspace')
+    )
+      return;
     if (!result.puzzle) {
       toast('Набор пока пуст. Добавьте новые задачи.');
       return;
@@ -2114,12 +3618,18 @@ async function openRandomPuzzle() {
     state.practiceSession = null;
     if (state.training?.random) state.training.random.total = result.total;
     if ($('#random-total')) $('#random-total').textContent = fmt(result.total);
-    await openPuzzle(result.puzzle.id, { mode: 'random', puzzle: result.puzzle });
+    await openPuzzle(result.puzzle.id, {
+      mode: 'random',
+      puzzle: result.puzzle,
+    });
   } finally {
     state.randomLoading = false;
   }
 }
-async function openPuzzle(id, { mode = 'cycle', puzzle = null, habit = false } = {}) {
+async function openPuzzle(
+  id,
+  { mode = 'cycle', puzzle = null, habit = false } = {},
+) {
   state.puzzle?.replay?.stop();
   const p =
     puzzle ??
@@ -2130,8 +3640,16 @@ async function openPuzzle(id, { mode = 'cycle', puzzle = null, habit = false } =
   if (!p) return;
   const profile = state.profile,
     sequence = state.sequence,
-    run = await api('/api/puzzles/' + id + '/start', { method: 'POST', body: { mode } });
-  if (state.profile !== profile || sequence !== state.sequence || !$('#puzzle-workspace')) return;
+    run = await api('/api/puzzles/' + id + '/start', {
+      method: 'POST',
+      body: { mode },
+    });
+  if (
+    state.profile !== profile ||
+    sequence !== state.sequence ||
+    !$('#puzzle-workspace')
+  )
+    return;
   if (mode === 'random') {
     if (state.randomProfile !== profile) {
       state.randomProfile = profile;
@@ -2142,7 +3660,11 @@ async function openPuzzle(id, { mode = 'cycle', puzzle = null, habit = false } =
   }
   const board = new Chess(p.fen);
   for (const uci of run.moves)
-    board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    board.move({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci[4],
+    });
   const s = (state.puzzle = {
     habit,
     mode: run.mode ?? mode,
@@ -2166,7 +3688,61 @@ async function openPuzzle(id, { mode = 'cycle', puzzle = null, habit = false } =
         : mode === 'random'
           ? 'Случайная задача из ваших партий'
           : 'Практика на своей позиции',
-    `<div class="review"><div id="training-board"></div><div><h3>${p.color === 'w' ? 'Ход белых' : 'Ход чёрных'}</h3><p class="practice-question">Проверьте угрозы, шахи и взятия соперника.</p><p id="puzzle-feedback" class="method" role="status">${run.assisted || run.mistakes ? (mode === 'random' ? 'Продолжаем разбор. Уже были ошибка или подсказка.' : 'Продолжаем разбор. Уже были ошибка или подсказка; после завершения будет короткий повтор.') : 'Найдите лучший ход. Ответ соперника — автоматически.'}</p><label class="practice-reflection">Моя заметка (необязательно)<textarea id="practice-reflection" maxlength="1000" rows="2" placeholder="Самый опасный ответ соперника…"></textarea></label><div class="section-actions" id="practice-tools"><button class="button secondary small" data-action="puzzle-hint">${mode === 'random' ? 'Подсказка' : 'Подсказка · короткий повтор'}</button><button class="button ghost small" data-action="puzzle-solution">Разобрать решение</button><button class="button ghost small" data-action="puzzle-reset">Начать заново</button></div><div id="puzzle-line" class="variation"></div><div id="puzzle-result"></div></div></div>`,
+    /* HTML */ `
+      <div class="review">
+        <div id="training-board"></div>
+        <div>
+          <h3>${p.color === 'w' ? 'Ход белых' : 'Ход чёрных'}</h3>
+          <p class="practice-question">
+            Проверьте угрозы, шахи и взятия соперника.
+          </p>
+          <p
+            id="puzzle-feedback"
+            class="method"
+            role="status"
+          >
+            ${run.assisted || run.mistakes ? (mode === 'random' ? 'Продолжаем разбор. Уже были ошибка или подсказка.' : 'Продолжаем разбор. Уже были ошибка или подсказка; после завершения будет короткий повтор.') : 'Найдите лучший ход. Ответ соперника — автоматически.'}
+          </p>
+          <label class="practice-reflection">
+            Моя заметка (необязательно)
+            <textarea
+              id="practice-reflection"
+              maxlength="1000"
+              rows="2"
+              placeholder="Самый опасный ответ соперника…"
+            ></textarea>
+          </label>
+          <div
+            class="section-actions"
+            id="practice-tools"
+          >
+            <button
+              class="button secondary small"
+              data-action="puzzle-hint"
+            >
+              ${mode === 'random' ? 'Подсказка' : 'Подсказка · короткий повтор'}
+            </button>
+            <button
+              class="button ghost small"
+              data-action="puzzle-solution"
+            >
+              Разобрать решение
+            </button>
+            <button
+              class="button ghost small"
+              data-action="puzzle-reset"
+            >
+              Начать заново
+            </button>
+          </div>
+          <div
+            id="puzzle-line"
+            class="variation"
+          ></div>
+          <div id="puzzle-result"></div>
+        </div>
+      </div>
+    `,
   );
   paintPuzzle();
   $('#puzzle-workspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2191,7 +3767,9 @@ function paintPuzzle() {
       if (s.complete || s.busy) return;
       if (s.selected) {
         const from = s.selected,
-          options = s.board.moves({ square: from, verbose: true }).filter((m) => m.to === square);
+          options = s.board
+            .moves({ square: from, verbose: true })
+            .filter((m) => m.to === square);
         if (options.length) {
           if (options.some((m) => m.promotion))
             showPromotion((piece) => {
@@ -2201,17 +3779,75 @@ function paintPuzzle() {
           return;
         }
       }
-      s.selected = s.board.get(square)?.color === s.board.turn() ? square : null;
+      s.selected =
+        s.board.get(square)?.color === s.board.turn() ? square : null;
       paintPuzzle();
     },
   });
   $('#puzzle-line').textContent = board.history().join(' ');
   if (s.replay && $('#puzzle-solution-controls')) {
     const r = s.replay;
-    $('#puzzle-solution-controls').innerHTML =
-      `<div class="section-actions"><button class="button secondary small" data-action="puzzle-replay-first" aria-label="Начало решения" ${r.index === 0 ? 'disabled' : ''}>|‹</button><button class="button secondary small" data-action="puzzle-replay-prev" ${r.index === 0 ? 'disabled' : ''}>‹ Назад</button><button class="button secondary small" data-action="puzzle-replay-play">${r.playing ? 'Пауза' : 'Проиграть'}</button><button class="button secondary small" data-action="puzzle-replay-next" ${r.index === r.moves.length ? 'disabled' : ''}>Далее ›</button><button class="button secondary small" data-action="puzzle-replay-last" aria-label="Конец решения" ${r.index === r.moves.length ? 'disabled' : ''}>›|</button></div><p class="subtle">Решение на доске · ${r.index} / ${r.moves.length} полуходов</p><div class="branch-moves">${r.moves.map((m, i) => `<button class="branch-move ${r.index === i + 1 ? 'active' : ''}" data-action="puzzle-replay-go" data-replay-ply="${i + 1}">${m.fullmove}${m.color === 'w' ? '.' : '…'} ${esc(m.san)}</button>`).join('')}</div>`;
+    $('#puzzle-solution-controls').innerHTML = /* HTML */ `
+      <div class="section-actions">
+        <button
+          class="button secondary small"
+          data-action="puzzle-replay-first"
+          aria-label="Начало решения"
+          ${r.index === 0 ? 'disabled' : ''}
+        >
+          |‹
+        </button>
+        <button
+          class="button secondary small"
+          data-action="puzzle-replay-prev"
+          ${r.index === 0 ? 'disabled' : ''}
+        >
+          ‹ Назад
+        </button>
+        <button
+          class="button secondary small"
+          data-action="puzzle-replay-play"
+        >
+          ${r.playing ? 'Пауза' : 'Проиграть'}
+        </button>
+        <button
+          class="button secondary small"
+          data-action="puzzle-replay-next"
+          ${r.index === r.moves.length ? 'disabled' : ''}
+        >
+          Далее ›
+        </button>
+        <button
+          class="button secondary small"
+          data-action="puzzle-replay-last"
+          aria-label="Конец решения"
+          ${r.index === r.moves.length ? 'disabled' : ''}
+        >
+          ›|
+        </button>
+      </div>
+      <p class="subtle">
+        Решение на доске · ${r.index} / ${r.moves.length} полуходов
+      </p>
+      <div class="branch-moves">
+        ${r.moves
+          .map(
+            (m, i) => /* HTML */ `
+              <button
+                class="branch-move ${r.index === i + 1 ? 'active' : ''}"
+                data-action="puzzle-replay-go"
+                data-replay-ply="${i + 1}"
+              >
+                ${m.fullmove}${m.color === 'w' ? '.' : '…'} ${esc(m.san)}
+              </button>
+            `,
+          )
+          .join('')}
+      </div>
+    `;
   }
-  for (const button of $$('#practice-tools button')) button.disabled = s.busy || s.complete;
+  for (const button of $$('#practice-tools button'))
+    button.disabled = s.busy || s.complete;
 }
 function puzzleDrop(from, to) {
   const s = state.puzzle;
@@ -2221,7 +3857,8 @@ function puzzleDrop(from, to) {
   if (!options.length) return;
   if (options.some((m) => m.promotion)) {
     showPromotion((piece) => {
-      if (state.puzzle === s && s.board.fen() === fen) void attemptPuzzle(from, to, piece);
+      if (state.puzzle === s && s.board.fen() === fen)
+        void attemptPuzzle(from, to, piece);
     });
     return;
   }
@@ -2242,8 +3879,34 @@ function practiceFinished(s, result, { reveal = false } = {}) {
           : 'Решено самостоятельно. Следующее повторение: ' +
             new Date(result.dueAt).toLocaleString('ru-RU')
         : 'Позиция разобрана с помощью или после ошибки. Повторите её через 10 минут.';
-  $('#puzzle-result').innerHTML =
-    `<div id="puzzle-solution-controls"></div><p>${esc(result.review.reason)}</p>${result.review.mistake ? `<p>В вашей партии: <strong>${esc(result.review.mistake.played)}</strong>${result.review.mistake.reply ? ', затем ' + esc(result.review.mistake.reply) : ''}. Потеря по сохранённому анализу: ${fmt(result.review.mistake.loss / 100, 1)} пешки.</p>` : ''}<p><strong>Проверенное продолжение:</strong> ${esc(pvSAN(s.data.fen, result.review.solution))}</p><p>${linkGame(s.data.gameId, s.data.ply, 'Сравнить со своей партией')}</p><button class="button" data-action="${s.habit ? 'habit-next' : s.mode === 'random' ? 'random-puzzle' : 'practice-next'}">${s.habit ? 'Следующая тематическая позиция' : s.mode === 'random' ? 'Следующая случайная задача' : state.practiceSession && state.practiceSession.ids.indexOf(s.data.id) < state.practiceSession.ids.length - 1 ? 'Следующая позиция' : 'Завершить занятие и посмотреть очередь'}</button>`;
+  $('#puzzle-result').innerHTML = /* HTML */ `
+    <div id="puzzle-solution-controls"></div>
+    <p>${esc(result.review.reason)}</p>
+    ${
+      result.review.mistake
+        ? /* HTML */ `
+            <p>
+              В вашей партии:
+              <strong>${esc(result.review.mistake.played)}</strong>
+              ${result.review.mistake.reply ? ', затем ' + esc(result.review.mistake.reply) : ''}.
+              Потеря по сохранённому анализу:
+              ${fmt(result.review.mistake.loss / 100, 1)} пешки.
+            </p>
+          `
+        : ''
+    }
+    <p>
+      <strong>Проверенное продолжение:</strong>
+      ${esc(pvSAN(s.data.fen, result.review.solution))}
+    </p>
+    <p>${linkGame(s.data.gameId, s.data.ply, 'Сравнить со своей партией')}</p>
+    <button
+      class="button"
+      data-action="${s.habit ? 'habit-next' : s.mode === 'random' ? 'random-puzzle' : 'practice-next'}"
+    >
+      ${s.habit ? 'Следующая тематическая позиция' : s.mode === 'random' ? 'Следующая случайная задача' : state.practiceSession && state.practiceSession.ids.indexOf(s.data.id) < state.practiceSession.ids.length - 1 ? 'Следующая позиция' : 'Завершить занятие и посмотреть очередь'}
+    </button>
+  `;
   try {
     s.replay = new SolutionReplay(Chess, s.data.fen, result.review.solution, {
       onChange: () => {
@@ -2254,15 +3917,18 @@ function practiceFinished(s, result, { reveal = false } = {}) {
     if (reveal) s.replay.play();
     else s.replay.go(s.moves.length);
   } catch (error) {
-    $('#puzzle-solution-controls').textContent = 'Не удалось показать линию: ' + error.message;
+    $('#puzzle-solution-controls').textContent =
+      'Не удалось показать линию: ' + error.message;
   }
   if (s.mode === 'random')
     void api('/api/puzzles')
       .then((data) => {
         if (state.profile !== s.profile) return;
         state.training.random = data.random;
-        if ($('#random-total')) $('#random-total').textContent = fmt(data.random.total);
-        if ($('#random-solved')) $('#random-solved').textContent = fmt(data.random.solved);
+        if ($('#random-total'))
+          $('#random-total').textContent = fmt(data.random.total);
+        if ($('#random-solved'))
+          $('#random-solved').textContent = fmt(data.random.solved);
       })
       .catch(() => {});
 }
@@ -2294,7 +3960,11 @@ async function attemptPuzzle(from, to, promotion = 'q') {
     s.moves = result.moves;
     s.board = new Chess(s.data.fen);
     for (const move of s.moves)
-      s.board.move({ from: move.slice(0, 2), to: move.slice(2, 4), promotion: move[4] });
+      s.board.move({
+        from: move.slice(0, 2),
+        to: move.slice(2, 4),
+        promotion: move[4],
+      });
     if (result.complete) practiceFinished(s, result);
     else {
       s.selected = null;
@@ -2447,7 +4117,9 @@ async function trainingAction(event, target) {
   const card = target.closest('[data-puzzle]');
   if (card) {
     state.practiceSession = null;
-    await openPuzzle(card.dataset.puzzle, { mode: card.dataset.practiceMode ?? 'cycle' });
+    await openPuzzle(card.dataset.puzzle, {
+      mode: card.dataset.practiceMode ?? 'cycle',
+    });
     return;
   }
   const s = state.puzzle;
@@ -2464,7 +4136,10 @@ async function trainingAction(event, target) {
     const kind = action.slice(7),
       r = await api('/api/puzzles/' + s.data.id + '/' + kind, {
         method: 'POST',
-        body: { runId: s.runId, reflection: $('#practice-reflection')?.value ?? '' },
+        body: {
+          runId: s.runId,
+          reflection: $('#practice-reflection')?.value ?? '',
+        },
       });
     if (state.puzzle !== s || state.profile !== s.profile) return;
     if (kind === 'reset') {
@@ -2557,9 +4232,13 @@ async function renderOpeningStudy(sequence) {
   const color = state.studyColor ?? 'w',
     practice = Boolean(
       state.studyNextPractice ??
-      progress.sessions.find((p) => p.lineId === data.selected?.id && p.color === color)?.practice,
+      progress.sessions.find(
+        (p) => p.lineId === data.selected?.id && p.color === color,
+      )?.practice,
     );
-  state.openingStudy = data.selected ? restoreStudy(data.selected, color, practice, profile) : null;
+  state.openingStudy = data.selected
+    ? restoreStudy(data.selected, color, practice, profile)
+    : null;
   state.studyNextPractice = undefined;
   $('#opening-study-search').onsubmit = (event) => {
     event.preventDefault();
@@ -2592,7 +4271,10 @@ function saveStudy(s) {
   const sessions = state.studyProgress?.sessions;
   if (sessions) {
     const index = sessions.findIndex(
-      (p) => p.lineId === body.lineId && p.color === body.color && p.practice === body.practice,
+      (p) =>
+        p.lineId === body.lineId &&
+        p.color === body.color &&
+        p.practice === body.practice,
     );
     if (index < 0) sessions.push(body);
     else sessions[index] = body;
@@ -2630,15 +4312,188 @@ function paintOpeningStudy() {
       () => paintStudyEngine(s),
     );
   s.engine.position(s, !s.practice || s.complete);
-  host.innerHTML = `<h2>${esc(s.line.eco + ' · ' + s.line.name)}</h2><p class="method" id="study-save" role="status">${s.saveStatus === 'saving' ? 'Сохраняется…' : s.saveStatus === 'error' ? 'Не удалось сохранить прогресс' : 'Прогресс сохранён'}</p><div class="section-actions"><label>За кого играть <select id="study-color"><option value="w" ${s.color === 'w' ? 'selected' : ''}>Белые</option><option value="b" ${s.color === 'b' ? 'selected' : ''}>Чёрные</option></select></label><button class="button" data-study="practice" ${total ? '' : 'disabled'}>${s.practice ? 'Повторить без подсказок' : 'Проверить себя'}</button><button class="button secondary" data-study="browse">Разобрать линию</button><button class="button ghost small" data-study="save" ${s.saveStatus === 'error' ? '' : 'hidden'}>Повторить сохранение</button><button class="button secondary" data-study="custom">Своя позиция</button><button class="button secondary" data-study="next-variant" ${state.studyNextLineId === null ? 'disabled' : ''}>Следующий вариант →</button></div><div class="review"><div><div id="study-board"></div><div class="board-controls">${s.practice ? `<button class="button secondary small" data-study="hint" ${s.complete ? 'disabled' : ''}>Подсказка</button>` : `<button class="button secondary small" data-study="start">|‹</button><button class="button secondary small" data-study="prev">‹ Назад</button><button class="button secondary small" data-study="next">Далее ›</button><button class="button secondary small" data-study="end">›|</button>`}</div></div><div><h3>${s.practice ? 'Повторение по памяти' : 'Ходы справочника'}</h3><p class="subtle">${s.practice ? `Ваших ходов: ${s.correct} / ${total} · ошибок: ${s.mistakes}${s.assisted ? ' · с подсказкой' : ''}` : `Полуход ${s.ply} / ${s.line.moves.length}`}</p><p id="study-feedback" role="status">${esc(s.message || (s.practice ? 'Сделайте ход выбранного варианта. Соперник отвечает автоматически.' : 'Листайте ходы и следите за положением фигур.'))}</p>${s.practice ? '' : `<p>${esc(studyMoveNote(m ?? s.line.moves[0]))}</p>`}<section id="study-engine" class="study-engine" aria-label="Разбор Stockfish"></section><div class="branch-moves">${s.line.moves
-    .slice(0, s.practice ? s.ply : undefined)
-    .map(
-      (m, i) =>
-        `<button class="branch-move ${s.ply === i + 1 ? 'active' : ''}" data-study-ply="${i + 1}" ${s.practice ? 'disabled' : ''}>${m.fullmove}${m.color === 'w' ? '.' : '…'} ${esc(m.san)}</button>`,
-    )
-    .join(
-      '',
-    )}</div>${s.complete ? `<p><strong>${s.practice ? (!total ? 'В выбранной линии нет ходов вашей стороны.' : s.assisted || s.mistakes ? 'Линия пройдена с помощью. Повторите по памяти.' : 'Все ваши ходы воспроизведены самостоятельно.') : 'Конец выбранной справочной линии.'}</strong></p>` : ''}<details><summary>Как изучать дебют</summary><p>Разберите линию, повторите её по памяти, затем выберите соседний ответ соперника. Следите за центром, развивайте фигуры и готовьте рокировку; перед каждым ходом проверяйте угрозы.</p><p class="method">Число справочных ходов не оценивает силу игры. У соперника есть другие ответы; выбранная линия не задаёт единственный лучший ход. Называемые планы требуют отдельного разбора позиции.</p><p class="subtle">Источник ходов: <a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noopener">Lichess chess-openings</a> · CC0.</p></details></div></div>`;
+  host.innerHTML = /* HTML */ `
+    <h2>${esc(s.line.eco + ' · ' + s.line.name)}</h2>
+    <p
+      class="method"
+      id="study-save"
+      role="status"
+    >
+      ${s.saveStatus === 'saving' ? 'Сохраняется…' : s.saveStatus === 'error' ? 'Не удалось сохранить прогресс' : 'Прогресс сохранён'}
+    </p>
+    <div class="section-actions">
+      <label>
+        За кого играть
+        <select id="study-color">
+          <option
+            value="w"
+            ${s.color === 'w' ? 'selected' : ''}
+          >
+            Белые
+          </option>
+          <option
+            value="b"
+            ${s.color === 'b' ? 'selected' : ''}
+          >
+            Чёрные
+          </option>
+        </select>
+      </label>
+      <button
+        class="button"
+        data-study="practice"
+        ${total ? '' : 'disabled'}
+      >
+        ${s.practice ? 'Повторить без подсказок' : 'Проверить себя'}
+      </button>
+      <button
+        class="button secondary"
+        data-study="browse"
+      >
+        Разобрать линию
+      </button>
+      <button
+        class="button ghost small"
+        data-study="save"
+        ${s.saveStatus === 'error' ? '' : 'hidden'}
+      >
+        Повторить сохранение
+      </button>
+      <button
+        class="button secondary"
+        data-study="custom"
+      >
+        Своя позиция
+      </button>
+      <button
+        class="button secondary"
+        data-study="next-variant"
+        ${state.studyNextLineId === null ? 'disabled' : ''}
+      >
+        Следующий вариант →
+      </button>
+    </div>
+    <div class="review">
+      <div>
+        <div id="study-board"></div>
+        <div class="board-controls">
+          ${
+            s.practice
+              ? /* HTML */ `
+                  <button
+                    class="button secondary small"
+                    data-study="hint"
+                    ${s.complete ? 'disabled' : ''}
+                  >
+                    Подсказка
+                  </button>
+                `
+              : /* HTML */ `
+                  <button
+                    class="button secondary small"
+                    data-study="start"
+                  >
+                    |‹
+                  </button>
+                  <button
+                    class="button secondary small"
+                    data-study="prev"
+                  >
+                    ‹ Назад
+                  </button>
+                  <button
+                    class="button secondary small"
+                    data-study="next"
+                  >
+                    Далее ›
+                  </button>
+                  <button
+                    class="button secondary small"
+                    data-study="end"
+                  >
+                    ›|
+                  </button>
+                `
+          }
+        </div>
+      </div>
+      <div>
+        <h3>${s.practice ? 'Повторение по памяти' : 'Ходы справочника'}</h3>
+        <p class="subtle">
+          ${s.practice ? `Ваших ходов: ${s.correct} / ${total} · ошибок: ${s.mistakes}${s.assisted ? ' · с подсказкой' : ''}` : `Полуход ${s.ply} / ${s.line.moves.length}`}
+        </p>
+        <p
+          id="study-feedback"
+          role="status"
+        >
+          ${esc(s.message || (s.practice ? 'Сделайте ход выбранного варианта. Соперник отвечает автоматически.' : 'Листайте ходы и следите за положением фигур.'))}
+        </p>
+        ${
+          s.practice
+            ? ''
+            : /* HTML */ `
+                <p>${esc(studyMoveNote(m ?? s.line.moves[0]))}</p>
+              `
+        }
+        <section
+          id="study-engine"
+          class="study-engine"
+          aria-label="Разбор Stockfish"
+        ></section>
+        <div class="branch-moves">
+          ${s.line.moves
+            .slice(0, s.practice ? s.ply : undefined)
+            .map(
+              (m, i) => /* HTML */ `
+                <button
+                  class="branch-move ${s.ply === i + 1 ? 'active' : ''}"
+                  data-study-ply="${i + 1}"
+                  ${s.practice ? 'disabled' : ''}
+                >
+                  ${m.fullmove}${m.color === 'w' ? '.' : '…'} ${esc(m.san)}
+                </button>
+              `,
+            )
+            .join('')}
+        </div>
+        ${
+          s.complete
+            ? /* HTML */ `
+                <p>
+                  <strong>
+                    ${s.practice ? (!total ? 'В выбранной линии нет ходов вашей стороны.' : s.assisted || s.mistakes ? 'Линия пройдена с помощью. Повторите по памяти.' : 'Все ваши ходы воспроизведены самостоятельно.') : 'Конец выбранной справочной линии.'}
+                  </strong>
+                </p>
+              `
+            : ''
+        }
+        <details>
+          <summary>Как изучать дебют</summary>
+          <p>
+            Разберите линию, повторите её по памяти, затем выберите соседний
+            ответ соперника. Следите за центром, развивайте фигуры и готовьте
+            рокировку; перед каждым ходом проверяйте угрозы.
+          </p>
+          <p class="method">
+            Число справочных ходов не оценивает силу игры. У соперника есть
+            другие ответы; выбранная линия не задаёт единственный лучший ход.
+            Называемые планы требуют отдельного разбора позиции.
+          </p>
+          <p class="subtle">
+            Источник ходов:
+            <a
+              href="https://github.com/lichess-org/chess-openings"
+              target="_blank"
+              rel="noopener"
+            >
+              Lichess chess-openings
+            </a>
+            · CC0.
+          </p>
+        </details>
+      </div>
+    </div>
+  `;
   const legal = s.selected
     ? s
         .board()
@@ -2687,9 +4542,15 @@ function paintOpeningStudy() {
       s.engine?.dispose();
       state.openingStudy =
         action === 'practice'
-          ? Object.assign(new OpeningStudy(s.line, Chess, { color: s.color, practice: true }), {
-              profile: s.profile,
-            })
+          ? Object.assign(
+              new OpeningStudy(s.line, Chess, {
+                color: s.color,
+                practice: true,
+              }),
+              {
+                profile: s.profile,
+              },
+            )
           : restoreStudy(s.line, s.color, false);
     } else if (action === 'save') {
       s.savedSnapshot = null;
@@ -2744,16 +4605,44 @@ function paintStudyEngine(s) {
   const e = s.engine,
     r = e.result,
     fen = s.board().fen();
-  host.innerHTML = `<div class="card-head"><h3>Stockfish</h3><button class="button secondary small" data-study="engine" ${e.busy ? 'disabled' : ''}>${r ? 'Уточнить оценку' : 'Разобрать позицию'}</button>${e.busy || e.pending ? '<button class="button ghost small" data-study="engine-stop">Стоп</button>' : ''}</div><p class="subtle" role="status">${e.busy ? 'Считаем позицию…' : e.pending ? 'Готовится расчёт…' : e.error ? esc(e.error) : r ? 'Оценка с точки зрения белых · глубина ' + r.depth : s.practice && !s.complete ? 'Расчёт по кнопке считается подсказкой.' : 'Оценка пока не рассчитана.'}</p>${
-    r
-      ? `<strong class="study-eval">${evalText(r.score)}</strong><div>${(r.lines ?? [])
-          .filter((l) => l.pv?.length)
-          .slice(0, 3)
-          .map(
-            (l, i) =>
-              `<p class="variation"><strong>${i + 1}. ${evalText(l.score)}</strong> · ${esc(pvSAN(fen, l.pv))}</p>`,
-          )
-          .join('')}</div>`
-      : ''
-  }`;
+  host.innerHTML = /* HTML */ `
+    <div class="card-head">
+      <h3>Stockfish</h3>
+      <button
+        class="button secondary small"
+        data-study="engine"
+        ${e.busy ? 'disabled' : ''}
+      >
+        ${r ? 'Уточнить оценку' : 'Разобрать позицию'}
+      </button>
+      ${e.busy || e.pending ? '<button class="button ghost small" data-study="engine-stop">Стоп</button>' : ''}
+    </div>
+    <p
+      class="subtle"
+      role="status"
+    >
+      ${e.busy ? 'Считаем позицию…' : e.pending ? 'Готовится расчёт…' : e.error ? esc(e.error) : r ? 'Оценка с точки зрения белых · глубина ' + r.depth : s.practice && !s.complete ? 'Расчёт по кнопке считается подсказкой.' : 'Оценка пока не рассчитана.'}
+    </p>
+    ${
+      r
+        ? /* HTML */ `
+            <strong class="study-eval">${evalText(r.score)}</strong>
+            <div>
+              ${(r.lines ?? [])
+                .filter((l) => l.pv?.length)
+                .slice(0, 3)
+                .map(
+                  (l, i) => /* HTML */ `
+                    <p class="variation">
+                      <strong>${i + 1}. ${evalText(l.score)}</strong>
+                      · ${esc(pvSAN(fen, l.pv))}
+                    </p>
+                  `,
+                )
+                .join('')}
+            </div>
+          `
+        : ''
+    }
+  `;
 }

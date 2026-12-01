@@ -2,10 +2,16 @@ import { matchesOpponent, opponentSelection } from './opponent-kind.mjs';
 import { randomUUID } from 'node:crypto';
 import { centipawnLoss } from './skill-profile.mjs';
 import { sustainedAdvantage } from './domain.mjs';
-import { trainingStatus, duringTraining, transitionTraining } from './training-state.mjs';
+import {
+  trainingStatus,
+  duringTraining,
+  transitionTraining,
+} from './training-state.mjs';
 
 const cp = (m) =>
-  m.before?.kind === 'cp' && !m.before.bound ? m.before.value * (m.color === 'w' ? 1 : -1) : null;
+  m.before?.kind === 'cp' && !m.before.bound
+    ? m.before.value * (m.color === 'w' ? 1 : -1)
+    : null;
 const known = (g) => ['win', 'draw', 'loss'].includes(g.outcome);
 export function learningSample(games, analyses) {
   let evaluated = 0,
@@ -51,10 +57,16 @@ export function currentCycle(store, profile, opponents = null) {
   migrateCycles(store, profile);
   if (opponents !== null) opponentSelection(opponents);
   const rows = store.db
-    .prepare('SELECT * FROM learning_cycles WHERE profile=? ORDER BY started_at DESC,rowid DESC')
+    .prepare(
+      'SELECT * FROM learning_cycles WHERE profile=? ORDER BY started_at DESC,rowid DESC',
+    )
     .all(profile);
   const cycles = rows
-    .map((row) => ({ id: row.id, startedAt: row.started_at, ...JSON.parse(row.data) }))
+    .map((row) => ({
+      id: row.id,
+      startedAt: row.started_at,
+      ...JSON.parse(row.data),
+    }))
     .filter(
       (d) =>
         trainingStatus(d) !== 'completed' &&
@@ -62,7 +74,11 @@ export function currentCycle(store, profile, opponents = null) {
     );
   const cycle = cycles.find((d) => trainingStatus(d) === 'active') ?? cycles[0];
   return cycle
-    ? { ...cycle, opponentType: cycle.opponentType ?? 'all', status: trainingStatus(cycle) }
+    ? {
+        ...cycle,
+        opponentType: cycle.opponentType ?? 'all',
+        status: trainingStatus(cycle),
+      }
     : null;
 }
 export function startLearning(store, profile, input = {}, now = Date.now()) {
@@ -71,13 +87,16 @@ export function startLearning(store, profile, input = {}, now = Date.now()) {
   const opponentType = opponentSelection(input.opponentType ?? 'all'),
     previous = currentCycle(store, profile, opponentType);
   if (previous && !input.restart) return previous;
-  const all = store.games(profile).filter((g) => matchesOpponent(g, opponentType)),
+  const all = store
+      .games(profile)
+      .filter((g) => matchesOpponent(g, opponentType)),
     formats = ['rapid', 'blitz', 'bullet', 'daily'],
     format =
       input.format ??
       (all.some((g) => g.timeClass === 'rapid')
         ? 'rapid'
-        : (all.find((g) => formats.includes(g.timeClass))?.timeClass ?? 'rapid')),
+        : (all.find((g) => formats.includes(g.timeClass))?.timeClass ??
+          'rapid')),
     focus = input.focus ?? 'safety';
   if (!formats.includes(format) || !['safety', 'conversion'].includes(focus))
     throw new Error('Выберите формат и направление занятий.');
@@ -101,20 +120,33 @@ export function startLearning(store, profile, input = {}, now = Date.now()) {
     .run(id, profile, startedAt, JSON.stringify(data));
   return { id, startedAt, ...data };
 }
-export function learningReport(store, profile, now = Date.now(), opponents = 'all') {
+export function learningReport(
+  store,
+  profile,
+  now = Date.now(),
+  opponents = 'all',
+) {
   migrateCycles(store, profile);
   const history = store.db
-    .prepare('SELECT * FROM learning_cycles WHERE profile=? ORDER BY started_at DESC,rowid DESC')
+    .prepare(
+      'SELECT * FROM learning_cycles WHERE profile=? ORDER BY started_at DESC,rowid DESC',
+    )
     .all(profile)
     .map((r) => ({ id: r.id, startedAt: r.started_at, ...JSON.parse(r.data) }))
-    .filter((c) => trainingStatus(c) === 'completed' && (c.opponentType ?? 'all') === opponents);
+    .filter(
+      (c) =>
+        trainingStatus(c) === 'completed' &&
+        (c.opponentType ?? 'all') === opponents,
+    );
   const cycle = currentCycle(store, profile, opponents);
   if (!cycle) return { cycle: null, history };
   return { ...cycleReport(store, profile, cycle, now), history };
 }
 function migrateCycles(store, profile) {
   const rows = store.db
-      .prepare('SELECT * FROM learning_cycles WHERE profile=? ORDER BY started_at DESC,rowid DESC')
+      .prepare(
+        'SELECT * FROM learning_cycles WHERE profile=? ORDER BY started_at DESC,rowid DESC',
+      )
       .all(profile),
     newer = new Map();
   for (const row of rows) {
@@ -128,7 +160,12 @@ function migrateCycles(store, profile) {
         const { cycle, ...report } = cycleReport(
           store,
           profile,
-          { id: row.id, startedAt: row.started_at, ...data, opponentType: source },
+          {
+            id: row.id,
+            startedAt: row.started_at,
+            ...data,
+            opponentType: source,
+          },
           Date.parse(next),
         );
         data.finalReport = report;
@@ -143,7 +180,11 @@ function migrateCycles(store, profile) {
 function cycleReport(store, profile, cycle, now) {
   const all = store
       .games(profile)
-      .filter((g) => g.timeClass === cycle.format && matchesOpponent(g, cycle.opponentType)),
+      .filter(
+        (g) =>
+          g.timeClass === cycle.format &&
+          matchesOpponent(g, cycle.opponentType),
+      ),
     analyses = store.analyses(profile);
   const games = all.filter(
     (g) =>
@@ -152,8 +193,10 @@ function cycleReport(store, profile, cycle, now) {
       !cycle.baselineGameIds.includes(g.id),
   );
   const progress = learningSample(games, analyses),
-    baselineReady = cycle.baseline.analysed >= 20 && cycle.baseline.evaluated >= 100,
-    ready = baselineReady && progress.analysed >= 20 && progress.evaluated >= 100;
+    baselineReady =
+      cycle.baseline.analysed >= 20 && cycle.baseline.evaluated >= 100,
+    ready =
+      baselineReady && progress.analysed >= 20 && progress.evaluated >= 100;
   const runs = store.db
     .prepare(
       'SELECT r.data,r.finished_at FROM practice_runs r JOIN puzzles p ON p.id=r.puzzle_id WHERE p.profile=? AND r.finished_at IS NOT NULL',
@@ -162,7 +205,10 @@ function cycleReport(store, profile, cycle, now) {
     .filter((r) => Date.parse(r.finished_at) <= now)
     .map((r) => JSON.parse(r.data))
     .filter((r) => r.cycleId === cycle.id);
-  const practice = { attempts: runs.length, clean: runs.filter((r) => r.result?.clean).length };
+  const practice = {
+    attempts: runs.length,
+    clean: runs.filter((r) => r.result?.clean).length,
+  };
   return {
     cycle,
     progress,
@@ -182,7 +228,15 @@ export function learningAction(store, profile, id, action, now = Date.now()) {
   const cycle = { id, startedAt: row.started_at, ...JSON.parse(row.data) };
   cycle.opponentType ??= 'all';
   const { cycle: unused, ...report } = cycleReport(store, profile, cycle, now);
-  return transitionTraining(store, 'learning_cycles', profile, id, action, report, now);
+  return transitionTraining(
+    store,
+    'learning_cycles',
+    profile,
+    id,
+    action,
+    report,
+    now,
+  );
 }
 export function learningCandidates(store, profile, cycle) {
   const analyses = store.analyses(profile),
@@ -208,11 +262,15 @@ export function learningCandidates(store, profile, cycle) {
         value === null ||
         loss === null ||
         loss < 150 ||
-        !(cycle?.focus === 'conversion' ? value >= 200 && value <= 500 : Math.abs(value) <= 200)
+        !(cycle?.focus === 'conversion'
+          ? value >= 200 && value <= 500
+          : Math.abs(value) <= 200)
       )
         continue;
       if (
-        store.db.prepare('SELECT id FROM puzzles WHERE game_id=? AND ply=?').get(game.id, move.ply)
+        store.db
+          .prepare('SELECT id FROM puzzles WHERE game_id=? AND ply=?')
+          .get(game.id, move.ply)
       )
         continue;
       candidates.push({ game, move, loss });

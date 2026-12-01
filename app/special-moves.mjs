@@ -3,11 +3,15 @@ import { Chess } from 'chess.js';
 export const SPECIAL_VERSION = 'special-v2';
 const values = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const exact = (p) =>
-  p?.score && !p.score.bound && (p.depth >= 10 || (p.depth === 0 && p.bestMove === null));
+  p?.score &&
+  !p.score.bound &&
+  (p.depth >= 10 || (p.depth === 0 && p.bestMove === null));
 const pov = (score, color) =>
   score?.kind === 'cp' && Number.isFinite(score.value) && !score.bound
     ? score.value * (color === 'w' ? 1 : -1)
-    : score?.kind === 'mate' && !score.bound && ['w', 'b'].includes(score.winner)
+    : score?.kind === 'mate' &&
+        !score.bound &&
+        ['w', 'b'].includes(score.winner)
       ? score.winner === color
         ? 100000
         : -100000
@@ -35,11 +39,23 @@ export function sacrificeCandidate(game, positions, i) {
   const m = game.moves[i],
     before = positions?.[i],
     after = positions?.[i + 1];
-  if (!m || !['n', 'b', 'r', 'q'].includes(m.piece) || !exact(before) || !exact(after)) return null;
+  if (
+    !m ||
+    !['n', 'b', 'r', 'q'].includes(m.piece) ||
+    !exact(before) ||
+    !exact(after)
+  )
+    return null;
   const a = pov(before.score, m.color),
     b = pov(after.score, m.color),
     threshold = limits(game, m.color);
-  if (a === null || b === null || b < -50 || Math.max(0, a - b) > threshold.loss) return null;
+  if (
+    a === null ||
+    b === null ||
+    b < -50 ||
+    Math.max(0, a - b) > threshold.loss
+  )
+    return null;
   const pv = after.lines?.[0]?.pv;
   if (!pv?.length || pv[0].slice(2, 4) !== m.to) return null;
   try {
@@ -51,12 +67,21 @@ export function sacrificeCandidate(game, positions, i) {
     for (const uci of pv.slice(0, 6)) {
       const reply = play(board, uci);
       line.push(reply.lan);
-      if (line.length === 1 && (!reply.captured || values[reply.captured] < 3)) return null;
+      if (line.length === 1 && (!reply.captured || values[reply.captured] < 3))
+        return null;
       // A sacrifice must survive the immediate recapture, exchange or promotion.
       if (balance(board, m.color) > initial - threshold.material) return null;
-      if (board.isCheckmate() || board.isStalemate() || board.isInsufficientMaterial()) break;
+      if (
+        board.isCheckmate() ||
+        board.isStalemate() ||
+        board.isInsufficientMaterial()
+      )
+        break;
     }
-    const terminal = board.isCheckmate() || board.isStalemate() || board.isInsufficientMaterial();
+    const terminal =
+      board.isCheckmate() ||
+      board.isStalemate() ||
+      board.isInsufficientMaterial();
     if (line.length < 4 && !terminal) return null;
     return {
       materialLoss: initial - balance(board, m.color),
@@ -75,7 +100,10 @@ function alternatives(position, color, played, fen) {
   const lines = position.lines;
   if (
     lines.length < 2 ||
-    lines.some((l) => l.bound || l.score?.bound || l.depth < 10 || l.depth !== lines[0].depth)
+    lines.some(
+      (l) =>
+        l.bound || l.score?.bound || l.depth < 10 || l.depth !== lines[0].depth,
+    )
   )
     return null;
   if (new Set(lines.map((l) => l.pv?.[0])).size !== lines.length) return null;
@@ -88,7 +116,9 @@ function alternatives(position, color, played, fen) {
   } catch {
     return null;
   }
-  const other = lines.filter((l) => l.pv?.[0] !== played).map((l) => pov(l.score, color));
+  const other = lines
+    .filter((l) => l.pv?.[0] !== played)
+    .map((l) => pov(l.score, color));
   if (!other.length || other.some((v) => v === null)) return null;
   return {
     alternative: Math.max(...other),
@@ -98,8 +128,10 @@ function alternatives(position, color, played, fen) {
 }
 
 export function annotateSpecialMoves(analysis, game) {
-  if (!analysis || !game || analysis.specialVersion === SPECIAL_VERSION) return analysis;
-  if (analysis.source !== 'verified') return { ...analysis, specialVersion: SPECIAL_VERSION };
+  if (!analysis || !game || analysis.specialVersion === SPECIAL_VERSION)
+    return analysis;
+  if (analysis.source !== 'verified')
+    return { ...analysis, specialVersion: SPECIAL_VERSION };
   let pending = 0,
     candidates = 0;
   const positions = analysis.positions;
@@ -119,7 +151,12 @@ export function annotateSpecialMoves(analysis, game) {
       brilliantPending = false;
     if (candidate) {
       candidates++;
-      const comparison = alternatives(evidence, original.color, original.uci, original.fen);
+      const comparison = alternatives(
+        evidence,
+        original.color,
+        original.uci,
+        original.fen,
+      );
       if (comparison === null) {
         pending++;
         brilliantPending = true;
@@ -134,7 +171,11 @@ export function annotateSpecialMoves(analysis, game) {
           best - afterScore <= candidate.allowedLoss &&
           alternative <= 150
         )
-          brilliant = { ...candidate, alternative, depth: evidence.lines[0].depth };
+          brilliant = {
+            ...candidate,
+            alternative,
+            depth: evidence.lines[0].depth,
+          };
       }
     }
     // The opponent's intervening error creates the chance. The player's move
@@ -159,7 +200,12 @@ export function annotateSpecialMoves(analysis, game) {
         kept >= -50 &&
         chance - kept <= limits(game, original.color).loss
       )
-        rescue = { previous: lost, before: chance, after: kept, opponentPly: original.ply - 1 };
+        rescue = {
+          previous: lost,
+          before: chance,
+          after: kept,
+          opponentPly: original.ply - 1,
+        };
     }
     return {
       ...move,

@@ -14,7 +14,9 @@ export class JobRunner {
     this.active = null;
     this.stopping = false;
     this.timer = null;
-    store.db.prepare("UPDATE jobs SET status='queued' WHERE status='running'").run();
+    store.db
+      .prepare("UPDATE jobs SET status='queued' WHERE status='running'")
+      .run();
   }
   start() {
     this.schedule();
@@ -31,7 +33,11 @@ export class JobRunner {
     const occupied = new Set(
       this.store
         .jobs(profile)
-        .filter((j) => ['queued', 'running', 'paused'].includes(j.status) && j.kind === 'analysis')
+        .filter(
+          (j) =>
+            ['queued', 'running', 'paused'].includes(j.status) &&
+            j.kind === 'analysis',
+        )
         .flatMap((j) => j.data.gameIds.slice(j.data.index ?? 0)),
     );
     const selected = [...new Set(ids)].filter((id) => {
@@ -62,7 +68,11 @@ export class JobRunner {
   enqueueSync(profile) {
     const existing = this.store
       .jobs(profile)
-      .find((j) => j.kind === 'sync' && ['running', 'queued', 'paused'].includes(j.status));
+      .find(
+        (j) =>
+          j.kind === 'sync' &&
+          ['running', 'queued', 'paused'].includes(j.status),
+      );
     if (existing) return existing;
     const job = this.store.createJob('sync', profile, {
       archiveIndex: 0,
@@ -75,8 +85,12 @@ export class JobRunner {
     this.schedule();
     return job;
   }
-  enqueuePuzzles(profile, { mode = 'cycle', trainingId = null, opponentType = null } = {}) {
-    if (!['cycle', 'random', 'habit'].includes(mode)) throw new Error('Неизвестный режим задач.');
+  enqueuePuzzles(
+    profile,
+    { mode = 'cycle', trainingId = null, opponentType = null } = {},
+  ) {
+    if (!['cycle', 'random', 'habit'].includes(mode))
+      throw new Error('Неизвестный режим задач.');
     if (
       mode === 'habit' &&
       !this.store.db
@@ -88,12 +102,18 @@ export class JobRunner {
       mode === 'habit'
         ? JSON.parse(
             this.store.db
-              .prepare('SELECT data FROM habit_training WHERE id=? AND profile=?')
+              .prepare(
+                'SELECT data FROM habit_training WHERE id=? AND profile=?',
+              )
               .get(trainingId, profile).data,
           )
         : null;
-    const cycle = mode === 'cycle' ? currentCycle(this.store, profile, opponentType) : null;
-    if ((training && trainingStatus(training) !== 'active') || (cycle && cycle.status !== 'active'))
+    const cycle =
+      mode === 'cycle' ? currentCycle(this.store, profile, opponentType) : null;
+    if (
+      (training && trainingStatus(training) !== 'active') ||
+      (cycle && cycle.status !== 'active')
+    )
       throw new Error('Продолжите тренировку перед подготовкой позиций.');
     const opponents = opponentSelection(
       training?.filter?.opponentType ??
@@ -121,7 +141,10 @@ export class JobRunner {
       trainingId,
       opponentType: opponents,
       cycleId: cycle?.id ?? null,
-      format: training?.format ?? cycle?.format ?? (mode === 'random' ? null : 'rapid'),
+      format:
+        training?.format ??
+        cycle?.format ??
+        (mode === 'random' ? null : 'rapid'),
       reason: training ? HABITS[training.kind].action : null,
       focus: training
         ? 'habit-' + training.kind
@@ -138,7 +161,10 @@ export class JobRunner {
     if (action === 'pause' && ['queued', 'running'].includes(job.status)) {
       this.store.updateJob(id, 'paused', job.data);
       if (this.active?.id === id) this.active.controller.abort();
-    } else if (action === 'resume' && ['paused', 'failed', 'interrupted'].includes(job.status)) {
+    } else if (
+      action === 'resume' &&
+      ['paused', 'failed', 'interrupted'].includes(job.status)
+    ) {
       this.store.updateJob(id, 'queued', job.data);
       this.schedule();
     } else if (
@@ -146,9 +172,17 @@ export class JobRunner {
       ['completed', 'failed'].includes(job.status) &&
       job.kind === 'analysis'
     ) {
-      const ids = [...new Set(job.data.errors.map((e) => e.gameId).filter(Boolean))];
-      return this.enqueueAnalysis(job.profile, ids, { preset: job.data.preset, mode: 'all' });
-    } else if (action === 'cancel' && ['queued', 'running', 'paused'].includes(job.status)) {
+      const ids = [
+        ...new Set(job.data.errors.map((e) => e.gameId).filter(Boolean)),
+      ];
+      return this.enqueueAnalysis(job.profile, ids, {
+        preset: job.data.preset,
+        mode: 'all',
+      });
+    } else if (
+      action === 'cancel' &&
+      ['queued', 'running', 'paused'].includes(job.status)
+    ) {
       this.store.updateJob(id, 'cancelled', job.data);
       if (this.active?.id === id) this.active.controller.abort();
     } else throw new Error('Недопустимый переход состояния задания.');
@@ -162,11 +196,15 @@ export class JobRunner {
     if (this.stopping || this.active) return;
     const row = this.store.transaction(() => {
       const next = this.store.db
-        .prepare("SELECT id FROM jobs WHERE status='queued' ORDER BY created_at LIMIT 1")
+        .prepare(
+          "SELECT id FROM jobs WHERE status='queued' ORDER BY created_at LIMIT 1",
+        )
         .get();
       if (next)
         this.store.db
-          .prepare("UPDATE jobs SET status='running' WHERE id=? AND status='queued'")
+          .prepare(
+            "UPDATE jobs SET status='running' WHERE id=? AND status='queued'",
+          )
           .run(next.id);
       return next;
     });
@@ -181,14 +219,23 @@ export class JobRunner {
     try {
       if (job.kind === 'analysis') await this.analysis(job, controller.signal);
       else if (job.kind === 'sync') await this.sync(job, controller.signal);
-      else if (job.kind === 'puzzles') await this.puzzles(job, controller.signal);
-      if (!controller.signal.aborted) this.store.updateJob(job.id, 'completed', job.data);
+      else if (job.kind === 'puzzles')
+        await this.puzzles(job, controller.signal);
+      if (!controller.signal.aborted)
+        this.store.updateJob(job.id, 'completed', job.data);
     } catch (error) {
       const current = this.store.job(job.id);
       if (current.status === 'running') {
         job.data.errors ??= [];
-        job.data.errors.push({ message: error.message, at: new Date().toISOString() });
-        this.store.updateJob(job.id, this.stopping ? 'interrupted' : 'failed', job.data);
+        job.data.errors.push({
+          message: error.message,
+          at: new Date().toISOString(),
+        });
+        this.store.updateJob(
+          job.id,
+          this.stopping ? 'interrupted' : 'failed',
+          job.data,
+        );
       }
     } finally {
       this.active = null;
@@ -235,7 +282,10 @@ export class JobRunner {
         .filter((row) => {
           const p = JSON.parse(row.data);
           return (
-            matchesOpponent(this.store.game(row.game_id, false), cycle.opponentType) &&
+            matchesOpponent(
+              this.store.game(row.game_id, false),
+              cycle.opponentType,
+            ) &&
             p.format === cycle.format &&
             p.focus === cycle.focus &&
             Date.parse(row.due_at) <= Date.now()
@@ -252,14 +302,22 @@ export class JobRunner {
       job.data.total = job.data.archives.length;
       this.progress(job);
     }
-    for (; job.data.archiveIndex < job.data.archives.length; job.data.archiveIndex++) {
-      const games = await this.client.month(job.data.archives[job.data.archiveIndex], signal);
+    for (
+      ;
+      job.data.archiveIndex < job.data.archives.length;
+      job.data.archiveIndex++
+    ) {
+      const games = await this.client.month(
+        job.data.archives[job.data.archiveIndex],
+        signal,
+      );
       for (const raw of games) {
         if (signal.aborted) throw new Error('Синхронизация остановлена.');
         const r = this.store.importGame(raw, job.profile);
         if (r.error) {
           job.data.failed++;
-          if (job.data.errors.length < 50) job.data.errors.push({ message: r.error, url: raw.url });
+          if (job.data.errors.length < 50)
+            job.data.errors.push({ message: r.error, url: raw.url });
         } else if (r.inserted) {
           job.data.imported++;
         }
@@ -280,7 +338,9 @@ export class JobRunner {
         .filter((g) => !this.store.analysis(g.id, true))
         .map((g) => g.id);
       if (pending.length)
-        this.enqueueAnalysis(job.profile, pending, { preset: this.store.settings().preset });
+        this.enqueueAnalysis(job.profile, pending, {
+          preset: this.store.settings().preset,
+        });
     }
   }
   async puzzles(job, signal) {
@@ -323,7 +383,9 @@ export class JobRunner {
         if (job.data.created >= 5 || !trainingActive()) break;
         if (habitMode) {
           const existing = this.store.db
-            .prepare('SELECT id FROM puzzles WHERE game_id=? AND ply=? AND profile=?')
+            .prepare(
+              'SELECT id FROM puzzles WHERE game_id=? AND ply=? AND profile=?',
+            )
             .get(game.id, move.ply, job.profile);
           if (existing) {
             this.store.db
@@ -363,7 +425,11 @@ export class JobRunner {
               focus: cycle.focus,
               pool: randomMode ? 'random' : 'cycle',
               cycleId: cycle.id,
-              mistake: { played: move.san, reply: game.moves[move.ply]?.san ?? null, loss },
+              mistake: {
+                played: move.san,
+                reply: game.moves[move.ply]?.san ?? null,
+                loss,
+              },
               reason:
                 job.data.reason ??
                 (cycle.focus === 'conversion'
@@ -415,6 +481,7 @@ export class JobRunner {
     this.stopping = true;
     clearTimeout(this.timer);
     this.active?.controller.abort();
-    for (let i = 0; this.active && i < 100; i++) await new Promise((r) => setTimeout(r, 50));
+    for (let i = 0; this.active && i < 100; i++)
+      await new Promise((r) => setTimeout(r, 50));
   }
 }

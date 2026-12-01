@@ -9,7 +9,14 @@ test('scheduled repetitions remain available after the daily goal and reflected 
       focus: 'safety',
       startedAt: '2026-11-26T12:00:00Z',
       dailyGoal: 3,
-      baseline: { analysed: 20, games: 20, evaluated: 100, errors: 20, errorRate: 20, reached: 0 },
+      baseline: {
+        analysed: 20,
+        games: 20,
+        evaluated: 100,
+        errors: 20,
+        errorRate: 20,
+        reached: 0,
+      },
     },
     progress: { games: 0, analysed: 0, evaluated: 0, reached: 0 },
     ready: false,
@@ -29,6 +36,11 @@ test('scheduled repetitions remain available after the daily goal and reflected 
   assert.match(html, /Повторить назначенные позиции/);
   assert.doesNotMatch(html, /data-action="practice-session" disabled/);
   assert.doesNotMatch(html, /<img/);
-  const empty = learningViewHTML(report, { ...practice, queue: [], repeatQueue: [], due: 0 });
+  const empty = learningViewHTML(report, {
+    ...practice,
+    queue: [],
+    repeatQueue: [],
+    due: 0,
+  });
   assert.match(empty, /data-action="practice-session" disabled/);
 });

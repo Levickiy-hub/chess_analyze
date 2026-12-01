@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../app/database.mjs';
 import { analytics } from '../app/analytics.mjs';
-import { radarGeometry, skillRadar, skillCards } from '../public/skill-radar.mjs';
+import {
+  radarGeometry,
+  skillRadar,
+  skillCards,
+} from '../public/skill-radar.mjs';
 
 function fixture(results = ['1-0', '1-0', '1-0'], before = 0) {
   const store = new Store(':memory:');
@@ -39,7 +43,16 @@ test('profile has exactly eight ordered axes, formulas and evaluated sample coun
     const r = analytics(store, 'tester');
     assert.deepEqual(
       r.skills.map((s) => s.key),
-      ['opening', 'tactics', 'attack', 'defense', 'endgame', 'time', 'position', 'conversion'],
+      [
+        'opening',
+        'tactics',
+        'attack',
+        'defense',
+        'endgame',
+        'time',
+        'position',
+        'conversion',
+      ],
     );
     const opening = r.skills[0];
     assert.equal(opening.n, 6);
@@ -82,7 +95,9 @@ test('conversion uses only known results and counts draws as non-wins', () => {
   const store = fixture(['1-0', '1-0', '1/2-1/2', '0-1', '0-1', '*'], 300);
   try {
     store.setSettings({ minSample: 3 });
-    const conversion = analytics(store, 'tester').skills.find((s) => s.key === 'conversion');
+    const conversion = analytics(store, 'tester').skills.find(
+      (s) => s.key === 'conversion',
+    );
     assert.equal(conversion.n, 5);
     assert.equal(conversion.value, 40);
     assert.equal(conversion.unit, 'партий');

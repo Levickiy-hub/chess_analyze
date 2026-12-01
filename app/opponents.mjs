@@ -1,6 +1,7 @@
 import { opponentKind } from './opponent-kind.mjs';
 const isBot = (g) => g.opponentType === 'bot' || opponentKind(g).type === 'bot';
-const validRating = (g) => Number.isFinite(g.opponentRating) && g.opponentRating > 0;
+const validRating = (g) =>
+  Number.isFinite(g.opponentRating) && g.opponentRating > 0;
 const time = (g) => (Number.isFinite(g.end) ? g.end : -Infinity);
 const newest = (a, b) => time(b) - time(a) || a.id.localeCompare(b.id);
 

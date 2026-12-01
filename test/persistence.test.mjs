@@ -5,7 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { Store } from '../app/database.mjs';
 import { JobRunner } from '../app/jobs.mjs';
-import { saveOpeningProgress, openingProgress } from '../app/opening-progress.mjs';
+import {
+  saveOpeningProgress,
+  openingProgress,
+} from '../app/opening-progress.mjs';
 import { studyLine } from '../app/opening-study.mjs';
 import { OpeningStudy } from '../public/opening-study.mjs';
 import { Chess } from 'chess.js';
@@ -24,7 +27,10 @@ test('persistent jobs survive restart and cached reads see external SQLite commi
     const move = study.line.moves[study.ply];
     study.attempt(move.from, move.to);
     saveOpeningProgress(a, 'tester', study.snapshot());
-    const r = b.importGame({ pgn: '[White "tester"]\n[Black "other"]\n\n1. e4 e5 *' }, 'tester');
+    const r = b.importGame(
+      { pgn: '[White "tester"]\n[Black "other"]\n\n1. e4 e5 *' },
+      'tester',
+    );
     assert.ok(r.game);
     assert.equal(a.games('tester').length, 1);
     const job = a.createJob('analysis', 'tester', {
@@ -53,7 +59,8 @@ test('persistent jobs survive restart and cached reads see external SQLite commi
   } finally {
     a?.close();
     b?.close();
-    for (const name of fs.readdirSync(dir)) fs.rmSync(path.join(dir, name), { force: true });
+    for (const name of fs.readdirSync(dir))
+      fs.rmSync(path.join(dir, name), { force: true });
     fs.rmdirSync(dir);
   }
 });

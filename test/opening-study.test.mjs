@@ -7,7 +7,9 @@ import { normalizeGame } from '../app/domain.mjs';
 import { createApplication } from '../app/server.mjs';
 
 const game = normalizeGame(
-  { pgn: '[White "tester"]\n[Black "other"]\n\n1. e4 e5 2. Ke2 Ke7 3. Ke1 Ke8 *' },
+  {
+    pgn: '[White "tester"]\n[Black "other"]\n\n1. e4 e5 2. Ke2 Ke7 3. Ke1 Ke8 *',
+  },
   'tester',
 );
 
@@ -15,19 +17,31 @@ test('next variant follows the full search order beyond the first 100 choices an
   const first = openingStudy([], { q: 'Caro-Kann', order: 'deep' });
   assert.ok(first.total > 100);
   assert.equal(first.nextLineId, first.choices[1].id);
-  const hundredth = openingStudy([], { q: 'Caro-Kann', order: 'deep', line: first.choices[99].id });
+  const hundredth = openingStudy([], {
+    q: 'Caro-Kann',
+    order: 'deep',
+    line: first.choices[99].id,
+  });
   assert.ok(hundredth.nextLineId);
   assert.ok(!first.choices.some((l) => l.id === hundredth.nextLineId));
-  const single = openingStudy([], { q: first.selected.pgn, line: first.selected.id });
+  const single = openingStudy([], {
+    q: first.selected.pgn,
+    line: first.selected.id,
+  });
   const lastId = single.choices.at(-1).id;
-  assert.equal(openingStudy([], { q: first.selected.pgn, line: lastId }).nextLineId, null);
+  assert.equal(
+    openingStudy([], { q: first.selected.pgn, line: lastId }).nextLineId,
+    null,
+  );
 });
 
 test('catalogue searches ECO and names, includes legal full lines and sorts by length', () => {
   const data = openingStudy([game], { q: 'C60', order: 'deep' });
   assert.ok(data.total > 0);
   assert.ok(data.choices.every((c) => c.eco === 'C60'));
-  assert.ok(data.choices.every((l, i) => !i || l.plies <= data.choices[i - 1].plies));
+  assert.ok(
+    data.choices.every((l, i) => !i || l.plies <= data.choices[i - 1].plies),
+  );
   const line = studyLine(data.selected.id),
     b = new Chess();
   for (const m of line.moves) {
@@ -105,7 +119,8 @@ test('study HTTP report obeys profile selection and returns only legal named cat
     app.store.saveProfile('tester');
     app.store.saveProfile('other');
     app.store.importGame({ pgn: game.pgn }, 'tester');
-    const root = 'http://127.0.0.1:' + app.server.address().port + '/api/opening-study';
+    const root =
+      'http://127.0.0.1:' + app.server.address().port + '/api/opening-study';
     const get = async (q) => {
       const r = await fetch(root + '?' + q);
       return { status: r.status, data: await r.json() };

@@ -29,7 +29,13 @@ export class ReviewTree {
     }
     this.cursor =
       this.main[
-        Math.max(0, Math.min(game.moves.length, Number.isFinite(ply) ? Math.trunc(ply) : 0))
+        Math.max(
+          0,
+          Math.min(
+            game.moves.length,
+            Number.isFinite(ply) ? Math.trunc(ply) : 0,
+          ),
+        )
       ];
   }
   get current() {
@@ -37,7 +43,9 @@ export class ReviewTree {
   }
   add(parent, move, original = false, mainPly = null) {
     if (this.nodes.size >= 2048)
-      throw new Error('Слишком много ходов в вариантах. Скопируйте нужную линию в PGN.');
+      throw new Error(
+        'Слишком много ходов в вариантах. Скопируйте нужную линию в PGN.',
+      );
     const node = {
       id: this.nextId++,
       parent,
@@ -59,14 +67,22 @@ export class ReviewTree {
   path(id = this.cursor) {
     if (!this.nodes.has(id)) throw new Error('Позиция варианта не найдена.');
     const result = [];
-    for (let node = this.nodes.get(id); node.parent !== null; node = this.nodes.get(node.parent))
+    for (
+      let node = this.nodes.get(id);
+      node.parent !== null;
+      node = this.nodes.get(node.parent)
+    )
       result.unshift(node);
     return result;
   }
   board(id = this.cursor) {
     const board = new this.Chess(this.game.initialFen);
     for (const node of this.path(id))
-      board.move({ from: node.uci.slice(0, 2), to: node.uci.slice(2, 4), promotion: node.uci[4] });
+      board.move({
+        from: node.uci.slice(0, 2),
+        to: node.uci.slice(2, 4),
+        promotion: node.uci[4],
+      });
     return board;
   }
   go(id) {
@@ -78,12 +94,20 @@ export class ReviewTree {
   goMain(ply) {
     return this.go(
       this.main[
-        Math.max(0, Math.min(this.main.length - 1, Number.isFinite(ply) ? Math.trunc(ply) : 0))
+        Math.max(
+          0,
+          Math.min(
+            this.main.length - 1,
+            Number.isFinite(ply) ? Math.trunc(ply) : 0,
+          ),
+        )
       ],
     );
   }
   previous() {
-    return this.current.parent === null ? this.current : this.go(this.current.parent);
+    return this.current.parent === null
+      ? this.current
+      : this.go(this.current.parent);
   }
   next() {
     const next = this.chosen.get(this.cursor) ?? this.current.children[0];
@@ -91,7 +115,10 @@ export class ReviewTree {
   }
   end() {
     let next;
-    while ((next = this.chosen.get(this.cursor) ?? this.current.children[0]) !== undefined)
+    while (
+      (next = this.chosen.get(this.cursor) ?? this.current.children[0]) !==
+      undefined
+    )
       this.go(next);
     return this.current;
   }
@@ -111,7 +138,11 @@ export class ReviewTree {
       throw new Error('Вариант завершён. Вернитесь на предыдущий ход.');
     const move = board.move(
       typeof input === 'string'
-        ? { from: input.slice(0, 2), to: input.slice(2, 4), promotion: input[4] }
+        ? {
+            from: input.slice(0, 2),
+            to: input.slice(2, 4),
+            promotion: input[4],
+          }
         : input,
     );
     const existing = this.current.children
@@ -120,13 +151,21 @@ export class ReviewTree {
     return this.go(existing?.id ?? this.add(this.cursor, move).id);
   }
   playLine(line) {
-    if (!Array.isArray(line) || line.length > 32 || this.nodes.size + line.length > 2048)
+    if (
+      !Array.isArray(line) ||
+      line.length > 32 ||
+      this.nodes.size + line.length > 2048
+    )
       throw new Error('Слишком длинная линия.');
     const board = this.board();
     for (const uci of line) {
       if (typeof uci !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci))
         throw new Error('Некорректный ход варианта.');
-      board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+      board.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci[4],
+      });
     }
     for (const uci of line) {
       if (this.status().terminal) break;
@@ -135,8 +174,10 @@ export class ReviewTree {
     return this.current;
   }
   status(board = this.board()) {
-    if (board.isCheckmate()) return { terminal: true, text: 'Мат. Вариант завершён.' };
-    if (board.isStalemate()) return { terminal: true, text: 'Пат. Вариант завершён.' };
+    if (board.isCheckmate())
+      return { terminal: true, text: 'Мат. Вариант завершён.' };
+    if (board.isStalemate())
+      return { terminal: true, text: 'Пат. Вариант завершён.' };
     if (board.isInsufficientMaterial())
       return { terminal: true, text: 'Ничья: недостаточно материала.' };
     const half = Number(board.fen().split(' ')[4]),
@@ -148,7 +189,9 @@ export class ReviewTree {
     if (half >= 150 || repetitions >= 5)
       return {
         terminal: true,
-        text: 'Ничья: ' + (half >= 150 ? 'правило 75 ходов.' : 'пятикратное повторение.'),
+        text:
+          'Ничья: ' +
+          (half >= 150 ? 'правило 75 ходов.' : 'пятикратное повторение.'),
       };
     if (half >= 100 || repetitions >= 3)
       return {
@@ -174,22 +217,39 @@ export class ReviewTree {
     };
   }
   leaves() {
-    return [...this.nodes.values()].filter((n) => !n.original && !n.children.length);
+    return [...this.nodes.values()].filter(
+      (n) => !n.original && !n.children.length,
+    );
   }
   serialize() {
-    return { version: 1, lines: this.leaves().map((n) => this.path(n.id).map((x) => x.uci)) };
+    return {
+      version: 1,
+      lines: this.leaves().map((n) => this.path(n.id).map((x) => x.uci)),
+    };
   }
   restore(data) {
-    if (data?.version !== 1 || !Array.isArray(data.lines) || data.lines.length > 2048) return;
+    if (
+      data?.version !== 1 ||
+      !Array.isArray(data.lines) ||
+      data.lines.length > 2048
+    )
+      return;
     const cursor = this.cursor;
     for (const line of data.lines) {
       if (!Array.isArray(line) || line.length > 2048) continue;
       try {
         const board = new this.Chess(this.game.initialFen);
         for (const uci of line) {
-          if (typeof uci !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci))
+          if (
+            typeof uci !== 'string' ||
+            !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)
+          )
             throw new Error('Invalid UCI');
-          board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+          board.move({
+            from: uci.slice(0, 2),
+            to: uci.slice(2, 4),
+            promotion: uci[4],
+          });
         }
       } catch {
         continue;
@@ -206,8 +266,17 @@ export class ReviewTree {
   }
   pgn() {
     const board = this.board();
-    for (const key of ['Site', 'Date', 'Round', 'White', 'Black', 'WhiteElo', 'BlackElo'])
-      if (this.game.headers?.[key]) board.setHeader(key, this.game.headers[key]);
+    for (const key of [
+      'Site',
+      'Date',
+      'Round',
+      'White',
+      'Black',
+      'WhiteElo',
+      'BlackElo',
+    ])
+      if (this.game.headers?.[key])
+        board.setHeader(key, this.game.headers[key]);
     board.setHeader('Event', 'Аналитический вариант');
     board.setHeader(
       'Result',

@@ -41,12 +41,15 @@ export class StudySave {
   }
   save(profile, body) {
     this.remember(profile, body);
-    const request = this.queue.catch(() => {}).then(() => this.send(profile, body));
+    const request = this.queue
+      .catch(() => {})
+      .then(() => this.send(profile, body));
     this.queue = request.catch(() => {});
     return request;
   }
   async flush(profile) {
     await this.queue;
-    for (const body of Object.values(this.pending(profile))) await this.send(profile, body);
+    for (const body of Object.values(this.pending(profile)))
+      await this.send(profile, body);
   }
 }

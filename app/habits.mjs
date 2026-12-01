@@ -1,4 +1,8 @@
-import { trainingStatus, duringTraining, transitionTraining } from './training-state.mjs';
+import {
+  trainingStatus,
+  duringTraining,
+  transitionTraining,
+} from './training-state.mjs';
 import { Chess } from 'chess.js';
 import { randomUUID } from 'node:crypto';
 import { centipawnLoss } from './skill-profile.mjs';
@@ -9,8 +13,10 @@ import { selectGames } from './analytics.mjs';
 export const HABITS = {
   capture: {
     title: 'Проверять ответные взятия',
-    hypothesis: 'Возможно, при выборе хода вы не всегда проверяете ответные взятия.',
-    action: 'Перед ходом перечислите взятия соперника и проверьте итоговый материал.',
+    hypothesis:
+      'Возможно, при выборе хода вы не всегда проверяете ответные взятия.',
+    action:
+      'Перед ходом перечислите взятия соперника и проверьте итоговый материал.',
     unit: 'позиций с проверяемым ответом движка',
   },
   time: {
@@ -24,12 +30,15 @@ export const HABITS = {
   conversion: {
     title: 'Сохранение устойчивого перевеса',
     hypothesis: 'Возможно, при перевесе вы недооцениваете контригру соперника.',
-    action: 'Перед активным ходом при перевесе проверьте угрозы королю и незащищённым фигурам.',
+    action:
+      'Перед активным ходом при перевесе проверьте угрозы королю и незащищённым фигурам.',
     unit: 'ходов при устойчивом перевесе +2…+5',
   },
 };
 const cp = (s, c) =>
-  s?.kind === 'cp' && !s.bound && Number.isFinite(s.value) ? s.value * (c === 'w' ? 1 : -1) : null;
+  s?.kind === 'cp' && !s.bound && Number.isFinite(s.value)
+    ? s.value * (c === 'w' ? 1 : -1)
+    : null;
 const round = (n) => Math.round(n * 10) / 10;
 const material = (b, c) =>
   b
@@ -37,7 +46,10 @@ const material = (b, c) =>
     .flat()
     .filter(Boolean)
     .reduce(
-      (n, p) => n + { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }[p.type] * (p.color === c ? 1 : -1),
+      (n, p) =>
+        n +
+        { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }[p.type] *
+          (p.color === c ? 1 : -1),
       0,
     );
 
@@ -73,10 +85,18 @@ function captureProof(game, a, m) {
 }
 
 const entryCache = new WeakMap();
-export function habitEntries(games, analyses, kind, format, preset, opponents = 'all') {
+export function habitEntries(
+  games,
+  analyses,
+  kind,
+  format,
+  preset,
+  opponents = 'all',
+) {
   const entries = [];
   for (const game of games) {
-    if (game.timeClass !== format || !matchesOpponent(game, opponents)) continue;
+    if (game.timeClass !== format || !matchesOpponent(game, opponents))
+      continue;
     const a = analyses.get(game.id);
     if (a?.source !== 'verified' || a.preset !== preset) continue;
     let cached = entryCache.get(a);
@@ -96,7 +116,13 @@ export function habitEntries(games, analyses, kind, format, preset, opponents = 
         before = cp(move.before, move.color),
         after = cp(move.scoreAfter, move.color),
         loss = centipawnLoss(move);
-      if (before === null || after === null || Math.abs(before) > 500 || loss === null) continue;
+      if (
+        before === null ||
+        after === null ||
+        Math.abs(before) > 500 ||
+        loss === null
+      )
+        continue;
       let eligible = false,
         matches = loss >= 150,
         evidence = '';
@@ -111,7 +137,10 @@ export function habitEntries(games, analyses, kind, format, preset, opponents = 
             Number.isFinite(move.clock) && Number.isFinite(move.spent) && tc
               ? move.clock + move.spent - tc.increment
               : null;
-        eligible = game.timeClass !== 'daily' && clockBefore !== null && clockBefore >= 60;
+        eligible =
+          game.timeClass !== 'daily' &&
+          clockBefore !== null &&
+          clockBefore >= 60;
         evidence = eligible
           ? `До хода: ${round(clockBefore)} с. На ход: ${round(move.spent)} с. Потеря оценки: ${round(loss / 100)} пешки.`
           : '';
@@ -157,7 +186,10 @@ export function habitReport(selection, filter = {}) {
     groups = new Set();
   for (const g of games) {
     const a = analyses.get(g.id);
-    if (a?.source === 'verified' && ['quick', 'standard', 'deep'].includes(a.preset))
+    if (
+      a?.source === 'verified' &&
+      ['quick', 'standard', 'deep'].includes(a.preset)
+    )
       groups.add(g.timeClass + '|' + a.preset);
   }
   for (const group of groups) {
@@ -174,13 +206,26 @@ export function habitReport(selection, filter = {}) {
         )
         .slice(-100);
     for (const kind of Object.keys(HABITS)) {
-      const entries = habitEntries(cohort, analyses, kind, format, preset, opponents),
+      const entries = habitEntries(
+          cohort,
+          analyses,
+          kind,
+          format,
+          preset,
+          opponents,
+        ),
         stats = habitMeasure(entries);
-      if (stats.errors < 3 || stats.affectedGames < 3 || stats.evaluated < 30) continue;
-      const errors = entries.filter((e) => e.matches).sort((a, b) => b.loss - a.loss);
+      if (stats.errors < 3 || stats.affectedGames < 3 || stats.evaluated < 30)
+        continue;
+      const errors = entries
+        .filter((e) => e.matches)
+        .sort((a, b) => b.loss - a.loss);
       const perGame = new Map();
       for (const e of errors)
-        perGame.set(e.game.id, Math.max(perGame.get(e.game.id) ?? 0, Math.min(300, e.loss)));
+        perGame.set(
+          e.game.id,
+          Math.max(perGame.get(e.game.id) ?? 0, Math.min(300, e.loss)),
+        );
       priorities.push({
         key: kind + '|' + format + '|' + preset + '|' + opponents,
         opponentType: opponents,
@@ -201,13 +246,17 @@ export function habitReport(selection, filter = {}) {
           opponent: e.game.opponent,
           evidence: e.evidence,
         })),
-        refs: errors.slice(0, 30).map((e) => ({ gameId: e.game.id, ply: e.move.ply })),
+        refs: errors
+          .slice(0, 30)
+          .map((e) => ({ gameId: e.game.id, ply: e.move.ply })),
       });
     }
   }
   priorities.sort(
     (a, b) =>
-      b.impact - a.impact || b.affectedGames - a.affectedGames || a.key.localeCompare(b.key),
+      b.impact - a.impact ||
+      b.affectedGames - a.affectedGames ||
+      a.key.localeCompare(b.key),
   );
   const seen = new Set(),
     unique = priorities.filter((p) => {
@@ -228,9 +277,13 @@ export function startHabit(store, profile, key, filter = {}, now = Date.now()) {
   const report = habitReport(selectGames(store, profile, filter), filter),
     p = report.priorities.find((p) => p.key === key);
   if (!p)
-    throw new Error('Для этого вывода сейчас недостаточно подтверждённых данных. Обновите отчёт.');
+    throw new Error(
+      'Для этого вывода сейчас недостаточно подтверждённых данных. Обновите отчёт.',
+    );
   const old = store.db
-    .prepare('SELECT id,data FROM habit_training WHERE profile=? ORDER BY started_at DESC')
+    .prepare(
+      'SELECT id,data FROM habit_training WHERE profile=? ORDER BY started_at DESC',
+    )
     .all(profile)
     .find((r) => {
       const d = JSON.parse(r.data);
@@ -250,7 +303,12 @@ export function startHabit(store, profile, key, filter = {}, now = Date.now()) {
       status: 'active',
       startedAt,
       filter: { ...filter, opponentType: p.opponentType },
-      baseline: { evaluated: p.evaluated, games: p.games, errors: p.errors, rate: p.rate },
+      baseline: {
+        evaluated: p.evaluated,
+        games: p.games,
+        errors: p.errors,
+        rate: p.rate,
+      },
       baselineIds: selectGames(store, profile, filter).games.map((g) => g.id),
     };
   store.db
@@ -296,21 +354,33 @@ export function habitCandidates(store, profile, id) {
     .sort((a, b) => b.game.end - a.game.end || b.loss - a.loss)
     .slice(0, 30);
 }
-export function habitTrainingReport(store, profile, now = Date.now(), opponents = 'all') {
+export function habitTrainingReport(
+  store,
+  profile,
+  now = Date.now(),
+  opponents = 'all',
+) {
   opponentSelection(opponents);
   return store.db
-    .prepare('SELECT id,data FROM habit_training WHERE profile=? ORDER BY started_at DESC')
+    .prepare(
+      'SELECT id,data FROM habit_training WHERE profile=? ORDER BY started_at DESC',
+    )
     .all(profile)
     .filter(
       (row) =>
-        opponents === 'all' || (JSON.parse(row.data).filter.opponentType ?? 'humans') === opponents,
+        opponents === 'all' ||
+        (JSON.parse(row.data).filter.opponentType ?? 'humans') === opponents,
     )
     .map((row) => {
       const t = JSON.parse(row.data),
         { from, to, ...filter } = t.filter,
         selection = selectGames(store, profile, filter);
       if (trainingStatus(t) === 'completed' && t.finalReport)
-        return { ...t.finalReport, status: 'completed', completedAt: t.completedAt };
+        return {
+          ...t.finalReport,
+          status: 'completed',
+          completedAt: t.completedAt,
+        };
       const games = selection.games.filter(
         (g) =>
           g.endPrecision !== 'day' &&
@@ -338,7 +408,8 @@ export function habitTrainingReport(store, profile, now = Date.now(), opponents 
         )
         .all(row.id, profile)
         .map((r) => {
-          const { solution, fullLine, alternatives, mistake, ...p } = JSON.parse(r.data);
+          const { solution, fullLine, alternatives, mistake, ...p } =
+            JSON.parse(r.data);
           return p;
         });
       return {
@@ -360,7 +431,17 @@ export function habitTrainingReport(store, profile, now = Date.now(), opponents 
 }
 
 export function habitAction(store, profile, id, action, now = Date.now()) {
-  const report = habitTrainingReport(store, profile, now).find((t) => t.id === id);
+  const report = habitTrainingReport(store, profile, now).find(
+    (t) => t.id === id,
+  );
   if (!report) throw new Error('Тренировка не найдена.');
-  return transitionTraining(store, 'habit_training', profile, id, action, report, now);
+  return transitionTraining(
+    store,
+    'habit_training',
+    profile,
+    id,
+    action,
+    report,
+    now,
+  );
 }

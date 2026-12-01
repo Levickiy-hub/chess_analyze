@@ -1,12 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gameQuality, gameQualityHTML, chesscomAccuracy } from '../public/game-quality.mjs';
+import {
+  gameQuality,
+  gameQualityHTML,
+  chesscomAccuracy,
+} from '../public/game-quality.mjs';
 import { gameListRow } from '../app/game-list.mjs';
 import { createApplication } from '../app/server.mjs';
 
 test('quality separates both players and matches the history score for either player color', () => {
-  const moves = [{ color: 'w' }, { color: 'b' }, { color: 'w' }, { color: 'b' }],
-    analysis = { moves: moves.map((m, i) => ({ ...m, accuracy: [100, 40, 80, 60][i] })) };
+  const moves = [
+      { color: 'w' },
+      { color: 'b' },
+      { color: 'w' },
+      { color: 'b' },
+    ],
+    analysis = {
+      moves: moves.map((m, i) => ({ ...m, accuracy: [100, 40, 80, 60][i] })),
+    };
   for (const color of ['w', 'b']) {
     const game = { moves, analysis, color },
       q = gameQuality(game);
@@ -19,15 +30,25 @@ test('quality separates both players and matches the history score for either pl
 });
 
 test('Chess.com accuracy stays independent from local quality and preserves zero and missing sides', () => {
-  assert.deepEqual(chesscomAccuracy({ raw: { accuracies: { white: 0, black: 99.1 } } }), {
-    white: 0,
-    black: 99.1,
-  });
-  assert.deepEqual(chesscomAccuracy({ raw: { accuracies: { white: '90', black: 101 } } }), {
-    white: null,
-    black: null,
-  });
-  const game = { color: 'b', moves: [], chesscomAccuracy: { white: 82.5, black: 94.2 } },
+  assert.deepEqual(
+    chesscomAccuracy({ raw: { accuracies: { white: 0, black: 99.1 } } }),
+    {
+      white: 0,
+      black: 99.1,
+    },
+  );
+  assert.deepEqual(
+    chesscomAccuracy({ raw: { accuracies: { white: '90', black: 101 } } }),
+    {
+      white: null,
+      black: null,
+    },
+  );
+  const game = {
+      color: 'b',
+      moves: [],
+      chesscomAccuracy: { white: 82.5, black: 94.2 },
+    },
     html = gameQualityHTML(game);
   assert.ok(html.indexOf('94,2%') < html.indexOf('82,5%'));
   assert.equal(gameQuality(game).player.value, null);

@@ -13,7 +13,14 @@ function game(id, moves) {
     const m = b.move(san);
     history.push({ ply: history.length + 1, after: m.after });
   }
-  return { id, initialFen, moves: history, opponent: id, timeClass: 'rapid', end: 100 };
+  return {
+    id,
+    initialFen,
+    moves: history,
+    opponent: id,
+    timeClass: 'rapid',
+    end: 100,
+  };
 }
 
 test('personal frequency distinguishes games from repeated appearances and includes both endpoints', () => {
@@ -25,7 +32,10 @@ test('personal frequency distinguishes games from repeated appearances and inclu
   assert.equal(start.games, 2);
   assert.equal(start.occurrences, 4);
   assert.equal(start.percent, 100);
-  assert.deepEqual(start.matches.find((m) => m.gameId === 'a').plies, [0, 4, 8]);
+  assert.deepEqual(
+    start.matches.find((m) => m.gameId === 'a').plies,
+    [0, 4, 8],
+  );
   const last = positionHistory(games, games[1].moves[0].after);
   assert.equal(last.games, 1);
   assert.equal(last.occurrences, 1);
@@ -37,7 +47,10 @@ test('frequency recognizes transpositions and ignores counters but respects side
   const a = game('a', ['Nf3', 'd5', 'd4', 'e6', 'c4']),
     b = game('b', ['d4', 'd5', 'c4', 'e6', 'Nf3']);
   const fen = a.moves.at(-1).after;
-  assert.equal(positionHistory([a, b], fen.replace(/\d+ \d+$/, '12 55')).games, 2);
+  assert.equal(
+    positionHistory([a, b], fen.replace(/\d+ \d+$/, '12 55')).games,
+    2,
+  );
   assert.equal(positionHistory([a, b], fen.replace('KQkq', '-')).games, 0);
   assert.equal(positionHistory([a, b], fen.replace(' b ', ' w ')).games, 0);
 });
@@ -46,7 +59,10 @@ test('empty history is explicit and match preview is bounded without truncating 
   const empty = positionHistory([], new Chess().fen());
   assert.equal(empty.games, 0);
   assert.equal(empty.percent, null);
-  const games = Array.from({ length: 25 }, (_, i) => ({ ...game(String(i), []), end: i }));
+  const games = Array.from({ length: 25 }, (_, i) => ({
+    ...game(String(i), []),
+    end: i,
+  }));
   const all = positionHistory(games, new Chess().fen());
   assert.equal(all.games, 25);
   assert.equal(all.occurrences, 25);
@@ -65,7 +81,10 @@ test('lookup counts only games belonging to the selected profile', async () => {
   app.store.saveProfile('other');
   for (const profile of ['tester', 'other'])
     app.store.importGame(
-      { uuid: profile, pgn: `[White "${profile}"]\n[Black "opponent"]\n\n1. Nf3 Nf6 2. Ng1 Ng8 *` },
+      {
+        uuid: profile,
+        pgn: `[White "${profile}"]\n[Black "opponent"]\n\n1. Nf3 Nf6 2. Ng1 Ng8 *`,
+      },
       profile,
     );
   await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
@@ -81,7 +100,9 @@ test('lookup counts only games belonging to the selected profile', async () => {
       assert.equal(r.status, 200);
       assert.equal(data.personal.games, 1);
       assert.equal(data.personal.occurrences, 2);
-      assert.ok(data.personal.matches.every((m) => m.gameId.startsWith(profile + ':')));
+      assert.ok(
+        data.personal.matches.every((m) => m.gameId.startsWith(profile + ':')),
+      );
     }
   } finally {
     await app.close();

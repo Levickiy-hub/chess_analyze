@@ -43,11 +43,21 @@ test('coach metadata identifies bots in old and newly imported games without gue
   delete old.opponentTypeReason;
   assert.equal(upgradeSavedGame(old).opponentType, 'bot');
   assert.equal(
-    opponentKind({ opponent: 'bot-fan', rated: false, headers: { Event: 'Live Chess' } }).type,
+    opponentKind({
+      opponent: 'bot-fan',
+      rated: false,
+      headers: { Event: 'Live Chess' },
+    }).type,
     'unknown',
   );
-  assert.equal(opponentKind({ color: 'b', headers: { WhiteType: 'program' } }).type, 'bot');
-  assert.equal(opponentKind({ color: 'w', headers: { WhiteType: 'program' } }).type, 'unknown');
+  assert.equal(
+    opponentKind({ color: 'b', headers: { WhiteType: 'program' } }).type,
+    'bot',
+  );
+  assert.equal(
+    opponentKind({ color: 'w', headers: { WhiteType: 'program' } }).type,
+    'unknown',
+  );
 });
 
 test('confirmed bots remain in personal meetings but cannot win the strongest opponent card', () => {
@@ -80,12 +90,18 @@ test('latest opponent rating is a dated observation and ranges stay separate by 
 
 test('missing latest ratings and unknown dates never reuse an older rating as the latest', () => {
   assert.equal(
-    opponentRatings([...games, { ...games[2], id: 'd', end: 400, opponentRating: null }]).latest,
+    opponentRatings([
+      ...games,
+      { ...games[2], id: 'd', end: 400, opponentRating: null },
+    ]).latest,
     null,
   );
   assert.equal(opponentRatings([{ ...games[0], end: null }]).latest, null);
   assert.equal(
-    opponentRatings([...games, { ...games[0], end: null, opponentRating: 2000 }]).latest,
+    opponentRatings([
+      ...games,
+      { ...games[0], end: null, opponentRating: 2000 },
+    ]).latest,
     900,
   );
 });
@@ -110,7 +126,11 @@ test('opponent cards and personal meeting ratings follow the same analytics filt
           uuid: g.id,
           pgn: '[White "tester"]\n[Black "rival"]\n\n1. e4 e5 *',
           white: { username: 'tester', rating: 1000, result: 'win' },
-          black: { username: 'rival', rating: g.opponentRating, result: 'resigned' },
+          black: {
+            username: 'rival',
+            rating: g.opponentRating,
+            result: 'resigned',
+          },
           time_class: g.timeClass,
           end_time: 1782864000 + i,
         },
@@ -143,7 +163,8 @@ test('strongest defeated opponent ignores losses, draws and bot wins and follows
       ['win', 2000, true],
     ];
     results.forEach(([result, rating, bot], i) => {
-      const pgnResult = result === 'win' ? '1-0' : result === 'loss' ? '0-1' : '1/2-1/2';
+      const pgnResult =
+        result === 'win' ? '1-0' : result === 'loss' ? '0-1' : '1/2-1/2';
       s.importGame(
         {
           uuid: 'result-' + i,
@@ -160,7 +181,10 @@ test('strongest defeated opponent ignores losses, draws and bot wins and follows
     assert.equal(report.strongestOpponent.rating, 1800);
     assert.equal(report.strongestDefeatedOpponent.rating, 1200);
     assert.equal(report.strongestDefeatedOpponent.outcome, 'win');
-    assert.equal(analytics(s, 'tester', { result: 'loss' }).strongestDefeatedOpponent, null);
+    assert.equal(
+      analytics(s, 'tester', { result: 'loss' }).strongestDefeatedOpponent,
+      null,
+    );
   } finally {
     s.close();
   }

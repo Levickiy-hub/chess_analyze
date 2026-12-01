@@ -14,7 +14,11 @@ export const mean = (values) => {
 export const median = (values) => {
   const v = values.filter(Number.isFinite).sort((a, b) => a - b),
     n = v.length;
-  return n ? (n % 2 ? v[Math.floor(n / 2)] : (v[n / 2 - 1] + v[n / 2]) / 2) : null;
+  return n
+    ? n % 2
+      ? v[Math.floor(n / 2)]
+      : (v[n / 2 - 1] + v[n / 2]) / 2
+    : null;
 };
 export function username(value) {
   const name = String(value ?? '')
@@ -30,7 +34,9 @@ export function timeControl(value) {
   if (!m) return null;
   const base = Number(m[1]),
     increment = Number(m[2] ?? 0);
-  return Number.isSafeInteger(base) && Number.isSafeInteger(increment) && base + increment > 0
+  return Number.isSafeInteger(base) &&
+    Number.isSafeInteger(increment) &&
+    base + increment > 0
     ? { base, increment }
     : null;
 }
@@ -63,7 +69,10 @@ function parseDate(date, time = '00:00:00') {
 function clockMoves(moves, control, initialFen) {
   const tc = timeControl(control),
     standard = initialFen === new Chess().fen(),
-    previous = { w: standard ? (tc?.base ?? null) : null, b: standard ? (tc?.base ?? null) : null };
+    previous = {
+      w: standard ? (tc?.base ?? null) : null,
+      b: standard ? (tc?.base ?? null) : null,
+    };
   return moves.map((move) => {
     const clk = /\[%clk\s+(\d+:\d+:\d+(?:\.\d+)?)\]/.exec(move.comment ?? ''),
       clock = clk ? seconds(clk[1]) : null;
@@ -72,7 +81,11 @@ function clockMoves(moves, control, initialFen) {
         ? previous[move.color] + tc.increment - clock
         : null;
     previous[move.color] = clock;
-    return { ...move, clock, spent: t !== null && t >= -0.1 ? Math.max(0, t) : null };
+    return {
+      ...move,
+      clock,
+      spent: t !== null && t >= -0.1 ? Math.max(0, t) : null,
+    };
   });
 }
 // Refresh cheap derived fields on read; raw PGN and engine results stay untouched.
@@ -84,7 +97,9 @@ export function upgradeSavedGame(game) {
     raw = game.raw ?? {},
     date = h.EndDate ?? h.UTCDate ?? h.Date,
     endTime = h.EndTime ?? h.UTCTime;
-  const end = Number.isFinite(raw.end_time) ? raw.end_time : parseDate(date, endTime ?? '00:00:00');
+  const end = Number.isFinite(raw.end_time)
+    ? raw.end_time
+    : parseDate(date, endTime ?? '00:00:00');
   const startTime = h.UTCTime ?? h.StartTime,
     start = startTime ? parseDate(h.UTCDate ?? h.Date, startTime) : null;
   const rankPieces = (fen, color) => {
@@ -105,23 +120,35 @@ export function upgradeSavedGame(game) {
     }
     return count;
   };
-  const moves = clockMoves(game.moves, game.timeControl, game.initialFen).map((m) => ({
-    ...m,
-    features: {
-      ...m.features,
-      ...Object.fromEntries(
-        ['w', 'b'].map((c) => [c, { ...m.features?.[c], undeveloped: rankPieces(m.fen, c) }]),
-      ),
-    },
-  }));
+  const moves = clockMoves(game.moves, game.timeControl, game.initialFen).map(
+    (m) => ({
+      ...m,
+      features: {
+        ...m.features,
+        ...Object.fromEntries(
+          ['w', 'b'].map((c) => [
+            c,
+            { ...m.features?.[c], undeveloped: rankPieces(m.fen, c) },
+          ]),
+        ),
+      },
+    }),
+  );
   return {
     ...game,
     normalizationVersion: NORMALIZATION_VERSION,
     end,
     start,
     endPrecision:
-      end === null ? 'unknown' : Number.isFinite(raw.end_time) || endTime ? 'second' : 'day',
-    duration: Number.isFinite(end) && Number.isFinite(start) && end >= start ? end - start : null,
+      end === null
+        ? 'unknown'
+        : Number.isFinite(raw.end_time) || endTime
+          ? 'second'
+          : 'day',
+    duration:
+      Number.isFinite(end) && Number.isFinite(start) && end >= start
+        ? end - start
+        : null,
     moves,
   };
 }
@@ -137,7 +164,8 @@ export function boardFeatures(fen) {
       .filter((p) => !['p', 'k'].includes(p.type))
       .reduce((s, p) => s + VALUES[p.type], 0);
     const isolated = pawns.filter(
-      (p) => !files.some((f) => Math.abs(f - (p.square.charCodeAt(0) - 97)) === 1),
+      (p) =>
+        !files.some((f) => Math.abs(f - (p.square.charCodeAt(0) - 97)) === 1),
     ).length;
     const doubled = Array.from(new Set(files)).reduce(
       (s, f) => s + Math.max(0, files.filter((x) => x === f).length - 1),
@@ -150,7 +178,9 @@ export function boardFeatures(fen) {
             q.type === 'p' &&
             q.color !== color &&
             Math.abs(q.square.charCodeAt(0) - p.square.charCodeAt(0)) <= 1 &&
-            (color === 'w' ? q.square[1] > p.square[1] : q.square[1] < p.square[1]),
+            (color === 'w'
+              ? q.square[1] > p.square[1]
+              : q.square[1] < p.square[1]),
         ),
     ).length;
     const king = own.find((p) => p.type === 'k');
@@ -166,7 +196,10 @@ export function boardFeatures(fen) {
           f < 8 &&
           r >= 1 &&
           r <= 8 &&
-          chess.isAttacked(String.fromCharCode(97 + f) + r, color === 'w' ? 'b' : 'w')
+          chess.isAttacked(
+            String.fromCharCode(97 + f) + r,
+            color === 'w' ? 'b' : 'w',
+          )
         )
           kingDanger++;
       }
@@ -184,7 +217,9 @@ export function boardFeatures(fen) {
         (p.type === 'n' && ['b' + home, 'g' + home].includes(p.square)) ||
         (p.type === 'b' && ['c' + home, 'f' + home].includes(p.square)),
     ).length;
-    const center = ['d4', 'e4', 'd5', 'e5'].filter((s) => chess.isAttacked(s, color)).length;
+    const center = ['d4', 'e4', 'd5', 'e5'].filter((s) =>
+      chess.isAttacked(s, color),
+    ).length;
     features[color] = {
       material: own.reduce((s, p) => s + VALUES[p.type], 0),
       nonPawn,
@@ -207,7 +242,9 @@ export function boardFeatures(fen) {
       : fullmove <= 12 && nonPawn >= 44
         ? 'opening'
         : 'middlegame';
-  const types = new Set(pieces.filter((p) => !['p', 'k'].includes(p.type)).map((p) => p.type));
+  const types = new Set(
+    pieces.filter((p) => !['p', 'k'].includes(p.type)).map((p) => p.type),
+  );
   let ending = null;
   if (phase === 'endgame') {
     ending =
@@ -217,8 +254,14 @@ export function boardFeatures(fen) {
           ? { r: 'rook', q: 'queen', b: 'bishop', n: 'knight' }[[...types][0]]
           : 'mixed';
     const bishops = pieces.filter((p) => p.type === 'b');
-    if (ending === 'bishop' && bishops.length === 2 && bishops[0].color !== bishops[1].color) {
-      const colors = bishops.map((p) => (p.square.charCodeAt(0) + Number(p.square[1])) % 2);
+    if (
+      ending === 'bishop' &&
+      bishops.length === 2 &&
+      bishops[0].color !== bishops[1].color
+    ) {
+      const colors = bishops.map(
+        (p) => (p.square.charCodeAt(0) + Number(p.square[1])) % 2,
+      );
       ending = colors[0] === colors[1] ? 'same-bishops' : 'opposite-bishops';
     }
   }
@@ -226,10 +269,13 @@ export function boardFeatures(fen) {
 }
 
 export function normalizeGame(raw, profile) {
-  if (!raw || typeof raw.pgn !== 'string' || !raw.pgn.trim()) throw new Error('PGN отсутствует.');
+  if (!raw || typeof raw.pgn !== 'string' || !raw.pgn.trim())
+    throw new Error('PGN отсутствует.');
   if (raw.rules && raw.rules !== 'chess')
     throw new Error(
-      'Поддерживаются стандартные шахматы; разновидность ' + raw.rules + ' пропущена.',
+      'Поддерживаются стандартные шахматы; разновидность ' +
+        raw.rules +
+        ' пропущена.',
     );
   const chess = new Chess();
   chess.loadPgn(raw.pgn);
@@ -237,7 +283,8 @@ export function normalizeGame(raw, profile) {
   const name = username(profile),
     white = String(raw.white?.username ?? headers.White ?? '').toLowerCase(),
     black = String(raw.black?.username ?? headers.Black ?? '').toLowerCase();
-  if (name !== white && name !== black) throw new Error('Профиль не является участником партии.');
+  if (name !== white && name !== black)
+    throw new Error('Профиль не является участником партии.');
   const color = name === white ? 'w' : 'b',
     self = color === 'w' ? 'white' : 'black',
     opp = color === 'w' ? 'black' : 'white';
@@ -292,10 +339,16 @@ export function normalizeGame(raw, profile) {
     pgn: raw.pgn,
     headers,
     color,
-    opponent: raw[opp]?.username ?? headers[color === 'w' ? 'Black' : 'White'] ?? '?',
-    rating: Number(raw[self]?.rating ?? headers[color === 'w' ? 'WhiteElo' : 'BlackElo']) || null,
+    opponent:
+      raw[opp]?.username ?? headers[color === 'w' ? 'Black' : 'White'] ?? '?',
+    rating:
+      Number(
+        raw[self]?.rating ?? headers[color === 'w' ? 'WhiteElo' : 'BlackElo'],
+      ) || null,
     opponentRating:
-      Number(raw[opp]?.rating ?? headers[color === 'w' ? 'BlackElo' : 'WhiteElo']) || null,
+      Number(
+        raw[opp]?.rating ?? headers[color === 'w' ? 'BlackElo' : 'WhiteElo'],
+      ) || null,
     outcome,
     reason: raw[self]?.result ?? headers.Termination ?? 'unknown',
     opponentReason: raw[opp]?.result ?? null,
@@ -333,26 +386,39 @@ export function whiteScore(score, fen) {
     value: score.value * sign,
     pov: 'white',
     ...(bound ? { bound } : {}),
-    ...(kind === 'mate' ? { winner: score.value > 0 ? turn : turn === 'w' ? 'b' : 'w' } : {}),
+    ...(kind === 'mate'
+      ? { winner: score.value > 0 ? turn : turn === 'w' ? 'b' : 'w' }
+      : {}),
   };
 }
 function positionBounds(position, fen) {
   const bound = position?.lines?.[0]?.bound;
   if (!position?.score || position.score.bound || !bound) return position;
   const normalized =
-    fen.split(' ')[1] === 'b' ? (bound === 'lowerbound' ? 'upperbound' : 'lowerbound') : bound;
+    fen.split(' ')[1] === 'b'
+      ? bound === 'lowerbound'
+        ? 'upperbound'
+        : 'lowerbound'
+      : bound;
   return { ...position, score: { ...position.score, bound: normalized } };
 }
 export function expectation(score, color = 'w') {
   if (!score || score.bound) return null;
   if (score.kind === 'mate')
-    return ['w', 'b'].includes(score.winner) ? (score.winner === color ? 1 : 0) : null;
+    return ['w', 'b'].includes(score.winner)
+      ? score.winner === color
+        ? 1
+        : 0
+      : null;
   if (score.kind !== 'cp' || !Number.isFinite(score.value)) return null;
   const x = score.value * (color === 'w' ? 1 : -1);
   return 1 / (1 + Math.exp(-x / 250));
 }
 export function moveQuality(before, after, move, bestMove) {
-  if (expectation(before, move.color) === null || expectation(after, move.color) === null)
+  if (
+    expectation(before, move.color) === null ||
+    expectation(after, move.color) === null
+  )
     return {
       loss: null,
       probabilityLoss: null,
@@ -365,7 +431,10 @@ export function moveQuality(before, after, move, bestMove) {
     isBest = Boolean(bestMove) && move.uci === bestMove;
   const probabilityLoss = isBest
     ? 0
-    : Math.max(0, expectation(before, move.color) - expectation(after, move.color));
+    : Math.max(
+        0,
+        expectation(before, move.color) - expectation(after, move.color),
+      );
   const loss =
     before.kind === 'cp' && after.kind === 'cp'
       ? isBest
@@ -405,14 +474,17 @@ export function tacticalHints(move, nextMove) {
   if (move.san.includes('#')) hints.push('checkmate');
   if (move.san.includes('+')) hints.push('check');
   if (move.features[move.color].hanging.length) hints.push('hanging-piece');
-  if (nextMove?.captured && VALUES[nextMove.captured] >= 3) hints.push('material-loss');
-  if (move.captured && VALUES[move.captured] > VALUES[move.piece]) hints.push('favorable-capture');
+  if (nextMove?.captured && VALUES[nextMove.captured] >= 3)
+    hints.push('material-loss');
+  if (move.captured && VALUES[move.captured] > VALUES[move.piece])
+    hints.push('favorable-capture');
   const mover = board.get(move.to);
   // Fork candidate: isolate the moved piece to compute its geometric attacks.
   if (mover && mover.type !== 'k') {
     const probe = new Chess(move.after);
     for (const p of probe.board().flat().filter(Boolean))
-      if (p.color === move.color && p.square !== move.to) probe.remove(p.square);
+      if (p.color === move.color && p.square !== move.to)
+        probe.remove(p.square);
     const targets = board
       .board()
       .flat()
@@ -462,7 +534,9 @@ export function tacticalHints(move, nextMove) {
 }
 
 export function finishAnalysis(game, positions, metadata = {}) {
-  positions = positions.map((p, i) => positionBounds(p, game.moves[i]?.fen ?? game.finalFen));
+  positions = positions.map((p, i) =>
+    positionBounds(p, game.moves[i]?.fen ?? game.finalFen),
+  );
   const moves = game.moves.map((move, i) => {
     const before = positions[i] ?? null,
       after = positions[i + 1] ?? null;
@@ -520,9 +594,15 @@ function upgradeSavedAnalysisBase(analysis, game) {
     moves: analysis.moves.map((m) => {
       const original = originals.get(m.ply),
         move = original
-          ? { ...m, clock: original.clock, spent: original.spent, features: original.features }
+          ? {
+              ...m,
+              clock: original.clock,
+              spent: original.spent,
+              features: original.features,
+            }
           : { ...m };
-      if (positions?.[move.ply - 1]) move.before = positions[move.ply - 1].score;
+      if (positions?.[move.ply - 1])
+        move.before = positions[move.ply - 1].score;
       if (positions?.[move.ply]) move.scoreAfter = positions[move.ply].score;
       const motifs =
         move.motifs?.includes('fork-candidate') &&
@@ -550,7 +630,11 @@ export function isPrematureDraw(result, fen) {
   )
     return false;
   const board = new Chess(fen);
-  return !board.isStalemate() && !board.isInsufficientMaterial() && !board.isCheckmate();
+  return (
+    !board.isStalemate() &&
+    !board.isInsufficientMaterial() &&
+    !board.isCheckmate()
+  );
 }
 
 export function ratingDifference(game) {
@@ -575,7 +659,11 @@ export function sustainedAdvantage(moves, color, threshold = 200) {
         Number.isFinite(m.before.value) &&
         m.before.value * (color === 'w' ? 1 : -1) >= threshold) ||
         (m.before?.kind === 'mate' && m.before.winner === color));
-    if (Number.isInteger(m.ply) && previousPly !== null && m.ply !== previousPly + 2)
+    if (
+      Number.isInteger(m.ply) &&
+      previousPly !== null &&
+      m.ply !== previousPly + 2
+    )
       consecutive = 0;
     consecutive = good ? consecutive + 1 : 0;
     previousPly = Number.isInteger(m.ply) ? m.ply : null;

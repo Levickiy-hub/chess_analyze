@@ -54,7 +54,10 @@ test('standard chess edge cases replay', () => {
     '1. e4 a6 2. e5 d5 3. exd6 *',
     '1. f3 e5 2. g4 Qh4# 0-1',
   ]) {
-    const g = normalizeGame({ pgn: '[White "tester"]\n[Black "opponent"]\n\n' + p }, 'tester');
+    const g = normalizeGame(
+      { pgn: '[White "tester"]\n[Black "opponent"]\n\n' + p },
+      'tester',
+    );
     const c = new Chess(g.initialFen);
     for (const m of g.moves) {
       assert.equal(c.fen(), m.fen);
@@ -68,19 +71,31 @@ test('clock uses same side and increment and never bridges missing values', () =
   assert.equal(g.moves[0].spent, 3);
   assert.equal(g.moves[1].spent, 2);
   assert.equal(g.moves[2].spent, 3);
-  const missing = normalizeGame({ ...raw, pgn: pgn.replace(' {[%clk 0:04:59]}', '') }, 'tester');
+  const missing = normalizeGame(
+    { ...raw, pgn: pgn.replace(' {[%clk 0:04:59]}', '') },
+    'tester',
+  );
   assert.equal(missing.moves[2].spent, null);
 });
 test('username membership and variants are validated', () => {
   assert.throws(() => normalizeGame(raw, 'stranger'), /участником/);
-  assert.throws(() => normalizeGame({ ...raw, rules: 'chess960' }, 'tester'), /стандартные/);
+  assert.throws(
+    () => normalizeGame({ ...raw, rules: 'chess960' }, 'tester'),
+    /стандартные/,
+  );
   assert.throws(() => normalizeGame({ pgn: 'not chess' }, 'tester'));
 });
 test('POV normalization gives zero loss across alternating sides', () => {
   const before = whiteScore({ type: 'cp', value: 100 }, new Chess().fen()),
-    after = whiteScore({ type: 'cp', value: -100 }, '8/8/8/8/8/8/8/8 b - - 0 1');
+    after = whiteScore(
+      { type: 'cp', value: -100 },
+      '8/8/8/8/8/8/8/8 b - - 0 1',
+    );
   assert.equal(before.value, after.value);
-  assert.equal(moveQuality(before, after, { color: 'w', uci: 'e2e4' }, 'd2d4').loss, 0);
+  assert.equal(
+    moveQuality(before, after, { color: 'w', uci: 'e2e4' }, 'd2d4').loss,
+    0,
+  );
   assert.equal(
     moveQuality(
       { kind: 'cp', value: -20 },
@@ -104,7 +119,10 @@ test('bestmove is zero despite search noise; missing score stays missing', () =>
   assert.equal(moveQuality(null, null, { color: 'w' }, null).accuracy, null);
 });
 test('mate zero means side to move is mated, missed mate is an error', () => {
-  const score = whiteScore({ type: 'mate', value: 0 }, '8/8/8/8/8/8/8/8 b - - 0 1');
+  const score = whiteScore(
+    { type: 'mate', value: 0 },
+    '8/8/8/8/8/8/8/8 b - - 0 1',
+  );
   assert.equal(score.winner, 'w');
   assert.equal(expectation(score, 'w'), 1);
   const q = moveQuality(
@@ -119,7 +137,10 @@ test('mate zero means side to move is mated, missed mate is an error', () => {
 });
 test('phase depends on material rather than game fraction', () => {
   assert.equal(boardFeatures(new Chess().fen()).phase, 'opening');
-  assert.equal(boardFeatures('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1').phase, 'endgame');
+  assert.equal(
+    boardFeatures('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1').phase,
+    'endgame',
+  );
 });
 test('reimport is idempotent; result and player metrics remain isolated', () => {
   const { s, game } = fixture();
@@ -141,7 +162,10 @@ test('reimport is idempotent; result and player metrics remain isolated', () => 
   assert.equal(r.summary.evaluated, 1);
   assert.equal(r.summary.acpl, 0);
   assert.equal(r.coverage.recovered, 1);
-  assert.equal(analytics(s, 'tester', { includeRecovered: 'false' }).summary.acpl, null);
+  assert.equal(
+    analytics(s, 'tester', { includeRecovered: 'false' }).summary.acpl,
+    null,
+  );
   s.saveProfile('another');
   assert.equal(analytics(s, 'another').sample, 0);
   s.close();
@@ -149,8 +173,14 @@ test('reimport is idempotent; result and player metrics remain isolated', () => 
 test('filter colors, results, ratings, periods and empty samples', () => {
   const { s } = fixture();
   assert.equal(selectGames(s, 'tester', { color: 'b' }).games.length, 0);
-  assert.equal(selectGames(s, 'tester', { minOpponent: '1200' }).games.length, 0);
-  assert.equal(selectGames(s, 'tester', { from: '2027-01-01' }).games.length, 0);
+  assert.equal(
+    selectGames(s, 'tester', { minOpponent: '1200' }).games.length,
+    0,
+  );
+  assert.equal(
+    selectGames(s, 'tester', { from: '2027-01-01' }).games.length,
+    0,
+  );
   assert.equal(analytics(s, 'tester', { format: 'blitz' }).summary.score, null);
   assert.equal(mean([null, NaN]), null);
   s.close();
@@ -238,9 +268,13 @@ test('winning streak grows from 6 to 11 after importing older archives, without 
     for (let i = 0; i < 6; i++) insert('recent-' + i, 2000000000 + i, true);
     assert.equal(analytics(s, 'tester').summary.bestWinStreak, 6);
     insert('separator', 1999999999, false);
-    for (let i = 10; i >= 0; i--) insert('historical-' + i, 1900000000 + i, true);
+    for (let i = 10; i >= 0; i--)
+      insert('historical-' + i, 1900000000 + i, true);
     assert.equal(analytics(s, 'tester').summary.bestWinStreak, 11);
-    assert.equal(analytics(s, 'tester', { from: '2033-01-01' }).summary.bestWinStreak, 6);
+    assert.equal(
+      analytics(s, 'tester', { from: '2033-01-01' }).summary.bestWinStreak,
+      6,
+    );
     assert.equal(analytics(s, 'tester').coverage.verified, 0);
   } finally {
     s.close();

@@ -69,7 +69,9 @@ export function saveOpeningProgress(store, profile, input, now = Date.now()) {
     assisted,
     attemptId,
     pgn: line.pgn,
-    correct: practice ? line.moves.slice(0, ply).filter((m) => m.color === color).length : 0,
+    correct: practice
+      ? line.moves.slice(0, ply).filter((m) => m.color === color).length
+      : 0,
     updatedAt: new Date(now).toISOString(),
   };
   store.transaction(() => {
@@ -81,7 +83,14 @@ export function saveOpeningProgress(store, profile, input, now = Date.now()) {
     if (practice && data.correct > 0 && ply === line.moves.length)
       store.db
         .prepare('INSERT OR IGNORE INTO opening_attempts VALUES(?,?,?,?,?,?)')
-        .run(attemptId, profile, lineId, color, data.updatedAt, JSON.stringify(data));
+        .run(
+          attemptId,
+          profile,
+          lineId,
+          color,
+          data.updatedAt,
+          JSON.stringify(data),
+        );
   });
   return data;
 }

@@ -2,7 +2,11 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { normalizeGame, upgradeSavedGame, upgradeSavedAnalysis } from './domain.mjs';
+import {
+  normalizeGame,
+  upgradeSavedGame,
+  upgradeSavedAnalysis,
+} from './domain.mjs';
 
 export const DEFAULT_SETTINGS = {
   timezone: 'Europe/Moscow',
@@ -18,9 +22,11 @@ export class Store {
     this.revision = 0;
     this.gameCache = new Map();
     this.analysisCache = new Map();
-    if (filename !== ':memory:') fs.mkdirSync(path.dirname(filename), { recursive: true });
+    if (filename !== ':memory:')
+      fs.mkdirSync(path.dirname(filename), { recursive: true });
     this.db = new DatabaseSync(filename);
-    this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
+    this.db
+      .exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
       CREATE TABLE IF NOT EXISTS metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS profiles(username TEXT PRIMARY KEY,data TEXT NOT NULL,last_sync TEXT);
       CREATE TABLE IF NOT EXISTS games(id TEXT PRIMARY KEY,profile TEXT NOT NULL REFERENCES profiles(username),external_id TEXT NOT NULL,end_time INTEGER,format TEXT,color TEXT,outcome TEXT,opening TEXT,rating INTEGER,opponent_rating INTEGER,pgn_hash TEXT,data TEXT NOT NULL, UNIQUE(profile,external_id));
@@ -69,7 +75,8 @@ export class Store {
     return {
       ...DEFAULT_SETTINGS,
       ...JSON.parse(
-        this.db.prepare("SELECT value FROM metadata WHERE key='settings'").get()?.value ?? '{}',
+        this.db.prepare("SELECT value FROM metadata WHERE key='settings'").get()
+          ?.value ?? '{}',
       ),
     };
   }
@@ -82,8 +89,12 @@ export class Store {
     return settings;
   }
   profile(name) {
-    const row = this.db.prepare('SELECT * FROM profiles WHERE username=?').get(name);
-    return row ? { username: name, ...JSON.parse(row.data), lastSync: row.last_sync } : null;
+    const row = this.db
+      .prepare('SELECT * FROM profiles WHERE username=?')
+      .get(name);
+    return row
+      ? { username: name, ...JSON.parse(row.data), lastSync: row.last_sync }
+      : null;
   }
   profiles() {
     return this.db
@@ -91,7 +102,9 @@ export class Store {
       .all()
       .map((r) => ({
         ...this.profile(r.username),
-        games: this.db.prepare('SELECT count(*) n FROM games WHERE profile=?').get(r.username).n,
+        games: this.db
+          .prepare('SELECT count(*) n FROM games WHERE profile=?')
+          .get(r.username).n,
       }));
   }
   saveProfile(name, data = {}) {
@@ -108,7 +121,9 @@ export class Store {
       const game = normalizeGame(raw, name);
       game.externalId = game.id;
       game.id = name + ':' + game.id;
-      const old = this.db.prepare('SELECT pgn_hash FROM games WHERE id=?').get(game.id);
+      const old = this.db
+        .prepare('SELECT pgn_hash FROM games WHERE id=?')
+        .get(game.id);
       // Import normalisation is deterministic; never overwrite saved analysis merely for a repeated HTTP snapshot.
       const hash = raw.pgn;
       this.transaction(() => {
@@ -140,7 +155,13 @@ export class Store {
     } catch (error) {
       this.db
         .prepare('INSERT INTO quarantine VALUES(?,?,?,?,?)')
-        .run(randomUUID(), name, error.message, JSON.stringify(raw), new Date().toISOString());
+        .run(
+          randomUUID(),
+          name,
+          error.message,
+          JSON.stringify(raw),
+          new Date().toISOString(),
+        );
       return { error: error.message };
     }
   }
@@ -157,13 +178,24 @@ export class Store {
         `SELECT data FROM analyses WHERE game_id=? ${verifiedOnly ? "AND source='verified'" : ''} ORDER BY CASE source WHEN 'verified' THEN 0 ELSE 1 END,created_at DESC LIMIT 1`,
       )
       .get(id);
-    return row ? upgradeSavedAnalysis(JSON.parse(row.data), this.game(id, false)) : null;
+    return row
+      ? upgradeSavedAnalysis(JSON.parse(row.data), this.game(id, false))
+      : null;
   }
   putAnalysis(id, data) {
     data.id ??= randomUUID();
     this.db
-      .prepare('INSERT INTO analyses(id,game_id,source,created_at,preset,data) VALUES(?,?,?,?,?,?)')
-      .run(data.id, id, data.source, data.createdAt, data.preset, JSON.stringify(data));
+      .prepare(
+        'INSERT INTO analyses(id,game_id,source,created_at,preset,data) VALUES(?,?,?,?,?,?)',
+      )
+      .run(
+        data.id,
+        id,
+        data.source,
+        data.createdAt,
+        data.preset,
+        JSON.stringify(data),
+      );
     this.analysisCache.clear();
     this.revision++;
   }
@@ -173,10 +205,16 @@ export class Store {
       this.gameCache.set(
         profile,
         this.db
-          .prepare('SELECT data FROM games WHERE profile=? ORDER BY end_time,id')
+          .prepare(
+            'SELECT data FROM games WHERE profile=? ORDER BY end_time,id',
+          )
           .all(profile)
           .map((r) => upgradeSavedGame(JSON.parse(r.data)))
-          .sort((a, b) => (a.end ?? -Infinity) - (b.end ?? -Infinity) || a.id.localeCompare(b.id)),
+          .sort(
+            (a, b) =>
+              (a.end ?? -Infinity) - (b.end ?? -Infinity) ||
+              a.id.localeCompare(b.id),
+          ),
       );
     return this.gameCache.get(profile);
   }
@@ -192,7 +230,12 @@ export class Store {
         games = new Map(this.games(profile).map((g) => [g.id, g]));
       this.analysisCache.set(
         profile,
-        new Map([...latest].map(([id, a]) => [id, upgradeSavedAnalysis(a, games.get(id))])),
+        new Map(
+          [...latest].map(([id, a]) => [
+            id,
+            upgradeSavedAnalysis(a, games.get(id)),
+          ]),
+        ),
       );
     }
     return this.analysisCache.get(profile);
@@ -224,7 +267,9 @@ export class Store {
     return this.job(id);
   }
   cache(key) {
-    const row = this.db.prepare('SELECT data FROM position_cache WHERE key=?').get(key);
+    const row = this.db
+      .prepare('SELECT data FROM position_cache WHERE key=?')
+      .get(key);
     return row ? JSON.parse(row.data) : null;
   }
   cachePut(key, data) {

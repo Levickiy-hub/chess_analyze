@@ -12,7 +12,10 @@ test('study writes are ordered and keep the profile captured before navigation',
       calls.push(input);
       return input.body;
     }, storage());
-  await Promise.all([s.save('first', snapshot(1)), s.save('second', snapshot(2))]);
+  await Promise.all([
+    s.save('first', snapshot(1)),
+    s.save('second', snapshot(2)),
+  ]);
   assert.deepEqual(
     calls.map((c) => [c.profile, c.body.ply, c.keepalive]),
     [

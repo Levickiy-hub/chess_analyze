@@ -5,7 +5,8 @@ export class SolutionReplay {
     line,
     { onChange = () => {}, schedule = setTimeout, cancel = clearTimeout } = {},
   ) {
-    if (!Array.isArray(line) || !line.length) throw new Error('Нет проверенной линии для показа.');
+    if (!Array.isArray(line) || !line.length)
+      throw new Error('Нет проверенной линии для показа.');
     this.Chess = Chess;
     this.fen = fen;
     this.onChange = onChange;

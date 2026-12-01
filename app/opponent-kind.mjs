@@ -9,7 +9,11 @@ export function opponentKind(game) {
   if (/^(program|computer|engine|bot)$/i.test(playerType ?? ''))
     return {
       type: 'bot',
-      reason: 'PGN: ' + (game.color === 'w' ? 'BlackType' : 'WhiteType') + ' = ' + playerType,
+      reason:
+        'PGN: ' +
+        (game.color === 'w' ? 'BlackType' : 'WhiteType') +
+        ' = ' +
+        playerType,
     };
   if (/^(Play vs Coach|Play vs Computer|Computer Chess)$/i.test(h.Event ?? ''))
     return { type: 'bot', reason: 'PGN: Event = ' + h.Event };
@@ -20,7 +24,10 @@ export function opponentKind(game) {
         /^(www\.)?chess\.com$/i.test(url.hostname) &&
         /^\/game\/(computer|coach)\//i.test(url.pathname)
       )
-        return { type: 'bot', reason: 'Партия Chess.com против компьютера или тренера' };
+        return {
+          type: 'bot',
+          reason: 'Партия Chess.com против компьютера или тренера',
+        };
     } catch {}
   }
   return { type: 'unknown', reason: null };

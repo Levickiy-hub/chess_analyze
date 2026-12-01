@@ -4,7 +4,10 @@ import { createApplication } from '../app/server.mjs';
 
 test('learning HTTP flow isolates profiles, tracks assistance and hides future solutions', async () => {
   const app = createApplication({ filename: ':memory:', runJobs: false });
-  app.runner.enqueuePuzzles = () => ({ id: 'preparation-job', status: 'queued' });
+  app.runner.enqueuePuzzles = () => ({
+    id: 'preparation-job',
+    status: 'queued',
+  });
   await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
   const root = 'http://127.0.0.1:' + app.server.address().port;
   const call = async (path, profile = 'tester', body) => {
@@ -46,7 +49,9 @@ test('learning HTTP flow isolates profiles, tracks assistance and hides future s
       motifs: [],
     };
     app.store.db
-      .prepare('INSERT INTO puzzles(id,game_id,profile,ply,data,due_at) VALUES(?,?,?,?,?,?)')
+      .prepare(
+        'INSERT INTO puzzles(id,game_id,profile,ply,data,due_at) VALUES(?,?,?,?,?,?)',
+      )
       .run(
         'task',
         game.id,
@@ -59,8 +64,13 @@ test('learning HTTP flow isolates profiles, tracks assistance and hides future s
     assert.deepEqual(list.queue, ['task']);
     assert.equal(list.puzzles[0].solution, undefined);
     assert.equal(list.puzzles[0].fullLine, undefined);
-    const run = (await call('/api/puzzles/task/start', 'tester', {})).data.runId;
-    assert.equal((await call('/api/puzzles/task/solution', 'other', { runId: run })).status, 400);
+    const run = (await call('/api/puzzles/task/start', 'tester', {})).data
+      .runId;
+    assert.equal(
+      (await call('/api/puzzles/task/solution', 'other', { runId: run }))
+        .status,
+      400,
+    );
     await call('/api/puzzles/task/hint', 'tester', { runId: run });
     const solved = (
       await call('/api/puzzles/task/attempt', 'tester', {
@@ -76,7 +86,10 @@ test('learning HTTP flow isolates profiles, tracks assistance and hides future s
     assert.equal(after.today.completed, 1);
     assert.equal(after.today.clean, 0);
     assert.deepEqual(after.queue, []);
-    await call('/api/puzzles/task/attempt', 'tester', { runId: run, moves: ['e2e4'] });
+    await call('/api/puzzles/task/attempt', 'tester', {
+      runId: run,
+      moves: ['e2e4'],
+    });
     assert.equal((await call('/api/puzzles')).data.attempts.n, 1);
   } finally {
     await app.close();

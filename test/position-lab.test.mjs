@@ -30,9 +30,18 @@ test('lookup handles transpositions and counters but respects rights and side to
     b = openingPosition(fen(['Nf3', 'd5', 'd4', 'e6', 'c4']));
   assert.ok(a.total > 0);
   assert.deepEqual(a.continuations, b.continuations);
-  assert.equal(openingPosition(a.fen.replace(/\d+ \d+$/, '42 80')).total, a.total);
-  assert.equal(openingPosition(new Chess().fen().replace('KQkq', '-')).total, 0);
-  assert.equal(openingPosition(new Chess().fen().replace(' w ', ' b ')).total, 0);
+  assert.equal(
+    openingPosition(a.fen.replace(/\d+ \d+$/, '42 80')).total,
+    a.total,
+  );
+  assert.equal(
+    openingPosition(new Chess().fen().replace('KQkq', '-')).total,
+    0,
+  );
+  assert.equal(
+    openingPosition(new Chess().fen().replace(' w ', ' b ')).total,
+    0,
+  );
 });
 
 test('invalid setup cannot reach Stockfish: kings, turn, castling and en passant are checked', () => {
@@ -45,7 +54,10 @@ test('invalid setup cannot reach Stockfish: kings, turn, castling and en passant
     assert.throws(() => setupPosition(f));
     assert.throws(() => positionRequest({ fen: f }));
   }
-  assert.throws(() => setupPosition('4k3/8/8/8/8/8/8/4K3 w K - 0 1'), /рокировки/);
+  assert.throws(
+    () => setupPosition('4k3/8/8/8/8/8/8/4K3 w K - 0 1'),
+    /рокировки/,
+  );
   const ep = fen(['e4', 'a6', 'e5', 'd5']);
   assert.equal(setupPosition(ep), ep);
   assert.throws(() => setupPosition(ep.replace(' d6 ', ' d3 ')));

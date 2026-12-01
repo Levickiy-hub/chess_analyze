@@ -4,7 +4,9 @@ import { nextPuzzleReview } from './training.mjs';
 import { currentCycle } from './learning.mjs';
 
 function puzzleRow(store, profile, id) {
-  const row = store.db.prepare('SELECT * FROM puzzles WHERE id=? AND profile=?').get(id, profile);
+  const row = store.db
+    .prepare('SELECT * FROM puzzles WHERE id=? AND profile=?')
+    .get(id, profile);
   if (!row) throw new Error('Задача не найдена.');
   return row;
 }
@@ -14,10 +16,17 @@ function runRow(store, profile, id, runId) {
       .prepare('SELECT * FROM practice_runs WHERE id=? AND puzzle_id=?')
       .get(runId ?? '', id);
   if (!run) throw new Error('Сначала откройте упражнение.');
-  return { puzzle, run, data: JSON.parse(run.data), task: JSON.parse(puzzle.data) };
+  return {
+    puzzle,
+    run,
+    data: JSON.parse(run.data),
+    task: JSON.parse(puzzle.data),
+  };
 }
 function saveRun(store, run, data) {
-  store.db.prepare('UPDATE practice_runs SET data=? WHERE id=?').run(JSON.stringify(data), run.id);
+  store.db
+    .prepare('UPDATE practice_runs SET data=? WHERE id=?')
+    .run(JSON.stringify(data), run.id);
 }
 export function startPractice(
   store,
@@ -27,20 +36,25 @@ export function startPractice(
   mode = 'cycle',
   opponents = 'all',
 ) {
-  if (!['cycle', 'random'].includes(mode)) throw new Error('Неизвестный режим практики.');
+  if (!['cycle', 'random'].includes(mode))
+    throw new Error('Неизвестный режим практики.');
   const row = puzzleRow(store, profile, id),
     existing = store.db
       .prepare(
         "SELECT * FROM practice_runs WHERE puzzle_id=? AND finished_at IS NULL AND coalesce(json_extract(data,'$.mode'),'cycle')=? AND coalesce(json_extract(data,'$.opponentType'),'all')=? ORDER BY started_at DESC LIMIT 1",
       )
       .get(id, mode, opponents);
-  if (mode === 'cycle' && currentCycle(store, profile, opponents)?.status === 'paused')
+  if (
+    mode === 'cycle' &&
+    currentCycle(store, profile, opponents)?.status === 'paused'
+  )
     throw new Error('Продолжите учебный цикл перед занятием.');
   if (existing) return { runId: existing.id, ...JSON.parse(existing.data) };
   const runId = randomUUID(),
     cycle = currentCycle(store, profile, opponents),
     task = JSON.parse(row.data),
-    matches = cycle && task.format === cycle.format && task.focus === cycle.focus,
+    matches =
+      cycle && task.format === cycle.format && task.focus === cycle.focus,
     data = {
       mode,
       opponentType: opponents,
@@ -51,7 +65,13 @@ export function startPractice(
     };
   store.db
     .prepare('INSERT INTO practice_runs VALUES(?,?,?,?,?)')
-    .run(runId, row.id, new Date(now).toISOString(), null, JSON.stringify(data));
+    .run(
+      runId,
+      row.id,
+      new Date(now).toISOString(),
+      null,
+      JSON.stringify(data),
+    );
   return { runId, ...data };
 }
 function finish(store, entry, { complete, reflection = '' }, now) {
@@ -68,7 +88,8 @@ function finish(store, entry, { complete, reflection = '' }, now) {
           ? { interval: puzzle.interval_days, dueAt: puzzle.due_at }
           : nextPuzzleReview(puzzle.interval_days, puzzle.due_at, now)
         : { interval: 0, dueAt: new Date(now + 10 * 60000).toISOString() };
-  data.reflection = typeof reflection === 'string' ? reflection.slice(0, 1000) : '';
+  data.reflection =
+    typeof reflection === 'string' ? reflection.slice(0, 1000) : '';
   const result = {
     mode: data.mode ?? 'cycle',
     correct: complete,
@@ -84,7 +105,9 @@ function finish(store, entry, { complete, reflection = '' }, now) {
       solution: task.fullLine ?? task.solution,
       gameId: task.gameId,
       ply: task.ply,
-      reason: task.reason ?? 'Найдите сильнейший ответ соперника и сравните два продолжения.',
+      reason:
+        task.reason ??
+        'Найдите сильнейший ответ соперника и сравните два продолжения.',
       mistake: task.mistake ?? null,
     },
   };
@@ -115,7 +138,14 @@ function finish(store, entry, { complete, reflection = '' }, now) {
   });
   return result;
 }
-export function practiceAction(store, profile, id, action, input = {}, now = Date.now()) {
+export function practiceAction(
+  store,
+  profile,
+  id,
+  action,
+  input = {},
+  now = Date.now(),
+) {
   if (action === 'start')
     return startPractice(
       store,
@@ -146,11 +176,19 @@ export function practiceAction(store, profile, id, action, input = {}, now = Dat
   if (action === 'hint') {
     data.assisted = true;
     saveRun(store, run, data);
-    return { from: task.solution[data.moves.length]?.slice(0, 2), assisted: true };
+    return {
+      from: task.solution[data.moves.length]?.slice(0, 2),
+      assisted: true,
+    };
   }
   if (action === 'solution') {
     data.assisted = true;
-    return finish(store, entry, { complete: false, reflection: input.reflection }, now);
+    return finish(
+      store,
+      entry,
+      { complete: false, reflection: input.reflection },
+      now,
+    );
   }
   if (action !== 'attempt') throw new Error('Неизвестное действие упражнения.');
   const moves = input.moves;
@@ -160,7 +198,9 @@ export function practiceAction(store, profile, id, action, input = {}, now = Dat
     moves.length % 2 !== 1 ||
     moves.length > task.solution.length ||
     !data.moves.every((m, i) => moves[i] === m) ||
-    moves.some((m) => typeof m !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))
+    moves.some(
+      (m) => typeof m !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m),
+    )
   )
     throw new Error('Отправьте следующий ход текущего упражнения.');
   if (moves.at(-1) !== task.solution[data.moves.length]) {
@@ -170,12 +210,22 @@ export function practiceAction(store, profile, id, action, input = {}, now = Dat
       store.db
         .prepare('UPDATE puzzles SET due_at=?,interval_days=0 WHERE id=?')
         .run(new Date(now + 10 * 60000).toISOString(), puzzle.id);
-    return { correct: false, complete: false, mistakes: data.mistakes, assisted: data.assisted };
+    return {
+      correct: false,
+      complete: false,
+      mistakes: data.mistakes,
+      assisted: data.assisted,
+    };
   }
   const reply = task.solution[moves.length] ?? null;
   data.moves = [...moves, ...(reply ? [reply] : [])];
   if (data.moves.length >= task.solution.length) {
-    const result = finish(store, entry, { complete: true, reflection: input.reflection }, now);
+    const result = finish(
+      store,
+      entry,
+      { complete: true, reflection: input.reflection },
+      now,
+    );
     return { ...result, reply };
   }
   saveRun(store, run, data);
@@ -209,7 +259,8 @@ export function practiceDashboard(
     };
   });
   const matches = (p) =>
-      p.pool !== 'random' && (!cycle || (p.format === cycle.format && p.focus === cycle.focus)),
+      p.pool !== 'random' &&
+      (!cycle || (p.format === cycle.format && p.focus === cycle.focus)),
     tasks = allTasks.filter(matches),
     archive = allTasks.filter((p) => !matches(p));
   const active = new Set(
@@ -244,7 +295,9 @@ export function practiceDashboard(
     .filter((r) => allowed.has(r.puzzle_id))
     .map((r) => ({ ...r, data: JSON.parse(r.data) }));
   const runs = allRuns.filter(
-      (r) => (r.data.mode ?? 'cycle') !== 'random' && (!cycle || r.data.cycleId === cycle.id),
+      (r) =>
+        (r.data.mode ?? 'cycle') !== 'random' &&
+        (!cycle || r.data.cycleId === cycle.id),
     ),
     randomRuns = allRuns.filter((r) => r.data.mode === 'random');
   const today = runs.filter((r) => day(r.finished_at) === day(now)),
@@ -259,7 +312,9 @@ export function practiceDashboard(
       total: randomTasks.length,
       puzzles: randomTasks.slice(0, randomLimit).map(safe),
       attempts: randomRuns.length,
-      solved: new Set(randomRuns.filter((r) => r.data.result?.clean).map((r) => r.puzzle_id)).size,
+      solved: new Set(
+        randomRuns.filter((r) => r.data.result?.clean).map((r) => r.puzzle_id),
+      ).size,
     },
     archive: archive.slice(0, 100).map(safe),
     legacyAttempts: store.db
@@ -290,7 +345,9 @@ export function practiceDashboard(
     attempts: {
       n: runs.length,
       correct: runs.filter((r) => r.data.result?.clean).length,
-      solved: new Set(runs.filter((r) => r.data.result?.clean).map((r) => r.puzzle_id)).size,
+      solved: new Set(
+        runs.filter((r) => r.data.result?.clean).map((r) => r.puzzle_id),
+      ).size,
     },
   };
 }
@@ -302,17 +359,26 @@ export function randomPracticePuzzle(
   random = Math.random,
   opponents = 'all',
 ) {
-  const dashboard = practiceDashboard(store, profile, Date.now(), Infinity, opponents),
+  const dashboard = practiceDashboard(
+      store,
+      profile,
+      Date.now(),
+      Infinity,
+      opponents,
+    ),
     pool = dashboard.random.puzzles;
   const previous = Array.isArray(exclude)
     ? exclude.filter((id) => typeof id === 'string').slice(-100)
     : [];
   const seen = new Set(previous);
   let available = pool.filter((p) => !seen.has(p.id));
-  if (!available.length) available = pool.filter((p) => p.id !== previous.at(-1));
+  if (!available.length)
+    available = pool.filter((p) => p.id !== previous.at(-1));
   if (!available.length) available = pool;
   return {
     total: pool.length,
-    puzzle: available.length ? available[Math.floor(random() * available.length)] : null,
+    puzzle: available.length
+      ? available[Math.floor(random() * available.length)]
+      : null,
   };
 }

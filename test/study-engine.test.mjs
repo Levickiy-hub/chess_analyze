@@ -6,8 +6,13 @@ import { StudyEngine } from '../public/study-engine.mjs';
 import { openingStudy } from '../app/opening-study.mjs';
 import { positionRequest } from '../app/position-request.mjs';
 
-const session = () => new OpeningStudy(openingStudy([], { q: 'C60' }).selected, Chess);
-const score = (n) => ({ score: { kind: 'cp', value: n }, lines: [], depth: 12 });
+const session = () =>
+  new OpeningStudy(openingStudy([], { q: 'C60' }).selected, Chess);
+const score = (n) => ({
+  score: { kind: 'cp', value: n },
+  lines: [],
+  depth: 12,
+});
 
 test('study analysis sends legal complete history, caches it, and does not search during memorization', async () => {
   const s = session(),
@@ -46,7 +51,8 @@ test('a late response for a previous position cannot overwrite the current analy
   const s = session(),
     pending = [],
     e = new StudyEngine(
-      (body, signal) => new Promise((resolve) => pending.push({ body, signal, resolve })),
+      (body, signal) =>
+        new Promise((resolve) => pending.push({ body, signal, resolve })),
       () => {},
     );
   try {

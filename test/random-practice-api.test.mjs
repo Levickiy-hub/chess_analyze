@@ -61,17 +61,26 @@ test('random practice API picks private tasks, preserves schedules and passes re
     assert.equal(first.total, 2);
     assert.equal(first.puzzle.solution, undefined);
     assert.equal(first.puzzle.fullLine, undefined);
-    const second = (await call('/api/puzzles/random?exclude=' + first.puzzle.id)).data;
+    const second = (
+      await call('/api/puzzles/random?exclude=' + first.puzzle.id)
+    ).data;
     assert.notEqual(second.puzzle.id, first.puzzle.id);
-    assert.equal((await call('/api/puzzles/random', 'other')).data.puzzle, null);
+    assert.equal(
+      (await call('/api/puzzles/random', 'other')).data.puzzle,
+      null,
+    );
     const original = app.store.db
       .prepare('SELECT due_at,interval_days FROM puzzles WHERE id=?')
       .get('r0');
-    const run = (await call('/api/puzzles/r0/start', 'tester', { mode: 'random' })).data;
+    const run = (
+      await call('/api/puzzles/r0/start', 'tester', { mode: 'random' })
+    ).data;
     assert.equal(run.mode, 'random');
     await call('/api/puzzles/r0/solution', 'tester', { runId: run.runId });
     assert.deepEqual(
-      app.store.db.prepare('SELECT due_at,interval_days FROM puzzles WHERE id=?').get('r0'),
+      app.store.db
+        .prepare('SELECT due_at,interval_days FROM puzzles WHERE id=?')
+        .get('r0'),
       original,
     );
     assert.equal((await call('/api/puzzles')).data.random.attempts, 1);

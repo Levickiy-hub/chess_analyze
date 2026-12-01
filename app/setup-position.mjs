@@ -1,12 +1,15 @@
 import { Chess } from 'chess.js';
 
 export function setupPosition(fen) {
-  if (typeof fen !== 'string' || fen.length > 200) throw new Error('Введите FEN позиции.');
+  if (typeof fen !== 'string' || fen.length > 200)
+    throw new Error('Введите FEN позиции.');
   let board;
   try {
     board = new Chess(fen);
   } catch {
-    throw new Error('Некорректная FEN: нужны оба короля, допустимые фигуры и шесть полей.');
+    throw new Error(
+      'Некорректная FEN: нужны оба короля, допустимые фигуры и шесть полей.',
+    );
   }
   const pieces = board.board().flat().filter(Boolean),
     kings = pieces.filter((p) => p.type === 'k');

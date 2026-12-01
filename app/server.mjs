@@ -14,7 +14,11 @@ import { openingProgress, saveOpeningProgress } from './opening-progress.mjs';
 import { openingStudy } from './opening-study.mjs';
 import { openingTheory } from './opening-theory.mjs';
 import { startLearning, learningReport, learningAction } from './learning.mjs';
-import { practiceAction, practiceDashboard, randomPracticePuzzle } from './practice.mjs';
+import {
+  practiceAction,
+  practiceDashboard,
+  randomPracticePuzzle,
+} from './practice.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,7 +54,8 @@ async function body(req) {
     size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 8 * 1024 * 1024) throw new Error('Размер запроса превышает 8 MB.');
+    if (size > 8 * 1024 * 1024)
+      throw new Error('Размер запроса превышает 8 MB.');
     text += chunk;
   }
   try {
@@ -135,7 +140,11 @@ export function createApplication({
           ['hash', 16, 256],
         ])
           if (input[key] !== undefined) {
-            if (!Number.isInteger(input[key]) || input[key] < min || input[key] > max)
+            if (
+              !Number.isInteger(input[key]) ||
+              input[key] < min ||
+              input[key] > max
+            )
               throw new Error('Недопустимое значение ' + key);
             allowed[key] = input[key];
           }
@@ -153,7 +162,10 @@ export function createApplication({
         return;
       }
       if (route === '/api/backup' && req.method === 'POST') {
-        const name = 'chess-' + new Date().toISOString().replaceAll(':', '-') + '.sqlite',
+        const name =
+            'chess-' +
+            new Date().toISOString().replaceAll(':', '-') +
+            '.sqlite',
           file = path.join(ROOT, 'data', 'backups', name);
         fs.mkdirSync(path.dirname(file), { recursive: true });
         await backup(store.db, file);
@@ -199,9 +211,10 @@ export function createApplication({
         json(res, 200, saveOpeningProgress(store, profile, await body(req)));
         return;
       }
-      const trainingAction = /^\/api\/(learning|habits)\/([^/]+)\/(pause|resume|complete)$/.exec(
-        route,
-      );
+      const trainingAction =
+        /^\/api\/(learning|habits)\/([^/]+)\/(pause|resume|complete)$/.exec(
+          route,
+        );
       if (trainingAction && req.method === 'POST') {
         json(
           res,
@@ -220,7 +233,11 @@ export function createApplication({
         return;
       }
       if (route === '/api/habits/training' && req.method === 'GET') {
-        json(res, 200, habitTrainingReport(store, profile, Date.now(), opponents));
+        json(
+          res,
+          200,
+          habitTrainingReport(store, profile, Date.now(), opponents),
+        );
         return;
       }
       const habitRefill = /^\/api\/habits\/([^/]+)\/refill$/.exec(route);
@@ -228,7 +245,10 @@ export function createApplication({
         json(
           res,
           201,
-          runner.enqueuePuzzles(profile, { mode: 'habit', trainingId: habitRefill[1] }),
+          runner.enqueuePuzzles(profile, {
+            mode: 'habit',
+            trainingId: habitRefill[1],
+          }),
         );
         return;
       }
@@ -245,21 +265,30 @@ export function createApplication({
             ...input.filter,
             opponentType: opponents,
           }),
-          job = runner.enqueuePuzzles(profile, { mode: 'habit', trainingId: training.id });
+          job = runner.enqueuePuzzles(profile, {
+            mode: 'habit',
+            trainingId: training.id,
+          });
         json(res, 201, { trainingId: training.id, job });
         return;
       }
       if (route === '/api/coach' && req.method === 'GET') {
         store.refresh();
-        const key = 'coach:' + store.revision + ':' + url.searchParams.toString();
+        const key =
+          'coach:' + store.revision + ':' + url.searchParams.toString();
         if (!reportCache.has(key)) {
           if (reportCache.size > 8) reportCache.clear();
-          reportCache.set(key, coachReport(selectGames(store, profile, query), query));
+          reportCache.set(
+            key,
+            coachReport(selectGames(store, profile, query), query),
+          );
         }
         json(res, 200, reportCache.get(key));
         return;
       }
-      const explanationMatch = /^\/api\/games\/([^/]+)\/explanation$/.exec(route);
+      const explanationMatch = /^\/api\/games\/([^/]+)\/explanation$/.exec(
+        route,
+      );
       if (explanationMatch && req.method === 'GET') {
         const game = store.game(decodeURIComponent(explanationMatch[1]));
         if (!game || game.profile !== profile) {
@@ -295,7 +324,9 @@ export function createApplication({
             .map((row) => store.job(row.id)),
         );
         const rows = sortGameRows(
-          games.map((game) => gameListRow(game, analyses.get(game.id), queue.get(game.id))),
+          games.map((game) =>
+            gameListRow(game, analyses.get(game.id), queue.get(game.id)),
+          ),
           sort,
           direction,
         );
@@ -311,7 +342,9 @@ export function createApplication({
         });
         return;
       }
-      const gameMatch = /^\/api\/games\/([^/]+)(?:\/(pgn|versions))?$/.exec(route);
+      const gameMatch = /^\/api\/games\/([^/]+)(?:\/(pgn|versions))?$/.exec(
+        route,
+      );
       if (gameMatch && req.method === 'GET') {
         const game = store.game(decodeURIComponent(gameMatch[1]));
         if (!game || game.profile !== profile) {
@@ -339,11 +372,21 @@ export function createApplication({
           delete game.raw;
           game.theory = openingTheory(game);
           const insights = habitReport(
-            selectGames(store, profile, { format: game.timeClass, opponentType: opponents }),
+            selectGames(store, profile, {
+              format: game.timeClass,
+              opponentType: opponents,
+            }),
             { format: game.timeClass, opponentType: opponents },
           );
           game.habitTags = insights.priorities.flatMap((p) =>
-            habitEntries([game], store.analyses(profile), p.kind, p.format, p.preset, opponents)
+            habitEntries(
+              [game],
+              store.analyses(profile),
+              p.kind,
+              p.format,
+              p.preset,
+              opponents,
+            )
               .filter((e) => e.matches)
               .map((e) => ({
                 ply: e.move.ply,
@@ -360,7 +403,9 @@ export function createApplication({
       if (route === '/api/import' && req.method === 'POST') {
         const input = await body(req);
         if (typeof input.pgn !== 'string') throw new Error('Нужен текст PGN.');
-        const pgns = input.pgn.split(/\n\s*\n(?=\[Event )/).filter((x) => x.trim());
+        const pgns = input.pgn
+          .split(/\n\s*\n(?=\[Event )/)
+          .filter((x) => x.trim());
         let imported = 0;
         const errors = [];
         for (const pgn of pgns) {
@@ -388,7 +433,8 @@ export function createApplication({
           const ids = Array.isArray(input.gameIds)
             ? input.gameIds
             : selectGames(store, profile, query).games.map((g) => g.id);
-          if (ids.length > 100000) throw new Error('Не более 100 000 партий в задании.');
+          if (ids.length > 100000)
+            throw new Error('Не более 100 000 партий в задании.');
           job = runner.enqueueAnalysis(profile, ids, {
             preset: input.preset ?? store.settings().preset,
             mode: input.mode ?? 'pending',
@@ -397,9 +443,11 @@ export function createApplication({
         json(res, 201, job);
         return;
       }
-      const jobMatch = /^\/api\/jobs\/([^/]+)\/(pause|resume|cancel|retry)$/.exec(route);
+      const jobMatch =
+        /^\/api\/jobs\/([^/]+)\/(pause|resume|cancel|retry)$/.exec(route);
       if (jobMatch && req.method === 'POST') {
-        if (store.job(jobMatch[1])?.profile !== profile) throw new Error('Задание не найдено.');
+        if (store.job(jobMatch[1])?.profile !== profile)
+          throw new Error('Задание не найдено.');
         json(res, 200, runner.action(jobMatch[1], jobMatch[2]));
         return;
       }
@@ -440,7 +488,10 @@ export function createApplication({
       }
       if (route === '/api/learning/start' && req.method === 'POST') {
         const input = await body(req),
-          cycle = startLearning(store, profile, { ...input, opponentType: opponents }),
+          cycle = startLearning(store, profile, {
+            ...input,
+            opponentType: opponents,
+          }),
           job = runner.enqueuePuzzles(profile, { opponentType: opponents });
         json(res, 201, { cycle, job });
         return;
@@ -460,17 +511,25 @@ export function createApplication({
         return;
       }
       if (route === '/api/puzzles' && req.method === 'GET') {
-        json(res, 200, practiceDashboard(store, profile, Date.now(), 100, opponents));
+        json(
+          res,
+          200,
+          practiceDashboard(store, profile, Date.now(), 100, opponents),
+        );
         return;
       }
-      const puzzleMatch = /^\/api\/puzzles\/([^/]+)\/(start|attempt|hint|solution|reset)$/.exec(
-        route,
-      );
+      const puzzleMatch =
+        /^\/api\/puzzles\/([^/]+)\/(start|attempt|hint|solution|reset)$/.exec(
+          route,
+        );
       if (puzzleMatch && req.method === 'POST') {
         const puzzle = store.db
           .prepare('SELECT game_id FROM puzzles WHERE id=? AND profile=?')
           .get(puzzleMatch[1], profile);
-        if (!puzzle || !matchesOpponent(store.game(puzzle.game_id, false), opponents))
+        if (
+          !puzzle ||
+          !matchesOpponent(store.game(puzzle.game_id, false), opponents)
+        )
           throw new Error('Задача не входит в выбранный тип соперников.');
         json(
           res,
@@ -493,7 +552,11 @@ export function createApplication({
       const file =
         route === '/vendor/chess.js'
           ? path.join(ROOT, 'node_modules/chess.js/dist/esm/chess.js')
-          : path.join(ROOT, 'public', route === '/' ? 'index.html' : decodeURIComponent(route));
+          : path.join(
+              ROOT,
+              'public',
+              route === '/' ? 'index.html' : decodeURIComponent(route),
+            );
       const root = path.join(ROOT, 'public');
       if (!file.startsWith(root + path.sep) && route !== '/vendor/chess.js') {
         json(res, 403, { error: 'Недопустимый путь.' });
@@ -521,7 +584,9 @@ export function createApplication({
     async close() {
       positionEngine?.close();
       await runner.stop();
-      await new Promise((resolve) => (server.listening ? server.close(resolve) : resolve()));
+      await new Promise((resolve) =>
+        server.listening ? server.close(resolve) : resolve(),
+      );
       store.close();
     },
   };
@@ -541,7 +606,10 @@ export async function start() {
     } catch (error) {
       if (error.code === 'EPERM') alive = true;
     }
-    if (alive) throw new Error('Приложение уже запущено. Откройте существующий локальный адрес.');
+    if (alive)
+      throw new Error(
+        'Приложение уже запущено. Откройте существующий локальный адрес.',
+      );
     fs.unlinkSync(lock);
   }
   const fd = fs.openSync(lock, 'wx');
@@ -549,7 +617,8 @@ export async function start() {
   fs.closeSync(fd);
   const release = () => {
     try {
-      if (fs.readFileSync(lock, 'utf8') === String(process.pid)) fs.unlinkSync(lock);
+      if (fs.readFileSync(lock, 'utf8') === String(process.pid))
+        fs.unlinkSync(lock);
     } catch {}
   };
   process.once('exit', release);

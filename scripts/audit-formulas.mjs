@@ -7,11 +7,13 @@ import { coachReport } from '../app/coach.mjs';
 import { selectGames } from '../app/analytics.mjs';
 
 const filename = path.resolve(process.argv[2] ?? 'data/chess.sqlite');
-if (!fs.existsSync(filename)) throw new Error('База для проверки не найдена: ' + filename);
+if (!fs.existsSync(filename))
+  throw new Error('База для проверки не найдена: ' + filename);
 const store = new Store(filename);
 const output = { checkedAt: new Date().toISOString(), profiles: [] };
 function finiteTree(value, key = 'report') {
-  if (typeof value === 'number') assert.ok(Number.isFinite(value), 'Non-finite value: ' + key);
+  if (typeof value === 'number')
+    assert.ok(Number.isFinite(value), 'Non-finite value: ' + key);
   else if (value && typeof value === 'object')
     for (const [k, v] of Object.entries(value)) finiteTree(v, key + '.' + k);
 }
@@ -21,7 +23,10 @@ try {
       games = store.games(p.username),
       analyses = store.analyses(p.username);
     assert.equal(r.sample, games.length);
-    assert.equal(r.summary.wins + r.summary.draws + r.summary.losses + r.summary.unknown, r.sample);
+    assert.equal(
+      r.summary.wins + r.summary.draws + r.summary.losses + r.summary.unknown,
+      r.sample,
+    );
     for (const key of [
       'formats',
       'colors',
@@ -53,7 +58,10 @@ try {
     }
     function checkNode(node) {
       assert.ok(node.wins + node.draws <= node.games);
-      assert.ok(Object.values(node.children).reduce((n, c) => n + c.games, 0) <= node.games);
+      assert.ok(
+        Object.values(node.children).reduce((n, c) => n + c.games, 0) <=
+          node.games,
+      );
       for (const c of Object.values(node.children)) checkNode(c);
     }
     checkNode(r.tree);
@@ -64,11 +72,13 @@ try {
         assert.ok(s.n >= s.minSample);
         assert.ok(s.games >= s.minGames);
       }
-      if (s.errors !== undefined) assert.ok(s.blunders <= s.errors && s.errors <= s.n);
+      if (s.errors !== undefined)
+        assert.ok(s.blunders <= s.errors && s.errors <= s.n);
     }
     const coach = coachReport(selectGames(store, p.username));
     finiteTree(coach);
-    for (const pattern of coach.patterns) assert.ok(pattern.count <= pattern.denominator);
+    for (const pattern of coach.patterns)
+      assert.ok(pattern.count <= pattern.denominator);
     let gradesChanged = 0,
       forksRemoved = 0,
       invalidatedPositions = 0;
@@ -79,9 +89,15 @@ try {
       invalidatedPositions += a.invalidatedPositions ?? 0;
       a.moves.forEach((m, i) => {
         const old = raw.moves[i];
-        if (old.category !== m.category || Boolean(old.missedMate) !== Boolean(m.missedMate))
+        if (
+          old.category !== m.category ||
+          Boolean(old.missedMate) !== Boolean(m.missedMate)
+        )
           gradesChanged++;
-        if (old.motifs?.includes('fork-candidate') && !m.motifs.includes('fork-candidate'))
+        if (
+          old.motifs?.includes('fork-candidate') &&
+          !m.motifs.includes('fork-candidate')
+        )
           forksRemoved++;
       });
     }
@@ -102,7 +118,10 @@ try {
     });
   }
   if (process.argv[3])
-    fs.writeFileSync(path.resolve(process.argv[3]), JSON.stringify(output, null, 2) + '\n');
+    fs.writeFileSync(
+      path.resolve(process.argv[3]),
+      JSON.stringify(output, null, 2) + '\n',
+    );
   console.log(JSON.stringify(output, null, 2));
 } finally {
   store.close();

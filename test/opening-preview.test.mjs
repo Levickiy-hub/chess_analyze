@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { openingPreviewPosition, previewPlacement } from '../public/opening-preview.mjs';
+import {
+  openingPreviewPosition,
+  previewPlacement,
+} from '../public/opening-preview.mjs';
 function fixture(lines) {
   const root = { san: 'Начальная позиция', children: {} };
   for (const moves of lines) {
@@ -53,15 +56,30 @@ test('preview respects castling and en passant while retaining the correct from 
 });
 test('floating preview flips sides and stays inside the viewport near its edges', () => {
   const viewport = { width: 800, height: 600 },
-    a = previewPlacement({ left: 100, right: 264, top: 150, height: 100 }, 240, 270, viewport);
+    a = previewPlacement(
+      { left: 100, right: 264, top: 150, height: 100 },
+      240,
+      270,
+      viewport,
+    );
   assert.equal(a.left, 276);
-  const b = previewPlacement({ left: 650, right: 790, top: 550, height: 100 }, 240, 270, viewport);
+  const b = previewPlacement(
+    { left: 650, right: 790, top: 550, height: 100 },
+    240,
+    270,
+    viewport,
+  );
   assert.equal(b.left, 398);
   assert.ok(b.top + 270 <= 588);
-  const c = previewPlacement({ left: 8, right: 172, top: 0, height: 100 }, 240, 270, {
-    width: 320,
-    height: 400,
-  });
+  const c = previewPlacement(
+    { left: 8, right: 172, top: 0, height: 100 },
+    240,
+    270,
+    {
+      width: 320,
+      height: 400,
+    },
+  );
   assert.ok(c.left >= 12 && c.left + 240 <= 308);
   assert.ok(c.top >= 12);
 });

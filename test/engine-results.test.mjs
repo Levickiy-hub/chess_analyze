@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { UciEngine, analyzeGame, analyzeClassifiablePosition } from '../app/engine.mjs';
+import {
+  UciEngine,
+  analyzeGame,
+  analyzeClassifiablePosition,
+} from '../app/engine.mjs';
 import { normalizeGame } from '../app/domain.mjs';
 
 async function search(messages, { multiPV = 1, fen = new Chess().fen() } = {}) {
@@ -64,9 +68,12 @@ test('MultiPV returns a completed iteration with distinct moves and matching dep
 test('bounds without a completed score stay bounds with correct black POV', async () => {
   const board = new Chess();
   board.move('e4');
-  const r = await search(['info depth 8 score cp 25 lowerbound pv e7e5', 'bestmove e7e5'], {
-    fen: board.fen(),
-  });
+  const r = await search(
+    ['info depth 8 score cp 25 lowerbound pv e7e5', 'bestmove e7e5'],
+    {
+      fen: board.fen(),
+    },
+  );
   assert.equal(r.score.value, -25);
   assert.equal(r.score.bound, 'upperbound');
 });
@@ -86,7 +93,10 @@ test('an interrupted MultiPV rank change cannot duplicate a root move', async ()
 });
 
 test('reanalysis refreshes bounded cache entries even from the corrected parser', async () => {
-  const game = normalizeGame({ pgn: '[White "tester"]\n[Black "other"]\n\n1. e4 *' }, 'tester');
+  const game = normalizeGame(
+    { pgn: '[White "tester"]\n[Black "other"]\n\n1. e4 *' },
+    'tester',
+  );
   const oldInit = UciEngine.prototype.init,
     oldSend = UciEngine.prototype.send;
   let calls = 0,
@@ -108,7 +118,12 @@ test('reanalysis refreshes bounded cache entries even from the corrected parser'
             score: { kind: 'cp', value: 70 },
             lines: [{ bound: 'lowerbound' }],
           }
-        : { score: { kind: 'cp', value: 20 }, depth: 8, bestMove: 'e7e5', lines: [] },
+        : {
+            score: { kind: 'cp', value: 20 },
+            depth: 8,
+            bestMove: 'e7e5',
+            lines: [],
+          },
     cachePut: () => writes++,
   };
   try {
@@ -164,7 +179,10 @@ test('exact and terminal scores need no retry; exhausted bounds stay unknown', a
   assert.equal(calls, 1);
   assert.equal(exact.scoreAttempts, 1);
   const bounded = {
-    analyze: async () => ({ score: { kind: 'cp', value: 70, bound: 'upperbound' }, lines: [] }),
+    analyze: async () => ({
+      score: { kind: 'cp', value: 70, bound: 'upperbound' },
+      lines: [],
+    }),
   };
   const result = await analyzeClassifiablePosition(bounded, 'test', {});
   assert.equal(result.scoreAttempts, 3);

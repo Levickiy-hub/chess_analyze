@@ -85,7 +85,11 @@ test('invalid moves and invalid PVs do not leave partially changed trees', () =>
 });
 
 test('castling, en passant and promotion survive branch navigation', () => {
-  const castle = new ReviewTree(game('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 *'), Chess, 6);
+  const castle = new ReviewTree(
+    game('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 *'),
+    Chess,
+    6,
+  );
   castle.play('e1g1');
   assert.equal(castle.board().get('f1').type, 'r');
   const castled = castle.current.fen;
@@ -116,7 +120,10 @@ test('PGN export represents current hypothetical line and respects initial FEN a
   assert.deepEqual(board.history(), ['e4', 'e5', 'd4']);
   assert.equal(board.getHeaders().Result, '*');
   assert.equal(g.headers.Result, '1-0');
-  const custom = game('20... Kf7 *', '[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/4P3/4K3 b - - 0 20"]\n'),
+  const custom = game(
+      '20... Kf7 *',
+      '[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/4P3/4K3 b - - 0 20"]\n',
+    ),
     line = new ReviewTree(custom, Chess);
   line.play('e8d7');
   const replay = new Chess();
@@ -142,11 +149,23 @@ test('repetition history is retained, with optional claims and mandatory draws d
 test('position API input validates complete history before engine execution', () => {
   const board = new Chess();
   board.move('e4');
-  const request = { fen: board.fen(), initialFen: new Chess().fen(), moves: ['e2e4'] };
+  const request = {
+    fen: board.fen(),
+    initialFen: new Chess().fen(),
+    moves: ['e2e4'],
+  };
   assert.equal(positionRequest(request).fen, board.fen());
   assert.equal(positionRequest({ fen: board.fen() }).fen, board.fen());
-  assert.throws(() => positionRequest({ ...request, moves: ['d2d4'] }), /не соответствует/);
+  assert.throws(
+    () => positionRequest({ ...request, moves: ['d2d4'] }),
+    /не соответствует/,
+  );
   assert.throws(() => positionRequest({ ...request, moves: ['e2e5'] }));
-  assert.throws(() => positionRequest({ ...request, moves: Array(2049).fill('e2e4') }));
-  assert.throws(() => positionRequest({ fen: board.fen(), moves: ['e2e4'] }), /начальная FEN/);
+  assert.throws(() =>
+    positionRequest({ ...request, moves: Array(2049).fill('e2e4') }),
+  );
+  assert.throws(
+    () => positionRequest({ fen: board.fen(), moves: ['e2e4'] }),
+    /начальная FEN/,
+  );
 });

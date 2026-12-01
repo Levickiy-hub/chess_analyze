@@ -37,8 +37,17 @@ function fixture() {
     motifs: [],
   };
   s.db
-    .prepare('INSERT INTO puzzles(id,game_id,profile,ply,data,due_at) VALUES(?,?,?,?,?,?)')
-    .run('p', game.id, 'tester', 1, JSON.stringify(p), new Date(now - 1000).toISOString());
+    .prepare(
+      'INSERT INTO puzzles(id,game_id,profile,ply,data,due_at) VALUES(?,?,?,?,?,?)',
+    )
+    .run(
+      'p',
+      game.id,
+      'tester',
+      1,
+      JSON.stringify(p),
+      new Date(now - 1000).toISOString(),
+    );
   return { s, game };
 }
 const begin = (s) => practiceAction(s, 'tester', 'p', 'start', {}, now).runId;
@@ -89,7 +98,14 @@ test('wrong attempts and viewing the solution cause a short repetition; early pr
   const { s } = fixture();
   try {
     let run = begin(s);
-    practiceAction(s, 'tester', 'p', 'attempt', { runId: run, moves: ['d2d4'] }, now);
+    practiceAction(
+      s,
+      'tester',
+      'p',
+      'attempt',
+      { runId: run, moves: ['d2d4'] },
+      now,
+    );
     const r = solve(s, run);
     assert.equal(r.clean, false);
     run = begin(s);
@@ -98,11 +114,20 @@ test('wrong attempts and viewing the solution cause a short repetition; early pr
     assert.equal(early.interval, 0);
     assert.equal(early.dueAt, r.dueAt);
     run = begin(s);
-    const shown = practiceAction(s, 'tester', 'p', 'solution', { runId: run }, now);
+    const shown = practiceAction(
+      s,
+      'tester',
+      'p',
+      'solution',
+      { runId: run },
+      now,
+    );
     assert.equal(shown.clean, false);
     assert.equal(shown.assisted, true);
     assert.deepEqual(shown.review.solution, ['e2e4', 'e7e5', 'g1f3', 'b8c6']);
-    assert.deepEqual(practiceDashboard(s, 'tester', now + 600001).repeatQueue, ['p']);
+    assert.deepEqual(practiceDashboard(s, 'tester', now + 600001).repeatQueue, [
+      'p',
+    ]);
   } finally {
     s.close();
   }
@@ -157,7 +182,10 @@ test('queue hides solutions and future tasks; profiles and server-side prefixes 
     assert.equal(dashboard.puzzles[0].solution, undefined);
     assert.equal(dashboard.puzzles[0].fullLine, undefined);
     assert.deepEqual(dashboard.queue, ['p']);
-    assert.throws(() => practiceAction(s, 'other', 'p', 'hint', { runId: run }, now), /не найдена/);
+    assert.throws(
+      () => practiceAction(s, 'other', 'p', 'hint', { runId: run }, now),
+      /не найдена/,
+    );
     assert.throws(
       () =>
         practiceAction(
@@ -181,7 +209,11 @@ test('learning freezes baseline, excludes old imports, and requires enough new g
   const { s, game } = fixture();
   try {
     const cp = (v) => ({ kind: 'cp', value: v, pov: 'white' }),
-      positions = game.moves.map(() => ({ score: cp(0), depth: 12, lines: [] }));
+      positions = game.moves.map(() => ({
+        score: cp(0),
+        depth: 12,
+        lines: [],
+      }));
     positions.push({ score: cp(0), depth: 12, lines: [] });
     positions[1].score = cp(-200);
     s.putAnalysis(
@@ -190,7 +222,10 @@ test('learning freezes baseline, excludes old imports, and requires enough new g
     );
     const cycle = startLearning(s, 'tester', { format: 'rapid' }, now);
     assert.equal(cycle.baseline.errors, 1);
-    assert.equal(startLearning(s, 'tester', { format: 'blitz' }, now).id, cycle.id);
+    assert.equal(
+      startLearning(s, 'tester', { format: 'blitz' }, now).id,
+      cycle.id,
+    );
     s.importGame(
       {
         uuid: 'imported-old',
@@ -219,10 +254,21 @@ test('learning freezes baseline, excludes old imports, and requires enough new g
     assert.deepEqual(r.cycle.baseline, cycle.baseline);
     assert.equal(learningReport(s, 'other', now).cycle, null);
     assert.equal(r.baselineReady, false);
-    assert.throws(() => startLearning(s, 'tester', { restart: 'yes' }, now), /параметр/);
-    const next = startLearning(s, 'tester', { restart: true, format: 'rapid' }, now + day);
+    assert.throws(
+      () => startLearning(s, 'tester', { restart: 'yes' }, now),
+      /параметр/,
+    );
+    const next = startLearning(
+      s,
+      'tester',
+      { restart: true, format: 'rapid' },
+      now + day,
+    );
     assert.notEqual(next.id, cycle.id);
-    assert.equal(s.db.prepare('SELECT count(*) n FROM learning_cycles').get().n, 2);
+    assert.equal(
+      s.db.prepare('SELECT count(*) n FROM learning_cycles').get().n,
+      2,
+    );
     assert.equal(learningCandidates(s, 'tester', cycle)[0]?.game.id, undefined); // Existing puzzle is not duplicated.
   } finally {
     s.close();
@@ -248,7 +294,10 @@ test('balanced position denominator excludes bounds, decided games and opponents
     m(0, 200, 'b'),
     { ...m(0, 200), before: { kind: 'cp', value: 0, bound: 'upperbound' } },
   ];
-  const r = learningSample([g], new Map([['g', { source: 'verified', moves }]]));
+  const r = learningSample(
+    [g],
+    new Map([['g', { source: 'verified', moves }]]),
+  );
   assert.equal(r.evaluated, 1);
   assert.equal(r.errors, 1);
 });

@@ -6,7 +6,10 @@ export function openingPosition(fen) {
   const normalized = setupPosition(fen),
     key = normalized.split(' ').slice(0, 4).join(' ');
   const book = (reference ??= JSON.parse(
-    fs.readFileSync(new URL('../resources/chess-openings/book.json', import.meta.url), 'utf8'),
+    fs.readFileSync(
+      new URL('../resources/chess-openings/book.json', import.meta.url),
+      'utf8',
+    ),
   ));
   const refs = book.positions?.[key] ?? [],
     catalogue = book.catalogue ?? [];

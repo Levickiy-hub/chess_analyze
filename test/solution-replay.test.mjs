@@ -22,13 +22,18 @@ test('solution replay shows both sides and can return to the original position',
 test('autoplay stops on navigation and ignores a stale timer callback', () => {
   const timers = new Map();
   let id = 0;
-  const r = new SolutionReplay(Chess, new Chess().fen(), ['e2e4', 'e7e5', 'g1f3'], {
-    schedule: (fn) => {
-      timers.set(++id, fn);
-      return id;
+  const r = new SolutionReplay(
+    Chess,
+    new Chess().fen(),
+    ['e2e4', 'e7e5', 'g1f3'],
+    {
+      schedule: (fn) => {
+        timers.set(++id, fn);
+        return id;
+      },
+      cancel: (key) => timers.delete(key),
     },
-    cancel: (key) => timers.delete(key),
-  });
+  );
   r.play();
   assert.equal(r.index, 1);
   assert.equal(r.playing, true);
@@ -64,11 +69,20 @@ test('replay supports castling, en passant, promotion and black-to-move position
   r.go(7);
   assert.equal(r.board().get('g1').type, 'k');
   assert.equal(r.board().get('f1').type, 'r');
-  const ep = new SolutionReplay(Chess, new Chess().fen(), ['e2e4', 'a7a6', 'e4e5', 'd7d5', 'e5d6']);
+  const ep = new SolutionReplay(Chess, new Chess().fen(), [
+    'e2e4',
+    'a7a6',
+    'e4e5',
+    'd7d5',
+    'e5d6',
+  ]);
   ep.go(5);
   assert.equal(ep.board().get('d5'), undefined);
   assert.equal(ep.board().get('d6').color, 'w');
-  const promotion = new SolutionReplay(Chess, '7k/P7/8/8/8/8/8/7K w - - 0 1', ['a7a8q', 'h8g7']);
+  const promotion = new SolutionReplay(Chess, '7k/P7/8/8/8/8/8/7K w - - 0 1', [
+    'a7a8q',
+    'h8g7',
+  ]);
   promotion.go(2);
   assert.equal(promotion.board().get('a8').type, 'q');
   const b = new Chess();
@@ -79,7 +93,9 @@ test('replay supports castling, en passant, promotion and black-to-move position
 });
 
 test('invalid or missing solutions are never partially displayed', () => {
-  assert.throws(() => new SolutionReplay(Chess, new Chess().fen(), ['e2e4', 'a1a8']));
+  assert.throws(
+    () => new SolutionReplay(Chess, new Chess().fen(), ['e2e4', 'a1a8']),
+  );
   assert.throws(() => new SolutionReplay(Chess, new Chess().fen(), []));
   assert.throws(() => new SolutionReplay(Chess, new Chess().fen(), ['<img>']));
 });

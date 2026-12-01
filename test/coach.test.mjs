@@ -22,13 +22,21 @@ function seed(store, n = 6, source = 'verified', format = 'rapid') {
     );
     const cp = (value) => ({ score: { kind: 'cp', value } });
     const positions = [
-      { ...cp(100), bestMove: 'e2e4', depth: 12, lines: [{ pv: ['e2e4', 'e7e5', 'g1f3'] }] },
+      {
+        ...cp(100),
+        bestMove: 'e2e4',
+        depth: 12,
+        lines: [{ pv: ['e2e4', 'e7e5', 'g1f3'] }],
+      },
       cp(-100),
       cp(-100),
       { score: { kind: 'mate', value: -1, winner: 'b' } },
       { score: { kind: 'mate', value: 0, winner: 'b' } },
     ];
-    const analysis = finishAnalysis(game, positions, { source, preset: 'quick' });
+    const analysis = finishAnalysis(game, positions, {
+      source,
+      preset: 'quick',
+    });
     store.putAnalysis(game.id, analysis);
     games.push({ ...game, analysis });
   }
@@ -48,11 +56,16 @@ test('coach finds repeated own mistakes, links real plies and preserves coverage
     assert.equal(r.errors, 12);
     assert.ok(
       r.patterns.some(
-        (p) => p.id === 'opening' && p.games === 6 && p.count === 12 && p.denominator === 12,
+        (p) =>
+          p.id === 'opening' &&
+          p.games === 6 &&
+          p.count === 12 &&
+          p.denominator === 12,
       ),
     );
     for (const p of r.patterns)
-      for (const e of p.examples) assert.equal(store.game(e.gameId).moves[e.ply - 1].san, e.san);
+      for (const e of p.examples)
+        assert.equal(store.game(e.gameId).moves[e.ply - 1].san, e.san);
     assert.equal(r.plan.length, 7);
     assert.ok(r.plan.every((d) => d.minutes === 15));
     assert.match(r.exportText, /FEN|fen/);
@@ -91,7 +104,10 @@ test('coach respects recovered opt-out and separates sources and formats in prog
     const included = report(store, { includeRecovered: 'true' });
     assert.equal(included.progress.length, 3);
     assert.ok(included.warnings.some((w) => w.includes('предварительная')));
-    const excluded = report(store, { includeRecovered: 'false', format: 'rapid' });
+    const excluded = report(store, {
+      includeRecovered: 'false',
+      format: 'rapid',
+    });
     assert.equal(excluded.coverage.recovered, 20);
     assert.equal(excluded.coverage.used, 20);
     assert.equal(excluded.progress.length, 1);
@@ -134,8 +150,11 @@ test('coach UI escapes imported names and commentary', () => {
     const html = coachHTML(r, [1]);
     assert.ok(!html.includes('<script>'));
     assert.ok(!html.includes('<img src=x'));
-    assert.match(html, /data-coach-day="1" checked/);
-    assert.match(explanationHTML({ available: false, text: '<script>' }), /&lt;script&gt;/);
+    assert.match(html, /data-coach-day="1"\s+checked/);
+    assert.match(
+      explanationHTML({ available: false, text: '<script>' }),
+      /&lt;script&gt;/,
+    );
   } finally {
     store.close();
   }
@@ -156,9 +175,18 @@ test('coach HTTP endpoints isolate profiles, validate plies and create no jobs',
     assert.equal((await get(path + '?profile=tester&ply=1')).body.best, 'e4');
     assert.equal((await get(path + '?profile=another&ply=1')).status, 404);
     assert.equal((await get(path + '?profile=tester&ply=0')).status, 400);
-    assert.equal((await get('/api/coach?profile=tester')).body.coverage.used, 6);
-    assert.equal((await get('/api/coach?profile=another')).body.coverage.total, 0);
-    assert.equal((await get('/api/coach?profile=tester&format=blitz')).body.evaluated, 0);
+    assert.equal(
+      (await get('/api/coach?profile=tester')).body.coverage.used,
+      6,
+    );
+    assert.equal(
+      (await get('/api/coach?profile=another')).body.coverage.total,
+      0,
+    );
+    assert.equal(
+      (await get('/api/coach?profile=tester&format=blitz')).body.evaluated,
+      0,
+    );
     assert.equal(app.store.jobs('tester').length, 0);
   } finally {
     await app.close();

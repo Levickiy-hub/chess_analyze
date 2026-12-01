@@ -1,16 +1,31 @@
 import { expectation, sustainedAdvantage } from './domain.mjs';
 // Descriptive indices, not calibrated estimates of playing strength.
 const round = (n) => (Number.isFinite(n) ? Math.round(n * 100) / 100 : null);
-const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+const mean = (xs) =>
+  xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
 const ownCP = (s, color) =>
-  s?.kind === 'cp' && Number.isFinite(s.value) ? s.value * (color === 'w' ? 1 : -1) : null;
+  s?.kind === 'cp' && Number.isFinite(s.value)
+    ? s.value * (color === 'w' ? 1 : -1)
+    : null;
 const bands = {
-  balanced: { label: 'Равные позиции · −2…+2', accept: (cp) => cp >= -200 && cp <= 200 },
-  ahead: { label: 'Лучшие позиции · +2…+5', accept: (cp) => cp > 200 && cp <= 500 },
-  behind: { label: 'Худшие позиции · −5…−2', accept: (cp) => cp >= -500 && cp < -200 },
+  balanced: {
+    label: 'Равные позиции · −2…+2',
+    accept: (cp) => cp >= -200 && cp <= 200,
+  },
+  ahead: {
+    label: 'Лучшие позиции · +2…+5',
+    accept: (cp) => cp > 200 && cp <= 500,
+  },
+  behind: {
+    label: 'Худшие позиции · −5…−2',
+    accept: (cp) => cp >= -500 && cp < -200,
+  },
 };
 export function centipawnLoss(m) {
-  if (expectation(m.before, m.color) === null || expectation(m.scoreAfter, m.color) === null)
+  if (
+    expectation(m.before, m.color) === null ||
+    expectation(m.scoreAfter, m.color) === null
+  )
     return null;
   if (m.isBest) return 0;
   if (m.before.kind === 'mate')
@@ -19,7 +34,8 @@ export function centipawnLoss(m) {
         ? 0
         : 300
       : null;
-  if (m.scoreAfter.kind === 'mate') return m.scoreAfter.winner === m.color ? 0 : 300;
+  if (m.scoreAfter.kind === 'mate')
+    return m.scoreAfter.winner === m.color ? 0 : 300;
   const before = ownCP(m.before, m.color),
     after = ownCP(m.scoreAfter, m.color);
   return before === null || after === null ? null : Math.max(0, before - after);
@@ -48,7 +64,10 @@ const specs = [
     'Защита',
     (m) => {
       const cp = ownCP(m.before, m.color);
-      return (cp !== null && cp < -50) || (m.features?.[m.color]?.kingDanger ?? 0) >= 3;
+      return (
+        (cp !== null && cp < -50) ||
+        (m.features?.[m.color]?.kingDanger ?? 0) >= 3
+      );
     },
     'До хода оценка хуже −0,5 пешки или атакованы ≥3 полей в зоне своего короля; применяется выбранный диапазон оценок.',
   ],
@@ -62,7 +81,10 @@ const specs = [
     'time',
     'Игра в цейтноте',
     (m) =>
-      m.format !== 'daily' && m.clockEligible !== false && Number.isFinite(m.clock) && m.clock < 30,
+      m.format !== 'daily' &&
+      m.clockEligible !== false &&
+      Number.isFinite(m.clock) &&
+      m.clock < 30,
     'Известный остаток после хода <30 секунд в поддерживаемом live-контроле. Это качество решений в цейтноте, а не оценка всего управления временем.',
   ],
   [
@@ -97,10 +119,14 @@ function measure(items) {
     errors: items.filter((x) => x.loss >= 150).length,
     blunders: items.filter((x) => x.loss >= 300).length,
     errorRate: round(
-      items.length ? (100 * items.filter((x) => x.loss >= 150).length) / items.length : null,
+      items.length
+        ? (100 * items.filter((x) => x.loss >= 150).length) / items.length
+        : null,
     ),
     blunderRate: round(
-      items.length ? (100 * items.filter((x) => x.loss >= 300).length) / items.length : null,
+      items.length
+        ? (100 * items.filter((x) => x.loss >= 300).length) / items.length
+        : null,
     ),
   };
 }
@@ -117,12 +143,17 @@ function timeAvailability({
   band,
 }) {
   const raw = cohort.flatMap((g) =>
-    (g.moves ?? analyses.get(g.id)?.moves ?? []).filter((m) => m.color === g.color),
+    (g.moves ?? analyses.get(g.id)?.moves ?? []).filter(
+      (m) => m.color === g.color,
+    ),
   );
   const clocks = raw.filter((m) => Number.isFinite(m.clock)),
     pressure = clocks.filter((m) => m.clock < 30);
   const eligible = (m) =>
-    m.format !== 'daily' && m.clockEligible !== false && Number.isFinite(m.clock) && m.clock < 30;
+    m.format !== 'daily' &&
+    m.clockEligible !== false &&
+    Number.isFinite(m.clock) &&
+    m.clock < 30;
   const matched = moves.filter(eligible),
     rated = evaluated.filter(eligible);
   const minimum = clocks.length
@@ -138,7 +169,13 @@ function timeAvailability({
     selectedGames: stats.games,
     minimumClock: minimum,
   };
-  const make = (code, title, message, hint = '') => ({ code, title, message, hint, ...counts });
+  const make = (code, title, message, hint = '') => ({
+    code,
+    title,
+    message,
+    hint,
+    ...counts,
+  });
   if (!cohort.length)
     return make(
       'no_games',
@@ -217,8 +254,12 @@ export function buildSkillProfile({
   filter = {},
 }) {
   const formats = [...new Set(games.map((g) => g.timeClass))];
-  const format = filter.format || (formats.includes('rapid') ? 'rapid' : (formats[0] ?? null));
-  const window = ['50', '100', '200', 'all'].includes(String(filter.skillWindow))
+  const format =
+    filter.format ||
+    (formats.includes('rapid') ? 'rapid' : (formats[0] ?? null));
+  const window = ['50', '100', '200', 'all'].includes(
+    String(filter.skillWindow),
+  )
     ? String(filter.skillWindow)
     : '100';
   const band = bands[filter.skillBand] ? filter.skillBand : 'balanced';
@@ -227,21 +268,27 @@ export function buildSkillProfile({
     .slice()
     .sort((a, b) => (b.end ?? 0) - (a.end ?? 0) || a.id.localeCompare(b.id));
   const recent = window === 'all' ? pool : pool.slice(0, Number(window));
-  const previous = window === 'all' ? [] : pool.slice(Number(window), 2 * Number(window));
+  const previous =
+    window === 'all' ? [] : pool.slice(Number(window), 2 * Number(window));
   const minMoves = Math.max(30, minSample),
     minGames = 5;
   const calculate = (cohort) => {
     const ids = new Set(cohort.map((g) => g.id));
     const moves = playerMoves.filter((m) => ids.has(m.gameId));
-    const all = moves.map((m) => ({ ...m, loss: centipawnLoss(m) })).filter((m) => m.loss !== null);
+    const all = moves
+      .map((m) => ({ ...m, loss: centipawnLoss(m) }))
+      .filter((m) => m.loss !== null);
     const make = (key, label, predicate, selection) => {
       const context = all.filter(predicate),
-        selected = context.filter((m) => bands[band].accept(ownCP(m.before, m.color) ?? Infinity)),
+        selected = context.filter((m) =>
+          bands[band].accept(ownCP(m.before, m.color) ?? Infinity),
+        ),
         stats = measure(selected);
       return {
         key,
         label,
-        value: stats.n >= minMoves && stats.games >= minGames ? stats.index : null,
+        value:
+          stats.n >= minMoves && stats.games >= minGames ? stats.index : null,
         ...stats,
         unit: 'ходов',
         minSample: minMoves,
@@ -266,7 +313,11 @@ export function buildSkillProfile({
         bands: Object.entries(bands).map(([key, b]) => ({
           key,
           label: b.label,
-          ...measure(context.filter((m) => b.accept(ownCP(m.before, m.color) ?? Infinity))),
+          ...measure(
+            context.filter((m) =>
+              b.accept(ownCP(m.before, m.color) ?? Infinity),
+            ),
+          ),
         })),
         excluded: context.length - selected.length,
         provisional: selected.some((m) => m.source === 'recovered'),
@@ -292,7 +343,10 @@ export function buildSkillProfile({
     skills.push({
       key: 'conversion',
       label: 'Реализация преимущества',
-      value: reached.length >= Math.max(5, minSample) ? round((100 * wins) / reached.length) : null,
+      value:
+        reached.length >= Math.max(5, minSample)
+          ? round((100 * wins) / reached.length)
+          : null,
       n: reached.length,
       games: reached.length,
       unit: 'партий',
@@ -303,7 +357,9 @@ export function buildSkillProfile({
         'Тот же период и формат: партии с известным результатом и перевесом ≥+2 до двух последовательных собственных ходов (либо мат в пользу игрока). Диапазон позиций радара не применяется. При фильтре отдельных ходов оценка реализации отключена.',
       formula:
         '100 × победы / (победы + ничьи + поражения) после устойчивого перевеса. Ничья не считается реализацией победы. Это доля побед, не индекс потери оценки.',
-      provisional: reached.some((g) => analyses.get(g.id)?.source === 'recovered'),
+      provisional: reached.some(
+        (g) => analyses.get(g.id)?.source === 'recovered',
+      ),
       bands: [],
       examples: reached
         .filter((g) => g.outcome !== 'win')
@@ -314,7 +370,9 @@ export function buildSkillProfile({
   };
   const skills = calculate(recent),
     previousSkills =
-      previous.length === recent.length && recent.length > 0 ? calculate(previous) : [];
+      previous.length === recent.length && recent.length > 0
+        ? calculate(previous)
+        : [];
   return {
     version: 'skill-loss-v2',
     format,

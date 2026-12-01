@@ -1,9 +1,16 @@
 import https from 'node:https';
 import { username } from './domain.mjs';
 
-export function secureJSON(url, { headers = {}, signal, allowedHosts = ['api.chess.com'] } = {}) {
+export function secureJSON(
+  url,
+  { headers = {}, signal, allowedHosts = ['api.chess.com'] } = {},
+) {
   const parsed = new URL(url);
-  if (parsed.protocol !== 'https:' || !allowedHosts.includes(parsed.hostname) || parsed.port)
+  if (
+    parsed.protocol !== 'https:' ||
+    !allowedHosts.includes(parsed.hostname) ||
+    parsed.port
+  )
     throw new Error('Недопустимый URL внешнего сервиса.');
   return new Promise((resolve, reject) => {
     const req = https.request(
@@ -13,7 +20,8 @@ export function secureJSON(url, { headers = {}, signal, allowedHosts = ['api.che
         rejectUnauthorized: true,
         headers: {
           Accept: 'application/json',
-          'User-Agent': 'PersonalChessAnalytics/2.0 (local personal chess study)',
+          'User-Agent':
+            'PersonalChessAnalytics/2.0 (local personal chess study)',
           ...headers,
         },
         signal,
@@ -44,7 +52,9 @@ export function secureJSON(url, { headers = {}, signal, allowedHosts = ['api.che
         });
       },
     );
-    req.setTimeout(20000, () => req.destroy(new Error('Истекло время ожидания API.')));
+    req.setTimeout(20000, () =>
+      req.destroy(new Error('Истекло время ожидания API.')),
+    );
     req.on('error', reject);
     req.end();
   });
@@ -55,7 +65,9 @@ export class ChessCom {
     this.request = request;
   }
   async get(url, signal) {
-    const old = this.store.db.prepare('SELECT * FROM http_cache WHERE url=?').get(url),
+    const old = this.store.db
+        .prepare('SELECT * FROM http_cache WHERE url=?')
+        .get(url),
       headers = {};
     if (old?.etag) headers['If-None-Match'] = old.etag;
     if (old?.last_modified) headers['If-Modified-Since'] = old.last_modified;
@@ -66,13 +78,19 @@ export class ChessCom {
         const result = await this.request(url, { headers, signal });
         if (result.status === 304 && old) return JSON.parse(old.data);
         if (result.status === 404)
-          throw Object.assign(new Error('Профиль или архив Chess.com не найден (404).'), {
-            permanent: true,
-          });
+          throw Object.assign(
+            new Error('Профиль или архив Chess.com не найден (404).'),
+            {
+              permanent: true,
+            },
+          );
         if (result.status === 410)
-          throw Object.assign(new Error('Данные Chess.com больше недоступны (410).'), {
-            permanent: true,
-          });
+          throw Object.assign(
+            new Error('Данные Chess.com больше недоступны (410).'),
+            {
+              permanent: true,
+            },
+          );
         if (result.status !== 200) {
           const e = new Error('Chess.com HTTP ' + result.status);
           e.permanent = result.status !== 429 && result.status < 500;
@@ -124,14 +142,18 @@ export class ChessCom {
   }
   async archives(name, signal) {
     const result = await this.get(
-      'https://api.chess.com/pub/player/' + encodeURIComponent(username(name)) + '/games/archives',
+      'https://api.chess.com/pub/player/' +
+        encodeURIComponent(username(name)) +
+        '/games/archives',
       signal,
     );
     if (
       !Array.isArray(result.archives) ||
       result.archives.some(
         (u) =>
-          !/^https:\/\/api\.chess\.com\/pub\/player\/[a-z0-9_-]+\/games\/\d{4}\/\d{2}$/i.test(u),
+          !/^https:\/\/api\.chess\.com\/pub\/player\/[a-z0-9_-]+\/games\/\d{4}\/\d{2}$/i.test(
+            u,
+          ),
       )
     )
       throw new Error('Некорректный список архивов.');
@@ -139,7 +161,8 @@ export class ChessCom {
   }
   async month(url, signal) {
     const result = await this.get(url, signal);
-    if (!Array.isArray(result.games)) throw new Error('Некорректный архив партий.');
+    if (!Array.isArray(result.games))
+      throw new Error('Некорректный архив партий.');
     return result.games;
   }
 }

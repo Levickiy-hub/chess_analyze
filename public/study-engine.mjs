@@ -55,7 +55,10 @@ export class StudyEngine {
     this.error = null;
     this.onChange();
     try {
-      const result = await this.request({ ...this.payload, preset }, controller.signal);
+      const result = await this.request(
+        { ...this.payload, preset },
+        controller.signal,
+      );
       if (this.disposed || token !== this.serial || this.key !== key) return;
       this.result = result;
       this.cache.set(key, result);

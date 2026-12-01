@@ -41,7 +41,12 @@ export const NAV_GROUPS = [
       ['endings', 'Эндшпили'],
     ],
   },
-  { id: 'clock', icon: '◴', title: 'Время', pages: [['time', 'Управление временем']] },
+  {
+    id: 'clock',
+    icon: '◴',
+    title: 'Время',
+    pages: [['time', 'Управление временем']],
+  },
   {
     id: 'practice',
     icon: '◇',
@@ -51,19 +56,30 @@ export const NAV_GROUPS = [
       ['coach', 'Персональный тренер'],
     ],
   },
-  { id: 'settings', icon: '⚙', title: 'Настройки', pages: [['settings', 'Анализ и настройки']] },
+  {
+    id: 'settings',
+    icon: '⚙',
+    title: 'Настройки',
+    pages: [['settings', 'Анализ и настройки']],
+  },
 ];
 
 const esc = (value) =>
   String(value).replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ],
   );
 
 export function navigationContext(view) {
   if (view === 'recommendations') view = 'coach';
-  const group = NAV_GROUPS.find((g) => g.pages.some(([key]) => key === view)) ?? NAV_GROUPS[0];
-  if (view === 'game') return { group: NAV_GROUPS[1], page: 'Просмотр партии', isGame: true };
+  const group =
+    NAV_GROUPS.find((g) => g.pages.some(([key]) => key === view)) ??
+    NAV_GROUPS[0];
+  if (view === 'game')
+    return { group: NAV_GROUPS[1], page: 'Просмотр партии', isGame: true };
   return {
     group,
     page: group.pages.find(([key]) => key === view)?.[1] ?? group.pages[0][1],
@@ -81,12 +97,44 @@ export function navigationHTML(view, remembered = {}) {
   if (view === 'recommendations') view = 'coach';
   const { group: active, isGame } = navigationContext(view);
   const sidebar = NAV_GROUPS.map(
-    (group) =>
-      `<a href="#${groupDestination(group, remembered)}" class="${group.id === active.id ? 'active' : ''}"${group.id === active.id ? ' aria-current="true"' : ''}><span class="nav-icon" aria-hidden="true">${group.icon}</span>${group.title}</a>`,
+    (group) => /* HTML */ `
+      <a
+        href="#${groupDestination(group, remembered)}"
+        class="${group.id === active.id ? 'active' : ''}"
+        ${group.id === active.id ? ' aria-current="true"' : ''}
+      >
+        <span
+          class="nav-icon"
+          aria-hidden="true"
+        >
+          ${group.icon}
+        </span>
+        ${group.title}
+      </a>
+    `,
   ).join('');
   const tabs =
     !isGame && active.pages.length > 1
-      ? `<nav class="section-tabs" aria-label="${esc(active.title)}: подразделы">${active.pages.map(([key, title]) => `<a href="#${key}" class="${key === view ? 'active' : ''}"${key === view ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>`
+      ? /* HTML */ `
+          <nav
+            class="section-tabs"
+            aria-label="${esc(active.title)}: подразделы"
+          >
+            ${active.pages
+              .map(
+                ([key, title]) => /* HTML */ `
+                  <a
+                    href="#${key}"
+                    class="${key === view ? 'active' : ''}"
+                    ${key === view ? ' aria-current="page"' : ''}
+                  >
+                    ${title}
+                  </a>
+                `,
+              )
+              .join('')}
+          </nav>
+        `
       : '';
   return { sidebar, tabs };
 }

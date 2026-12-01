@@ -2,11 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeGame } from '../app/domain.mjs';
 import { openingTheory } from '../app/opening-theory.mjs';
-import { theoryBadge, theoryMoveHTML, theorySummaryHTML } from '../public/opening-theory.mjs';
+import {
+  theoryBadge,
+  theoryMoveHTML,
+  theorySummaryHTML,
+} from '../public/opening-theory.mjs';
 import { createApplication } from '../app/server.mjs';
 
 const game = (pgn) =>
-  normalizeGame({ pgn: '[White "tester"]\n[Black "other"]\n\n' + pgn + ' *' }, 'tester');
+  normalizeGame(
+    { pgn: '[White "tester"]\n[Black "other"]\n\n' + pgn + ' *' },
+    'tester',
+  );
 
 test('opening reference marks known moves without needing Stockfish or changing game data', () => {
   const g = game('1. e4 e5 2. Nf3 Nc6 3. Bb5'),
@@ -68,7 +75,10 @@ test('game HTTP response includes theory for existing saved games and enforces p
       'tester',
     );
     const root =
-      'http://127.0.0.1:' + app.server.address().port + '/api/games/' + encodeURIComponent(g.id);
+      'http://127.0.0.1:' +
+      app.server.address().port +
+      '/api/games/' +
+      encodeURIComponent(g.id);
     const r = await fetch(root + '?profile=tester'),
       body = await r.json();
     assert.equal(r.status, 200);
@@ -76,7 +86,10 @@ test('game HTTP response includes theory for existing saved games and enforces p
     assert.equal(body.analysis, null);
     assert.equal((await fetch(root + '?profile=other')).status, 404);
     assert.equal(
-      JSON.parse(app.store.db.prepare('SELECT data FROM games WHERE id=?').get(g.id).data).theory,
+      JSON.parse(
+        app.store.db.prepare('SELECT data FROM games WHERE id=?').get(g.id)
+          .data,
+      ).theory,
       undefined,
     );
   } finally {

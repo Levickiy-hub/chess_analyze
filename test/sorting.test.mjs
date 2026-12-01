@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compareSortValues, parseSortValue } from '../public/table-sort.mjs';
-import { gameListRow, sortGameRows, GAME_SORT_KEYS } from '../app/game-list.mjs';
+import {
+  gameListRow,
+  sortGameRows,
+  GAME_SORT_KEYS,
+} from '../app/game-list.mjs';
 
 test('localized numeric columns sort numerically, with missing values always last', () => {
   const values = ['100', '2', '1\u202f568', '−3,5', '—', '10,2%', ''];
@@ -11,8 +15,20 @@ test('localized numeric columns sort numerically, with missing values always las
   const descending = [...values].sort((a, b) =>
     compareSortValues(parseSortValue(a), parseSortValue(b), 'desc'),
   );
-  assert.deepEqual(ascending.slice(0, 5), ['−3,5', '2', '10,2%', '100', '1\u202f568']);
-  assert.deepEqual(descending.slice(0, 5), ['1\u202f568', '100', '10,2%', '2', '−3,5']);
+  assert.deepEqual(ascending.slice(0, 5), [
+    '−3,5',
+    '2',
+    '10,2%',
+    '100',
+    '1\u202f568',
+  ]);
+  assert.deepEqual(descending.slice(0, 5), [
+    '1\u202f568',
+    '100',
+    '10,2%',
+    '2',
+    '−3,5',
+  ]);
   assert.deepEqual(ascending.slice(5), ['—', '']);
   assert.deepEqual(descending.slice(5), ['—', '']);
 });
@@ -27,7 +43,10 @@ test('duration units, clocks, month boundaries and numeric ranges keep their mea
   assert.equal(parseSortValue('10–20 с'), 10);
   assert.equal(parseSortValue('30+'), 30);
   assert.equal(
-    compareSortValues(parseSortValue('2 / 1 / 4'), parseSortValue('10 / 0 / 0')) < 0,
+    compareSortValues(
+      parseSortValue('2 / 1 / 4'),
+      parseSortValue('10 / 0 / 0'),
+    ) < 0,
     true,
   );
   assert.ok(compareSortValues('Игрок 2', 'Игрок 10') < 0);
@@ -45,7 +64,9 @@ test('game quality sorting covers every page and keeps missing analyses last', (
   assert.equal(sorted.at(-1).accuracy, null);
   assert.equal(sortGameRows(rows, 'accuracy', 'asc').at(-1).accuracy, null);
   assert.equal(rows[0].accuracy, 0, 'input must not be mutated');
-  assert.ok(GAME_SORT_KEYS.includes('color') && GAME_SORT_KEYS.includes('status'));
+  assert.ok(
+    GAME_SORT_KEYS.includes('color') && GAME_SORT_KEYS.includes('status'),
+  );
 });
 test('game text columns use visible labels and equal values have a stable ID tie-break', () => {
   const rows = [
@@ -86,12 +107,20 @@ test('list accuracy is calculated only from finite values of the selected player
 });
 
 test('history preserves Chess.com scores for both colors and sorts absent values last', () => {
-  const source = { id: 'one', color: 'b', raw: { accuracies: { white: 95.1, black: 0 } } },
+  const source = {
+      id: 'one',
+      color: 'b',
+      raw: { accuracies: { white: 95.1, black: 0 } },
+    },
     row = gameListRow(source, null);
   assert.equal(row.chesscomAccuracy, 0);
   assert.equal(row.opponentChesscomAccuracy, 95.1);
   assert.equal(row.accuracy, null);
-  for (const key of ['chesscomAccuracy', 'opponentChesscomAccuracy', 'opponentAccuracy']) {
+  for (const key of [
+    'chesscomAccuracy',
+    'opponentChesscomAccuracy',
+    'opponentAccuracy',
+  ]) {
     assert.ok(GAME_SORT_KEYS.includes(key));
     const rows = [
       { id: 'a', [key]: null },

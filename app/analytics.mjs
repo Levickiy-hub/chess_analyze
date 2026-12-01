@@ -11,11 +11,22 @@ import {
 } from './domain.mjs';
 import { buildSkillProfile } from './skill-profile.mjs';
 
-export const PHASES = { opening: 'Дебют', middlegame: 'Миттельшпиль', endgame: 'Эндшпиль' };
+export const PHASES = {
+  opening: 'Дебют',
+  middlegame: 'Миттельшпиль',
+  endgame: 'Эндшпиль',
+};
 const resultScore = (g) =>
-  g.outcome === 'win' ? 1 : g.outcome === 'draw' ? 0.5 : g.outcome === 'loss' ? 0 : null;
+  g.outcome === 'win'
+    ? 1
+    : g.outcome === 'draw'
+      ? 0.5
+      : g.outcome === 'loss'
+        ? 0
+        : null;
 const pct = (n, d) => (d ? (100 * n) / d : null);
-const round = (value) => (Number.isFinite(value) ? Math.round(value * 100) / 100 : null);
+const round = (value) =>
+  Number.isFinite(value) ? Math.round(value * 100) / 100 : null;
 function bucket(items, key) {
   const m = new Map();
   for (const item of items) {
@@ -33,10 +44,13 @@ function quality(moves) {
     accuracy: round(mean(rated.map((m) => m.accuracy))),
     acpl: round(mean(moves.map((m) => m.loss))),
     agreement: pct(rated.filter((m) => m.isBest).length, rated.length),
-    mistakes: rated.filter((m) => ['mistake', 'blunder'].includes(m.category)).length,
+    mistakes: rated.filter((m) => ['mistake', 'blunder'].includes(m.category))
+      .length,
     blunders: rated.filter((m) => m.category === 'blunder').length,
     errorsPer100: pct(
-      rated.filter((m) => ['mistake', 'blunder', 'inaccuracy'].includes(m.category)).length,
+      rated.filter((m) =>
+        ['mistake', 'blunder', 'inaccuracy'].includes(m.category),
+      ).length,
       rated.length,
     ),
   };
@@ -71,7 +85,9 @@ export function localTime(seconds, timezone) {
   return {
     date: `${p.year}-${p.month}-${p.day}`,
     hour: Number(p.hour),
-    weekday: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday),
+    weekday: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(
+      p.weekday,
+    ),
   };
 }
 
@@ -81,9 +97,14 @@ export function selectGames(store, profile, filter = {}) {
     analyses = store.analyses(profile),
     all = store.games(profile);
   const opponents = opponentSelection(filter.opponentType ?? 'all');
-  const byAnalysis = ['pending', 'queued', 'running', 'quick', 'standard', 'deep'].includes(
-      filter.status,
-    ),
+  const byAnalysis = [
+      'pending',
+      'queued',
+      'running',
+      'quick',
+      'standard',
+      'deep',
+    ].includes(filter.status),
     queue = byAnalysis ? analysisQueue(store.jobs(profile)) : null;
   const games = all.filter((g) => {
     if (!matchesOpponent(g, opponents)) return false;
@@ -102,11 +123,16 @@ export function selectGames(store, profile, filter = {}) {
     ])
       if (filter[key] && g[prop] !== filter[key]) return false;
     if (filter.control && g.timeControl !== filter.control) return false;
-    if (filter.opponent && !g.opponent.toLowerCase().includes(filter.opponent.toLowerCase()))
+    if (
+      filter.opponent &&
+      !g.opponent.toLowerCase().includes(filter.opponent.toLowerCase())
+    )
       return false;
     if (
       filter.opening &&
-      !(g.opening + ' ' + g.eco).toLowerCase().includes(filter.opening.toLowerCase())
+      !(g.opening + ' ' + g.eco)
+        .toLowerCase()
+        .includes(filter.opening.toLowerCase())
     )
       return false;
     if (filter.rated && g.rated !== (filter.rated === 'true')) return false;
@@ -132,12 +158,18 @@ export function selectGames(store, profile, filter = {}) {
         (!Number.isFinite(val) || val > Number(filter[key]))
       )
         return false;
-    if (filter.hour !== undefined && filter.hour !== '' && date?.hour !== Number(filter.hour))
+    if (
+      filter.hour !== undefined &&
+      filter.hour !== '' &&
+      date?.hour !== Number(filter.hour)
+    )
       return false;
     if (
       filter.hourFrom !== undefined &&
       filter.hourFrom !== '' &&
-      (!date || date.hour < Number(filter.hourFrom) || date.hour >= Number(filter.hourFrom) + 3)
+      (!date ||
+        date.hour < Number(filter.hourFrom) ||
+        date.hour >= Number(filter.hourFrom) + 3)
     )
       return false;
     if (
@@ -151,7 +183,8 @@ export function selectGames(store, profile, filter = {}) {
       withAnalysisJob(
         {
           savedPreset:
-            a?.source === 'verified' && ['quick', 'standard', 'deep'].includes(a.preset)
+            a?.source === 'verified' &&
+            ['quick', 'standard', 'deep'].includes(a.preset)
               ? a.preset
               : null,
         },
@@ -168,15 +201,20 @@ export function selectGames(store, profile, filter = {}) {
     )
       return false;
     if (filter.version && a?.version !== filter.version) return false;
-    if (filter.phase && !g.moves.some((m) => m.features.phase === filter.phase)) return false;
+    if (filter.phase && !g.moves.some((m) => m.features.phase === filter.phase))
+      return false;
     if (
       filter.category &&
-      !a?.moves.some((m) => m.color === g.color && m.category === filter.category)
+      !a?.moves.some(
+        (m) => m.color === g.color && m.category === filter.category,
+      )
     )
       return false;
     if (
       filter.motif &&
-      !a?.moves.some((m) => m.color === g.color && m.motifs.includes(filter.motif))
+      !a?.moves.some(
+        (m) => m.color === g.color && m.motifs.includes(filter.motif),
+      )
     )
       return false;
     return true;
@@ -184,7 +222,11 @@ export function selectGames(store, profile, filter = {}) {
   return { games, analyses, settings, timezone };
 }
 export function analytics(store, profile, filter = {}) {
-  const { games, analyses, settings, timezone } = selectGames(store, profile, filter),
+  const { games, analyses, settings, timezone } = selectGames(
+      store,
+      profile,
+      filter,
+    ),
     minSample = settings.minSample;
   const includeRecovered =
     filter.includeRecovered === undefined
@@ -218,7 +260,8 @@ export function analytics(store, profile, filter = {}) {
         date: game.end,
         source: a.source,
         format: game.timeClass,
-        clockEligible: game.timeClass !== 'daily' && timeControl(game.timeControl) !== null,
+        clockEligible:
+          game.timeClass !== 'daily' && timeControl(game.timeControl) !== null,
       };
       if (m.color === game.color) {
         if (
@@ -271,7 +314,9 @@ export function analytics(store, profile, filter = {}) {
     bestUnbeaten = Math.max(bestUnbeaten, unbeaten);
   }
   const ratings = bucket(
-    games.filter((g) => Number.isFinite(g.rating) && g.rated && Number.isFinite(g.end)),
+    games.filter(
+      (g) => Number.isFinite(g.rating) && g.rated && Number.isFinite(g.end),
+    ),
     (g) => g.timeClass,
   ).map(({ key, items }) => ({
     format: key,
@@ -280,14 +325,14 @@ export function analytics(store, profile, filter = {}) {
     currentObserved: items.at(-1)?.rating,
     change: items.at(-1).rating - items[0].rating,
     series: items.map((g) => ({ time: g.end, rating: g.rating, gameId: g.id })),
-    monthly: bucket(items, (g) => localTime(g.end, timezone)?.date.slice(0, 7)).map(
-      ({ key, items }) => ({
-        month: key,
-        games: items.length,
-        change: items.at(-1).rating - items[0].rating,
-        average: mean(items.map((g) => g.rating)),
-      }),
-    ),
+    monthly: bucket(items, (g) =>
+      localTime(g.end, timezone)?.date.slice(0, 7),
+    ).map(({ key, items }) => ({
+      month: key,
+      games: items.length,
+      change: items.at(-1).rating - items[0].rating,
+      average: mean(items.map((g) => g.rating)),
+    })),
   }));
   const groupStats = (items, key) =>
     bucket(items, key).map(({ key, items }) => ({
@@ -296,7 +341,10 @@ export function analytics(store, profile, filter = {}) {
       ...quality(items.flatMap((g) => byGame.get(g.id) ?? [])),
       gameIds: items.map((g) => g.id),
     }));
-  const openings = groupStats(games, (g) => (g.eco ? g.eco + ' · ' : '') + g.opening)
+  const openings = groupStats(
+    games,
+    (g) => (g.eco ? g.eco + ' · ' : '') + g.opening,
+  )
     .sort((a, b) => b.games - a.games)
     .map((row) => {
       const moves = row.gameIds
@@ -310,7 +358,8 @@ export function analytics(store, profile, filter = {}) {
             (id) =>
               (byGame.get(id) ?? []).find(
                 (m) =>
-                  m.features.phase === 'opening' && ['mistake', 'blunder'].includes(m.category),
+                  m.features.phase === 'opening' &&
+                  ['mistake', 'blunder'].includes(m.category),
               )?.fullmove,
           ),
         ),
@@ -320,7 +369,9 @@ export function analytics(store, profile, filter = {}) {
           evaluation: mean(
             row.gameIds.map((id) => {
               const g = games.find((g) => g.id === id),
-                m = analyses.get(id)?.moves.find((m) => m.fullmove === n && m.color === g.color);
+                m = analyses
+                  .get(id)
+                  ?.moves.find((m) => m.fullmove === n && m.color === g.color);
               return m?.scoreAfter?.kind === 'cp' && !m.scoreAfter.bound
                 ? m.scoreAfter.value * (g.color === 'w' ? 1 : -1)
                 : null;
@@ -333,12 +384,18 @@ export function analytics(store, profile, filter = {}) {
     key,
     label,
     ...quality(playerMoves.filter((m) => m.features.phase === key)),
-    thinking: mean(playerMoves.filter((m) => m.features.phase === key).map((m) => m.spent)),
-    games: new Set(playerMoves.filter((m) => m.features.phase === key).map((m) => m.gameId)).size,
+    thinking: mean(
+      playerMoves.filter((m) => m.features.phase === key).map((m) => m.spent),
+    ),
+    games: new Set(
+      playerMoves.filter((m) => m.features.phase === key).map((m) => m.gameId),
+    ).size,
   }));
   const endings = groupStats(
     games.filter((g) => g.moves.some((m) => m.features.ending)),
-    (g) => [...g.moves].reverse().find((m) => m.features.ending)?.features.ending ?? 'unknown',
+    (g) =>
+      [...g.moves].reverse().find((m) => m.features.ending)?.features.ending ??
+      'unknown',
   );
   for (const row of endings) {
     const moves = row.gameIds
@@ -350,14 +407,22 @@ export function analytics(store, profile, filter = {}) {
     const reached = games.filter((g) =>
       sustainedAdvantage(wholeGame.get(g.id) ?? [], g.color, threshold),
     );
-    return { threshold, ...outcomes(reached), gameIds: reached.map((g) => g.id) };
+    return {
+      threshold,
+      ...outcomes(reached),
+      gameIds: reached.map((g) => g.id),
+    };
   });
   const comeback = games.filter((g) =>
     (wholeGame.get(g.id) ?? []).some(
-      (m) => m.before?.kind === 'cp' && m.before.value * (g.color === 'w' ? 1 : -1) <= -300,
+      (m) =>
+        m.before?.kind === 'cp' &&
+        m.before.value * (g.color === 'w' ? 1 : -1) <= -300,
     ),
   );
-  const timeMoves = playerMoves.filter((m) => m.clockEligible && Number.isFinite(m.spent));
+  const timeMoves = playerMoves.filter(
+    (m) => m.clockEligible && Number.isFinite(m.spent),
+  );
   const timeGroups = [
     [0, 1],
     [1, 3],
@@ -379,7 +444,8 @@ export function analytics(store, profile, filter = {}) {
   const sessions = [];
   let current = null;
   const selectedIds = new Set(games.map((g) => g.id)),
-    gameStart = (g) => (Number.isFinite(g.start) && g.start <= g.end ? g.start : g.end);
+    gameStart = (g) =>
+      Number.isFinite(g.start) && g.start <= g.end ? g.start : g.end;
   for (const game of store
     .games(profile)
     .filter(
@@ -399,7 +465,9 @@ export function analytics(store, profile, filter = {}) {
     current.items.push(game);
     current.end = Math.max(current.end, game.end);
   }
-  const relevantSessions = sessions.filter((s) => s.items.some((g) => selectedIds.has(g.id)));
+  const relevantSessions = sessions.filter((s) =>
+    s.items.some((g) => selectedIds.has(g.id)),
+  );
   const sessionRows = relevantSessions.map((s) => {
     const selected = s.items.filter((g) => selectedIds.has(g.id)),
       rated = selected.filter((g) => g.rated && Number.isFinite(g.rating)),
@@ -412,12 +480,20 @@ export function analytics(store, profile, filter = {}) {
       totalGames: s.items.length,
       ...outcomes(selected),
       ...quality(selected.flatMap((g) => byGame.get(g.id) ?? [])),
-      ratingChange: rated.length > 1 && sameFormat ? rated.at(-1).rating - rated[0].rating : null,
+      ratingChange:
+        rated.length > 1 && sameFormat
+          ? rated.at(-1).rating - rated[0].rating
+          : null,
       gameIds: selected.map((g) => g.id),
     };
   });
   const sessionPosition = Array.from(
-    { length: Math.min(20, Math.max(0, ...relevantSessions.map((s) => s.items.length))) },
+    {
+      length: Math.min(
+        20,
+        Math.max(0, ...relevantSessions.map((s) => s.items.length)),
+      ),
+    },
     (_, i) => {
       const selected = relevantSessions
         .map((s) => s.items[i])
@@ -432,7 +508,8 @@ export function analytics(store, profile, filter = {}) {
   const afterResult = ['win', 'loss', 'draw'].map((outcome) => {
     const selected = relevantSessions.flatMap((s) =>
       s.items.filter(
-        (g, i) => selectedIds.has(g.id) && i > 0 && s.items[i - 1].outcome === outcome,
+        (g, i) =>
+          selectedIds.has(g.id) && i > 0 && s.items[i - 1].outcome === outcome,
       ),
     );
     return {
@@ -443,16 +520,24 @@ export function analytics(store, profile, filter = {}) {
   });
   const heatmap = bucket(
     games.filter(
-      (g) => g.timeClass !== 'daily' && g.endPrecision !== 'day' && Number.isFinite(g.end),
+      (g) =>
+        g.timeClass !== 'daily' &&
+        g.endPrecision !== 'day' &&
+        Number.isFinite(g.end),
     ),
     (g) => {
       const t = localTime(g.end, timezone);
       return t.weekday + ':' + Math.floor(t.hour / 3) * 3;
     },
   ).map(({ key, items }) => ({ key, ...outcomes(items) }));
-  const opponentGroups = new Map(bucket(games, (g) => g.opponent).map((g) => [g.key, g.items]));
+  const opponentGroups = new Map(
+    bucket(games, (g) => g.opponent).map((g) => [g.key, g.items]),
+  );
   const opponents = groupStats(games, (g) => g.opponent)
-    .map((row) => ({ ...row, ratings: opponentRatings(opponentGroups.get(row.key)) }))
+    .map((row) => ({
+      ...row,
+      ratings: opponentRatings(opponentGroups.get(row.key)),
+    }))
     .sort((a, b) => b.games - a.games);
   const ratingBands = groupStats(games, (g) =>
     g.opponentRating
@@ -474,24 +559,37 @@ export function analytics(store, profile, filter = {}) {
   ).map(({ key, items }) => ({
     key,
     count: items.length,
-    errors: items.filter((x) => ['mistake', 'blunder'].includes(x.move.category)).length,
-    examples: items.slice(0, 20).map((x) => ({ gameId: x.move.gameId, ply: x.move.ply })),
+    errors: items.filter((x) =>
+      ['mistake', 'blunder'].includes(x.move.category),
+    ).length,
+    examples: items
+      .slice(0, 20)
+      .map((x) => ({ gameId: x.move.gameId, ply: x.move.ply })),
   }));
-  const positional = ['isolated', 'doubled', 'passed', 'kingDanger', 'center', 'undeveloped'].map(
-    (key) => ({
-      key,
-      average: mean(
-        games.flatMap((g) =>
-          g.moves.filter((m) => m.color === g.color).map((m) => m.features[g.color][key]),
-        ),
+  const positional = [
+    'isolated',
+    'doubled',
+    'passed',
+    'kingDanger',
+    'center',
+    'undeveloped',
+  ].map((key) => ({
+    key,
+    average: mean(
+      games.flatMap((g) =>
+        g.moves
+          .filter((m) => m.color === g.color)
+          .map((m) => m.features[g.color][key]),
       ),
-      qualityWhenPresent: quality(playerMoves.filter((m) => m.features[m.color][key] > 0)),
-      examples: playerMoves
-        .filter((m) => m.features[m.color][key] > 0)
-        .slice(0, 20)
-        .map((m) => ({ gameId: m.gameId, ply: m.ply })),
-    }),
-  );
+    ),
+    qualityWhenPresent: quality(
+      playerMoves.filter((m) => m.features[m.color][key] > 0),
+    ),
+    examples: playerMoves
+      .filter((m) => m.features[m.color][key] > 0)
+      .slice(0, 20)
+      .map((m) => ({ gameId: m.gameId, ply: m.ply })),
+  }));
   const skillProfile = buildSkillProfile({
     games,
     analyses,
@@ -514,7 +612,9 @@ export function analytics(store, profile, filter = {}) {
       priority: 'high',
       filter: { phase: weakest.key },
       gameIds: [
-        ...new Set(critical.filter((m) => m.phase === weakest.key).map((m) => m.gameId)),
+        ...new Set(
+          critical.filter((m) => m.phase === weakest.key).map((m) => m.gameId),
+        ),
       ].slice(0, 10),
     });
   const strongest = [...phases]
@@ -530,11 +630,17 @@ export function analytics(store, profile, filter = {}) {
       priority: 'low',
       filter: { phase: strongest.key },
       gameIds: games
-        .filter((g) => (byGame.get(g.id) ?? []).some((m) => m.features.phase === strongest.key))
+        .filter((g) =>
+          (byGame.get(g.id) ?? []).some(
+            (m) => m.features.phase === strongest.key,
+          ),
+        )
         .slice(0, 5)
         .map((g) => g.id),
     });
-  for (const opening of openings.filter((o) => o.games >= minSample && o.winRate < 45).slice(0, 3))
+  for (const opening of openings
+    .filter((o) => o.games >= minSample && o.winRate < 45)
+    .slice(0, 3))
     recommendations.push({
       id: 'opening-' + opening.key,
       title: 'Проверьте репертуар: ' + opening.key,
@@ -567,9 +673,16 @@ export function analytics(store, profile, filter = {}) {
         filter: { format },
       });
   }
-  const late = sessionPosition.filter((p) => p.position >= 6 && p.evaluated >= minSample),
-    early = sessionPosition.filter((p) => p.position <= 3 && p.evaluated >= minSample);
-  if (late.length && mean(early.map((p) => p.accuracy)) - mean(late.map((p) => p.accuracy)) > 5)
+  const late = sessionPosition.filter(
+      (p) => p.position >= 6 && p.evaluated >= minSample,
+    ),
+    early = sessionPosition.filter(
+      (p) => p.position <= 3 && p.evaluated >= minSample,
+    );
+  if (
+    late.length &&
+    mean(early.map((p) => p.accuracy)) - mean(late.map((p) => p.accuracy)) > 5
+  )
     recommendations.push({
       id: 'session',
       title: 'Попробуйте перерыв в длинной сессии',
@@ -594,7 +707,13 @@ export function analytics(store, profile, filter = {}) {
       gameIds: [],
       filter: {},
     });
-  const tree = { san: 'Начальная позиция', games: 0, wins: 0, draws: 0, children: {} };
+  const tree = {
+    san: 'Начальная позиция',
+    games: 0,
+    wins: 0,
+    draws: 0,
+    children: {},
+  };
   for (const g of games) {
     let node = tree;
     node.games++;
@@ -640,7 +759,12 @@ export function analytics(store, profile, filter = {}) {
               examples: found
                 .slice(-6)
                 .reverse()
-                .map((m) => ({ gameId: m.gameId, ply: m.ply, san: m.san, opponent: m.opponent })),
+                .map((m) => ({
+                  gameId: m.gameId,
+                  ply: m.ply,
+                  san: m.san,
+                  opponent: m.opponent,
+                })),
             },
           ];
         }),
@@ -657,24 +781,36 @@ export function analytics(store, profile, filter = {}) {
       estimated: includeRecovered && recovered > 0,
     },
     categories: Object.fromEntries(
-      bucket(playerMoves, (m) => m.category).map((x) => [x.key, x.items.length]),
+      bucket(playerMoves, (m) => m.category).map((x) => [
+        x.key,
+        x.items.length,
+      ]),
     ),
     summary: {
       ...basic,
       ...q,
       plies: games.reduce((s, g) => s + g.plies, 0),
       averageMoves: mean(games.map((g) => Math.ceil(g.plies / 2))),
-      minMoves: games.length ? Math.min(...games.map((g) => Math.ceil(g.plies / 2))) : null,
-      maxMoves: games.length ? Math.max(...games.map((g) => Math.ceil(g.plies / 2))) : null,
-      totalSeconds: durations.length ? durations.reduce((a, b) => a + b, 0) : null,
+      minMoves: games.length
+        ? Math.min(...games.map((g) => Math.ceil(g.plies / 2)))
+        : null,
+      maxMoves: games.length
+        ? Math.max(...games.map((g) => Math.ceil(g.plies / 2)))
+        : null,
+      totalSeconds: durations.length
+        ? durations.reduce((a, b) => a + b, 0)
+        : null,
       durationCoverage: durations.length,
       averageDuration: mean(durations),
-      activeDays: new Set(games.map((g) => localTime(g.end, timezone)?.date).filter(Boolean)).size,
+      activeDays: new Set(
+        games.map((g) => localTime(g.end, timezone)?.date).filter(Boolean),
+      ).size,
       bestWinStreak: bestWin,
       bestLossStreak: bestLoss,
       bestUnbeatenStreak: bestUnbeaten,
-      streakExcluded: games.filter((g) => !Number.isFinite(g.end) || g.endPrecision === 'day')
-        .length,
+      streakExcluded: games.filter(
+        (g) => !Number.isFinite(g.end) || g.endPrecision === 'day',
+      ).length,
       opponentAccuracy: quality(opponentMoves).accuracy,
     },
     formats: groupStats(games, (g) => g.timeClass),
@@ -702,14 +838,21 @@ export function analytics(store, profile, filter = {}) {
       enough: quality(enough),
       remaining: mean(
         games
-          .filter((g) => g.timeClass !== 'daily' && timeControl(g.timeControl) !== null)
+          .filter(
+            (g) =>
+              g.timeClass !== 'daily' && timeControl(g.timeControl) !== null,
+          )
           .map(
             (g) =>
-              [...g.moves].reverse().find((m) => m.color === g.color && Number.isFinite(m.clock))
+              [...g.moves]
+                .reverse()
+                .find((m) => m.color === g.color && Number.isFinite(m.clock))
                 ?.clock,
           ),
       ),
-      timeouts: games.filter((g) => g.outcome === 'loss' && g.reason === 'timeout').length,
+      timeouts: games.filter(
+        (g) => g.outcome === 'loss' && g.reason === 'timeout',
+      ).length,
     },
     sessions: sessionRows,
     sessionPosition,

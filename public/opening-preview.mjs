@@ -1,7 +1,9 @@
 import { openingMoveLabel } from './opening-tree.mjs';
 
 export function openingPreviewPosition(root, path, Chess) {
-  const keys = Array.isArray(path) ? path : String(path).split(' ').filter(Boolean),
+  const keys = Array.isArray(path)
+      ? path
+      : String(path).split(' ').filter(Boolean),
     board = new Chess();
   let node = root,
     last = null;
@@ -9,7 +11,11 @@ export function openingPreviewPosition(root, path, Chess) {
     for (const uci of keys) {
       node = node?.children?.[uci];
       if (!node || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return null;
-      last = board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+      last = board.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci[4],
+      });
     }
     return {
       fen: board.fen(),
@@ -32,7 +38,10 @@ export function previewPlacement(anchor, width, height, viewport) {
     left: Math.max(gap, Math.min(left, viewport.width - width - gap)),
     top: Math.max(
       gap,
-      Math.min(anchor.top + (anchor.height - height) / 2, viewport.height - height - gap),
+      Math.min(
+        anchor.top + (anchor.height - height) / 2,
+        viewport.height - height - gap,
+      ),
     ),
   };
 }
@@ -59,7 +68,8 @@ export function mountOpeningTreePreview(
     timer = null;
     tooltip.hidden = true;
     if (current) {
-      if (previousDescription === null) current.removeAttribute('aria-describedby');
+      if (previousDescription === null)
+        current.removeAttribute('aria-describedby');
       else current.setAttribute('aria-describedby', previousDescription);
     }
     current = null;
@@ -87,8 +97,12 @@ export function mountOpeningTreePreview(
         return;
       }
       tooltip.style.width =
-        Math.max(100, Math.min(240, win.innerWidth - 24, win.innerHeight - 64)) + 'px';
-      tooltip.querySelector('.opening-preview-title').textContent = position.label;
+        Math.max(
+          100,
+          Math.min(240, win.innerWidth - 24, win.innerHeight - 64),
+        ) + 'px';
+      tooltip.querySelector('.opening-preview-title').textContent =
+        position.label;
       drawBoard(tooltip.querySelector('.opening-preview-board'), position.fen, {
         orientation,
         interactive: false,
@@ -101,10 +115,15 @@ export function mountOpeningTreePreview(
       );
       tooltip.hidden = false;
       const rect = tooltip.getBoundingClientRect(),
-        at = previewPlacement(current.getBoundingClientRect(), rect.width, rect.height, {
-          width: win.innerWidth,
-          height: win.innerHeight,
-        });
+        at = previewPlacement(
+          current.getBoundingClientRect(),
+          rect.width,
+          rect.height,
+          {
+            width: win.innerWidth,
+            height: win.innerHeight,
+          },
+        );
       tooltip.style.left = at.left + 'px';
       tooltip.style.top = at.top + 'px';
     }, 120);

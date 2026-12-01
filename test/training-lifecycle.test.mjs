@@ -1,11 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../app/database.mjs';
-import { startLearning, learningAction, learningReport, currentCycle } from '../app/learning.mjs';
+import {
+  startLearning,
+  learningAction,
+  learningReport,
+  currentCycle,
+} from '../app/learning.mjs';
 import { JobRunner } from '../app/jobs.mjs';
 import { OpeningStudy } from '../public/opening-study.mjs';
 import { studyLine } from '../app/opening-study.mjs';
-import { openingProgress, saveOpeningProgress } from '../app/opening-progress.mjs';
+import {
+  openingProgress,
+  saveOpeningProgress,
+} from '../app/opening-progress.mjs';
 import { Chess } from 'chess.js';
 import { createApplication } from '../app/server.mjs';
 
@@ -25,23 +33,42 @@ test('pause excludes intervening games; completing freezes results and restartin
       { id: 'a', end: (now + 500) / 1000 },
       { id: 'paused', end: (now + 2000) / 1000 },
       { id: 'b', end: (now + 4000) / 1000 },
-    ].map((g) => ({ ...g, color: 'w', timeClass: 'rapid', moves: [], outcome: 'win' }));
+    ].map((g) => ({
+      ...g,
+      color: 'w',
+      timeClass: 'rapid',
+      moves: [],
+      outcome: 'win',
+    }));
     s.games = () => games;
     assert.equal(learningReport(s, 'tester', now + 2500).progress.games, 1);
     learningAction(s, 'tester', c.id, 'resume', now + 3000);
     assert.equal(learningReport(s, 'tester', now + 5000).progress.games, 2);
-    assert.throws(() => learningAction(s, 'other', c.id, 'complete', now + 6000), /не найдена/);
+    assert.throws(
+      () => learningAction(s, 'other', c.id, 'complete', now + 6000),
+      /не найдена/,
+    );
     learningAction(s, 'tester', c.id, 'complete', now + 6000);
     const first = learningReport(s, 'tester', now + 7000);
     assert.equal(first.cycle, null);
     assert.equal(first.history[0].finalReport.progress.games, 2);
     s.games = () => [];
-    assert.deepEqual(learningReport(s, 'tester', now + 8000).history, first.history);
-    assert.throws(() => learningAction(s, 'tester', c.id, 'resume'), /Завершённая/);
+    assert.deepEqual(
+      learningReport(s, 'tester', now + 8000).history,
+      first.history,
+    );
+    assert.throws(
+      () => learningAction(s, 'tester', c.id, 'resume'),
+      /Завершённая/,
+    );
     const n = startLearning(s, 'tester', {}, now + 9000);
     startLearning(s, 'tester', { restart: true }, now + 10000);
     assert.equal(learningReport(s, 'tester', now + 11000).history.length, 2);
-    assert.ok(learningReport(s, 'tester', now + 11000).history.some((h) => h.id === n.id));
+    assert.ok(
+      learningReport(s, 'tester', now + 11000).history.some(
+        (h) => h.id === n.id,
+      ),
+    );
   } finally {
     s.close();
   }
@@ -56,10 +83,17 @@ test('older cycles migrate into history without becoming active after the latest
     delete data.status;
     delete data.id;
     delete data.startedAt;
-    s.db.prepare('UPDATE learning_cycles SET data=? WHERE id=?').run(JSON.stringify(data), c.id);
+    s.db
+      .prepare('UPDATE learning_cycles SET data=? WHERE id=?')
+      .run(JSON.stringify(data), c.id);
     s.db
       .prepare('INSERT INTO learning_cycles VALUES(?,?,?,?)')
-      .run('new', 'tester', new Date(200000).toISOString(), JSON.stringify(data));
+      .run(
+        'new',
+        'tester',
+        new Date(200000).toISOString(),
+        JSON.stringify(data),
+      );
     assert.equal(currentCycle(s, 'tester').id, 'new');
     learningAction(s, 'tester', 'new', 'complete', 300000);
     assert.equal(currentCycle(s, 'tester'), null);
@@ -105,15 +139,27 @@ test('opening progress restores both modes and colors and counts each completed 
     assert.equal(openingProgress(s, 'tester').sessions.length, 3);
     assert.equal(openingProgress(s, 'other').last, null);
     assert.throws(
-      () => saveOpeningProgress(s, 'tester', { ...restored.snapshot(), assisted: false }),
+      () =>
+        saveOpeningProgress(s, 'tester', {
+          ...restored.snapshot(),
+          assisted: false,
+        }),
       /уменьшен/,
     );
     assert.throws(
-      () => saveOpeningProgress(s, 'tester', { ...restored.snapshot(), ply: 100000 }),
+      () =>
+        saveOpeningProgress(s, 'tester', {
+          ...restored.snapshot(),
+          ply: 100000,
+        }),
       /Позиция/,
     );
     assert.throws(
-      () => saveOpeningProgress(s, 'tester', { ...restored.snapshot(), pgn: 'different' }),
+      () =>
+        saveOpeningProgress(s, 'tester', {
+          ...restored.snapshot(),
+          pgn: 'different',
+        }),
       /Позиция/,
     );
   } finally {
@@ -131,17 +177,25 @@ test('HTTP actions preserve ownership and opening progress is independent of opp
     path,
     { method = 'GET', body, profile = 'tester', opponentType = 'humans' } = {},
   ) => {
-    const r = await fetch(root + path + '?' + new URLSearchParams({ profile, opponentType }), {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    const r = await fetch(
+      root + path + '?' + new URLSearchParams({ profile, opponentType }),
+      {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+      },
+    );
     return { status: r.status, data: await r.json() };
   };
   try {
     const c = startLearning(app.store, 'tester', { opponentType: 'humans' });
     assert.equal(
-      (await call('/api/learning/' + c.id + '/pause', { method: 'POST', body: {} })).data.status,
+      (
+        await call('/api/learning/' + c.id + '/pause', {
+          method: 'POST',
+          body: {},
+        })
+      ).data.status,
       'paused',
     );
     assert.equal(
@@ -155,17 +209,34 @@ test('HTTP actions preserve ownership and opening progress is independent of opp
       400,
     );
     assert.equal(
-      (await call('/api/learning/' + c.id + '/complete', { method: 'POST', body: {} })).status,
+      (
+        await call('/api/learning/' + c.id + '/complete', {
+          method: 'POST',
+          body: {},
+        })
+      ).status,
       200,
     );
     const study = new OpeningStudy(studyLine('0'), Chess);
     study.go(1);
     assert.equal(
-      (await call('/api/opening-progress', { method: 'PUT', body: study.snapshot() })).status,
+      (
+        await call('/api/opening-progress', {
+          method: 'PUT',
+          body: study.snapshot(),
+        })
+      ).status,
       200,
     );
-    assert.equal((await call('/api/opening-progress', { opponentType: 'bots' })).data.last.ply, 1);
-    assert.equal((await call('/api/opening-progress', { profile: 'other' })).data.last, null);
+    assert.equal(
+      (await call('/api/opening-progress', { opponentType: 'bots' })).data.last
+        .ply,
+      1,
+    );
+    assert.equal(
+      (await call('/api/opening-progress', { profile: 'other' })).data.last,
+      null,
+    );
   } finally {
     await app.close();
   }

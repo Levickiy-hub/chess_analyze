@@ -74,13 +74,21 @@ test('quality is bounded, color symmetric, and unknown scores never become excel
     assert.ok(w.accuracy >= 0 && w.accuracy <= 100);
   }
   assert.equal(
-    moveQuality({ kind: 'cp', value: NaN }, { kind: 'cp', value: 0 }, { color: 'w' }, null)
-      .category,
+    moveQuality(
+      { kind: 'cp', value: NaN },
+      { kind: 'cp', value: 0 },
+      { color: 'w' },
+      null,
+    ).category,
     'unknown',
   );
   assert.equal(
-    moveQuality({ kind: 'cp', value: 0 }, { kind: 'cp', value: 0 }, { color: 'w' }, undefined)
-      .isBest,
+    moveQuality(
+      { kind: 'cp', value: 0 },
+      { kind: 'cp', value: 0 },
+      { color: 'w' },
+      undefined,
+    ).isBest,
     false,
   );
   const best = moveQuality(
@@ -101,7 +109,10 @@ test('score bounds reverse with black POV and cannot enter exact arithmetic', ()
   assert.equal(s.value, -100);
   assert.equal(s.bound, 'upperbound');
   assert.equal(expectation(s), null);
-  assert.equal(whiteScore({ type: 'garbage', value: 1 }, new Chess().fen()), null);
+  assert.equal(
+    whiteScore({ type: 'garbage', value: 1 }, new Chess().fen()),
+    null,
+  );
 });
 
 test('date-only PGN supplies no fabricated session start or hour', () => {
@@ -119,7 +130,9 @@ test('date-only PGN supplies no fabricated session start or hour', () => {
     assert.equal(r.heatmap.length, 0);
     assert.equal(r.summary.streakExcluded, 1);
     const invalid = normalizeGame(
-      { pgn: '[White "tester"]\n[Black "other"]\n[Date "2026.02.31"]\n\n1. e4 *' },
+      {
+        pgn: '[White "tester"]\n[Black "other"]\n[Date "2026.02.31"]\n\n1. e4 *',
+      },
       'tester',
     );
     assert.equal(invalid.end, null);
@@ -139,7 +152,9 @@ test('clock arithmetic rejects malformed clocks and does not invent initial time
   assert.equal(g.moves[1].spent, null);
   assert.equal(g.moves[2].spent, 3);
   const invalid = normalizeGame(
-    { pgn: '[White "tester"]\n[Black "other"]\n[TimeControl "300"]\n\n1. e4 {[%clk 0:75:00]} *' },
+    {
+      pgn: '[White "tester"]\n[Black "other"]\n[TimeControl "300"]\n\n1. e4 {[%clk 0:75:00]} *',
+    },
     'tester',
   );
   assert.equal(invalid.moves[0].clock, null);
@@ -148,9 +163,18 @@ test('clock arithmetic rejects malformed clocks and does not invent initial time
 test('rating differences require both ratings', () => {
   const s = fixture();
   try {
-    insert(s, '1', { white: { username: 'tester' }, black: { username: 'other', rating: 1000 } });
-    assert.equal(selectGames(s, 'tester', { minDifference: '-99999' }).games.length, 0);
-    assert.equal(selectGames(s, 'tester', { maxDifference: '99999' }).games.length, 0);
+    insert(s, '1', {
+      white: { username: 'tester' },
+      black: { username: 'other', rating: 1000 },
+    });
+    assert.equal(
+      selectGames(s, 'tester', { minDifference: '-99999' }).games.length,
+      0,
+    );
+    assert.equal(
+      selectGames(s, 'tester', { maxDifference: '99999' }).games.length,
+      0,
+    );
     assert.equal(analytics(s, 'tester').differenceBands[0].key, 'Неизвестно');
   } finally {
     s.close();
@@ -239,12 +263,27 @@ test('missing accuracy cannot trigger a time recommendation; daily clocks are ex
       a = analysis(g, []),
       own = a.moves[0];
     a.moves = [
-      ...Array.from({ length: 6 }, () => ({ ...own, clock: 20, accuracy: null })),
-      ...Array.from({ length: 6 }, () => ({ ...own, clock: 120, accuracy: 95 })),
+      ...Array.from({ length: 6 }, () => ({
+        ...own,
+        clock: 20,
+        accuracy: null,
+      })),
+      ...Array.from({ length: 6 }, () => ({
+        ...own,
+        clock: 120,
+        accuracy: 95,
+      })),
     ];
     s.putAnalysis(g.id, a);
-    assert.ok(!analytics(s, 'tester').recommendations.some((r) => r.id.startsWith('time-')));
-    const daily = insert(s, '2', { time_class: 'daily', time_control: '1/86400' }),
+    assert.ok(
+      !analytics(s, 'tester').recommendations.some((r) =>
+        r.id.startsWith('time-'),
+      ),
+    );
+    const daily = insert(s, '2', {
+        time_class: 'daily',
+        time_control: '1/86400',
+      }),
       da = analysis(daily, []);
     da.moves.forEach((m) => {
       m.clock = 10;
@@ -254,7 +293,10 @@ test('missing accuracy cannot trigger a time recommendation; daily clocks are ex
     const r = analytics(s, 'tester', { format: 'daily' });
     assert.equal(r.time.pressure.moves, 0);
     assert.equal(r.time.clockMoves, 0);
-    assert.equal(r.skills.find((x) => x.key === 'time').unavailableReason.code, 'not_live');
+    assert.equal(
+      r.skills.find((x) => x.key === 'time').unavailableReason.code,
+      'not_live',
+    );
   } finally {
     s.close();
   }
@@ -263,8 +305,15 @@ test('missing accuracy cannot trigger a time recommendation; daily clocks are ex
 test('king attacks do not create a false knight fork; home squares match piece types', () => {
   const c = new Chess('7k/8/8/2qr4/4K3/8/8/N7 w - - 0 1'),
     m = c.move('Nb3');
-  assert.ok(!tacticalHints({ ...m, features: boardFeatures(m.before) }).includes('fork-candidate'));
-  assert.equal(boardFeatures('4k3/8/8/8/8/8/8/1BN1K3 w - - 0 1').w.undeveloped, 0);
+  assert.ok(
+    !tacticalHints({ ...m, features: boardFeatures(m.before) }).includes(
+      'fork-candidate',
+    ),
+  );
+  assert.equal(
+    boardFeatures('4k3/8/8/8/8/8/8/1BN1K3 w - - 0 1').w.undeveloped,
+    0,
+  );
 });
 
 test('old saved analysis is repaired on read without overwriting PGN or engine positions', () => {
@@ -280,7 +329,9 @@ test('old saved analysis is repaired on read without overwriting PGN or engine p
     const updated = s.analysis(g.id);
     assert.equal(updated.version, FORMULA_VERSION);
     assert.equal(updated.moves[0].missedMate, false);
-    const stored = JSON.parse(s.db.prepare('SELECT data FROM analyses WHERE id=?').get(a.id).data);
+    const stored = JSON.parse(
+      s.db.prepare('SELECT data FROM analyses WHERE id=?').get(a.id).data,
+    );
     assert.equal(stored.version, 'personal-v2');
     assert.equal(stored.moves[0].missedMate, true);
     assert.equal(s.game(g.id).pgn, g.pgn);
@@ -299,7 +350,11 @@ test('ambiguous old zero evaluations and bound scores are excluded during lazy u
     a.version = 'personal-v2';
     a.positions = [
       { depth: 0, bestMove: null, score: { kind: 'cp', value: 0 }, lines: [] },
-      { depth: 12, score: { kind: 'cp', value: 200 }, lines: [{ bound: 'lowerbound' }] },
+      {
+        depth: 12,
+        score: { kind: 'cp', value: 200 },
+        lines: [{ bound: 'lowerbound' }],
+      },
     ];
     s.putAnalysis(game.id, a);
     const fixed = s.analysis(game.id);
@@ -320,7 +375,10 @@ test('remaining clock uses the last known value and jobs deduplicate repeated ID
       pgn: '[White "tester"]\n[Black "other"]\n[TimeControl "300"]\n\n1. e4 {[%clk 0:04:00]} e5 2. Nf3 *',
     });
     assert.equal(analytics(s, 'tester').time.remaining, 240);
-    assert.equal(runner.enqueueAnalysis('tester', [game.id, game.id]).data.total, 1);
+    assert.equal(
+      runner.enqueueAnalysis('tester', [game.id, game.id]).data.total,
+      1,
+    );
   } finally {
     await runner.stop();
     s.close();
@@ -329,23 +387,39 @@ test('remaining clock uses the last known value and jobs deduplicate repeated ID
 
 test('puzzle comparison requires two distinct exact lines at equal depth', () => {
   const move = { fen: new Chess().fen(), color: 'w', uci: 'a2a3' },
-    best = { pv: ['e2e4', 'e7e5'], depth: 10, score: { kind: 'cp', value: 100 } },
+    best = {
+      pv: ['e2e4', 'e7e5'],
+      depth: 10,
+      score: { kind: 'cp', value: 100 },
+    },
     second = { pv: ['d2d4'], depth: 10, score: { kind: 'cp', value: 0 } },
     r = { bestMove: 'e2e4', lines: [best, second] };
   assert.ok(puzzleCandidate(r, move));
   assert.equal(puzzleCandidate({ ...r, lines: [best] }, move), null);
-  assert.equal(puzzleCandidate({ ...r, lines: [best, { ...second, depth: 9 }] }, move), null);
   assert.equal(
-    puzzleCandidate({ ...r, lines: [{ ...best, bound: 'lowerbound' }, second] }, move),
+    puzzleCandidate({ ...r, lines: [best, { ...second, depth: 9 }] }, move),
     null,
   );
-  assert.equal(puzzleCandidate({ ...r, lines: [{ ...best, pv: ['e2e5'] }, second] }, move), null);
+  assert.equal(
+    puzzleCandidate(
+      { ...r, lines: [{ ...best, bound: 'lowerbound' }, second] },
+      move,
+    ),
+    null,
+  );
+  assert.equal(
+    puzzleCandidate({ ...r, lines: [{ ...best, pv: ['e2e5'] }, second] }, move),
+    null,
+  );
 });
 
 test('spaced repetition does not double intervals for early repeated solutions', () => {
   const now = Date.parse('2026-11-26T12:00:00Z'),
     future = '2026-11-27T12:00:00.000Z';
-  assert.deepEqual(nextPuzzleReview(1, future, now), { interval: 1, dueAt: future });
+  assert.deepEqual(nextPuzzleReview(1, future, now), {
+    interval: 1,
+    dueAt: future,
+  });
   assert.equal(nextPuzzleReview(1, future, now + 86400000).interval, 2);
   assert.equal(nextPuzzleReview(64, future, now + 86400000).interval, 90);
   assert.equal(nextPuzzleReview(0, future, now).interval, 1);
@@ -357,11 +431,18 @@ test('coach rounds percentage-point change after subtracting unrounded rates', a
     analyses = new Map();
   for (let i = 0; i < 6; i++) {
     const game = normalizeGame(
-      { uuid: 'coach-' + i, pgn: pgn('1-0'), time_class: 'rapid', end_time: 1000 + i },
+      {
+        uuid: 'coach-' + i,
+        pgn: pgn('1-0'),
+        time_class: 'rapid',
+        end_time: 1000 + i,
+      },
       'tester',
     );
     games.push(game);
-    const own = game.moves.filter((m) => m.color === 'w').slice(0, i < 3 ? 1 : 2);
+    const own = game.moves
+      .filter((m) => m.color === 'w')
+      .slice(0, i < 3 ? 1 : 2);
     analyses.set(game.id, {
       source: 'verified',
       moves: own.map((m, j) => ({
@@ -372,7 +453,11 @@ test('coach rounds percentage-point change after subtracting unrounded rates', a
       })),
     });
   }
-  const r = coachReport({ games, analyses, settings: { minSample: 3, includeRecovered: false } });
+  const r = coachReport({
+    games,
+    analyses,
+    settings: { minSample: 3, includeRecovered: false },
+  });
   assert.equal(r.progress[0].previous.rate, 33.3);
   assert.equal(r.progress[0].recent.rate, 16.7);
   assert.equal(r.progress[0].change, -16.7);
@@ -399,10 +484,14 @@ test('fivefold repetition terminates without search while threefold is delegated
   const moves = ['g1f3', 'g8f6', 'f3g1', 'f6g8'],
     board = new Chess();
   const history = [...moves, ...moves, ...moves, ...moves];
-  for (const uci of history) board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+  for (const uci of history)
+    board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
   const engine = new UciEngine();
   try {
-    const r = await engine.analyze(board.fen(), { initialFen: new Chess().fen(), moves: history });
+    const r = await engine.analyze(board.fen(), {
+      initialFen: new Chess().fen(),
+      moves: history,
+    });
     assert.equal(r.depth, 0);
     assert.equal(r.score.value, 0);
     assert.equal(engine.child, null);
@@ -410,7 +499,8 @@ test('fivefold repetition terminates without search while threefold is delegated
     engine.close();
   }
   const three = new Chess();
-  for (const uci of history.slice(0, 8)) three.move({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+  for (const uci of history.slice(0, 8))
+    three.move({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
   const mock = new UciEngine(),
     commands = [];
   mock.init = async () => {};

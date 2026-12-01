@@ -26,7 +26,9 @@ export function explainMove(game, analysis, ply) {
       'До хода движок находил форсированный мат в пользу сделавшей ход стороны; после хода такой мат в сохранённом поиске не найден.',
     );
   if (move.scoreAfter?.kind === 'mate' && move.scoreAfter.winner !== move.color)
-    observations.push('После хода движок находит форсированный мат королю сделавшей ход стороны.');
+    observations.push(
+      'После хода движок находит форсированный мат королю сделавшей ход стороны.',
+    );
   if (next?.captured)
     observations.push(
       `В партии соперник следующим ходом ${next.san} взял ${pieces[next.captured] ?? 'фигуру'}. Само взятие ещё не доказывает ошибку или отсутствие компенсации.`,
@@ -46,13 +48,21 @@ export function explainMove(game, analysis, ply) {
     const board = new Chess(original.fen),
       uci = move.bestMove;
     if (uci && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci))
-      best = board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san;
+      best = board.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci[4],
+      }).san;
     const line = move.pv?.[0]?.pv ?? [];
     if (line[0] === uci) {
       const replay = new Chess(original.fen);
       for (const step of line.slice(0, 8))
         variation.push(
-          replay.move({ from: step.slice(0, 2), to: step.slice(2, 4), promotion: step[4] }).san,
+          replay.move({
+            from: step.slice(0, 2),
+            to: step.slice(2, 4),
+            promotion: step[4],
+          }).san,
         );
     }
   } catch {
@@ -98,7 +108,8 @@ export function coachReport(selection, filter = {}) {
     if (analysis?.source === 'verified') counts.verified++;
     else if (analysis?.source === 'recovered') counts.recovered++;
     else counts.missing++;
-    if (!analysis || (analysis.source !== 'verified' && !includeRecovered)) continue;
+    if (!analysis || (analysis.source !== 'verified' && !includeRecovered))
+      continue;
     const moves = (analysis.moves ?? []).filter(
       (m) =>
         m.color === game.color &&
@@ -127,7 +138,10 @@ export function coachReport(selection, filter = {}) {
       question,
       examples: items
         .slice()
-        .sort((a, b) => (b.move.probabilityLoss ?? 0) - (a.move.probabilityLoss ?? 0))
+        .sort(
+          (a, b) =>
+            (b.move.probabilityLoss ?? 0) - (a.move.probabilityLoss ?? 0),
+        )
         .slice(0, 3)
         .map((x) => ({
           gameId: x.game.id,
@@ -171,10 +185,14 @@ export function coachReport(selection, filter = {}) {
     'В примерах проверьте все взятия соперника после своего хода и оцените компенсацию. Ответное взятие само по себе не доказывает причину ошибки.',
     'Какое ответное взятие нужно было рассчитать?',
   );
-  patterns.sort((a, b) => (a.id === 'mate' ? -1 : b.id === 'mate' ? 1 : b.count - a.count));
+  patterns.sort((a, b) =>
+    a.id === 'mate' ? -1 : b.id === 'mate' ? 1 : b.count - a.count,
+  );
   const examples = errors
     .slice()
-    .sort((a, b) => (b.move.probabilityLoss ?? 0) - (a.move.probabilityLoss ?? 0))
+    .sort(
+      (a, b) => (b.move.probabilityLoss ?? 0) - (a.move.probabilityLoss ?? 0),
+    )
     .slice(0, 12)
     .map((x) => ({
       ...explainMove(x.game, x.analysis, x.move.ply),
@@ -185,7 +203,9 @@ export function coachReport(selection, filter = {}) {
   const insights = habitReport(selection, filter),
     priorities = insights.priorities;
   const plan = Array.from({ length: 7 }, (_, i) => {
-    const focus = priorities.length ? priorities[Math.floor(i / 2) % priorities.length] : null;
+    const focus = priorities.length
+      ? priorities[Math.floor(i / 2) % priorities.length]
+      : null;
     return {
       day: i + 1,
       title:
@@ -205,9 +225,12 @@ export function coachReport(selection, filter = {}) {
               : 'Сначала проанализируйте несколько партий одного формата. Готовые оценки будут использованы без дополнительного поиска.',
       examples:
         focus?.examples ??
-        examples
-          .slice(0, 3)
-          .map((x) => ({ gameId: x.gameId, ply: x.ply, san: x.san, opponent: x.opponent })),
+        examples.slice(0, 3).map((x) => ({
+          gameId: x.gameId,
+          ply: x.ply,
+          san: x.san,
+          opponent: x.opponent,
+        })),
     };
   });
   const progress = [];
@@ -220,7 +243,10 @@ export function coachReport(selection, filter = {}) {
             x.analysis.source === source &&
             Number.isFinite(x.game.end),
         )
-        .sort((a, b) => a.game.end - b.game.end || a.game.id.localeCompare(b.game.id))
+        .sort(
+          (a, b) =>
+            a.game.end - b.game.end || a.game.id.localeCompare(b.game.id),
+        )
         .slice(-40);
       const size = Math.min(20, Math.floor(cohort.length / 2));
       if (size < Math.max(3, min)) continue;
@@ -241,7 +267,8 @@ export function coachReport(selection, filter = {}) {
         previous,
         recent,
         change: round(
-          (100 * recent.errors) / recent.moves - (100 * previous.errors) / previous.moves,
+          (100 * recent.errors) / recent.moves -
+            (100 * previous.errors) / previous.moves,
         ),
       });
     }
@@ -249,7 +276,10 @@ export function coachReport(selection, filter = {}) {
   const warnings = [
     'Советы сформированы локальными правилами по сохранённым оценкам. Геометрические признаки и статистические связи не устанавливают причину ошибки.',
   ];
-  if (includeRecovered && records.some((x) => x.analysis.source === 'recovered'))
+  if (
+    includeRecovered &&
+    records.some((x) => x.analysis.source === 'recovered')
+  )
     warnings.push(
       'Часть выводов предварительная: включены исторические оценки с неизвестными параметрами.',
     );
@@ -270,7 +300,12 @@ export function coachReport(selection, filter = {}) {
     insights,
     profile: filter.profile ?? games[0]?.profile ?? null,
     filter,
-    coverage: { ...counts, total: games.length, used: records.length, includeRecovered },
+    coverage: {
+      ...counts,
+      total: games.length,
+      used: records.length,
+      includeRecovered,
+    },
     evaluated: all.length,
     errors: errors.length,
     patterns,

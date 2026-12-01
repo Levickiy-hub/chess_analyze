@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../app/database.mjs';
 import { startLearning } from '../app/learning.mjs';
-import { practiceAction, practiceDashboard, randomPracticePuzzle } from '../app/practice.mjs';
+import {
+  practiceAction,
+  practiceDashboard,
+  randomPracticePuzzle,
+} from '../app/practice.mjs';
 import { randomPuzzleCandidates } from '../app/training.mjs';
 import { JobRunner } from '../app/jobs.mjs';
 import { finishAnalysis } from '../app/domain.mjs';
@@ -66,9 +70,19 @@ test('old and new random tasks are available independent of due date, without di
     assert.ok(first);
     assert.equal(first.solution, undefined);
     assert.equal(first.fullLine, undefined);
-    const second = randomPracticePuzzle(s, 'tester', [first.id], () => 0).puzzle;
+    const second = randomPracticePuzzle(
+      s,
+      'tester',
+      [first.id],
+      () => 0,
+    ).puzzle;
     assert.notEqual(first.id, second.id);
-    const next = randomPracticePuzzle(s, 'tester', [first.id, second.id], () => 0).puzzle;
+    const next = randomPracticePuzzle(
+      s,
+      'tester',
+      [first.id, second.id],
+      () => 0,
+    ).puzzle;
     assert.notEqual(second.id, next.id);
     assert.equal(randomPracticePuzzle(s, 'other').puzzle, null);
   } finally {
@@ -82,8 +96,22 @@ test('random mistakes, help and success never change cycle intervals or daily pr
     const original = s.db
       .prepare('SELECT due_at,interval_days FROM puzzles WHERE id=?')
       .get('legacy');
-    const run = practiceAction(s, 'tester', 'legacy', 'start', { mode: 'random' }, now).runId;
-    practiceAction(s, 'tester', 'legacy', 'attempt', { runId: run, moves: ['d2d4'] }, now);
+    const run = practiceAction(
+      s,
+      'tester',
+      'legacy',
+      'start',
+      { mode: 'random' },
+      now,
+    ).runId;
+    practiceAction(
+      s,
+      'tester',
+      'legacy',
+      'attempt',
+      { runId: run, moves: ['d2d4'] },
+      now,
+    );
     practiceAction(s, 'tester', 'legacy', 'hint', { runId: run }, now);
     const result = practiceAction(
       s,
@@ -96,12 +124,28 @@ test('random mistakes, help and success never change cycle intervals or daily pr
     assert.equal(result.mode, 'random');
     assert.equal(result.clean, false);
     assert.deepEqual(
-      s.db.prepare('SELECT due_at,interval_days FROM puzzles WHERE id=?').get('legacy'),
+      s.db
+        .prepare('SELECT due_at,interval_days FROM puzzles WHERE id=?')
+        .get('legacy'),
       original,
     );
-    const next = practiceAction(s, 'tester', 'legacy', 'start', { mode: 'random' }, now).runId;
+    const next = practiceAction(
+      s,
+      'tester',
+      'legacy',
+      'start',
+      { mode: 'random' },
+      now,
+    ).runId;
     assert.equal(
-      practiceAction(s, 'tester', 'legacy', 'attempt', { runId: next, moves: ['e2e4'] }, now).clean,
+      practiceAction(
+        s,
+        'tester',
+        'legacy',
+        'attempt',
+        { runId: next, moves: ['e2e4'] },
+        now,
+      ).clean,
       true,
     );
     const data = practiceDashboard(s, 'tester', now);
@@ -110,16 +154,34 @@ test('random mistakes, help and success never change cycle intervals or daily pr
     assert.equal(data.today.completed, 0);
     assert.equal(data.attempts.n, 0);
     assert.deepEqual(
-      s.db.prepare('SELECT due_at,interval_days FROM puzzles WHERE id=?').get('legacy'),
+      s.db
+        .prepare('SELECT due_at,interval_days FROM puzzles WHERE id=?')
+        .get('legacy'),
       original,
     );
-    const borrowed = practiceAction(s, 'tester', 'cycle', 'start', { mode: 'random' }, now).runId;
+    const borrowed = practiceAction(
+      s,
+      'tester',
+      'cycle',
+      'start',
+      { mode: 'random' },
+      now,
+    ).runId;
     const oldCycle = s.db
       .prepare('SELECT due_at,interval_days FROM puzzles WHERE id=?')
       .get('cycle');
-    practiceAction(s, 'tester', 'cycle', 'attempt', { runId: borrowed, moves: ['e7e5'] }, now);
+    practiceAction(
+      s,
+      'tester',
+      'cycle',
+      'attempt',
+      { runId: borrowed, moves: ['e7e5'] },
+      now,
+    );
     assert.deepEqual(
-      s.db.prepare('SELECT due_at,interval_days FROM puzzles WHERE id=?').get('cycle'),
+      s.db
+        .prepare('SELECT due_at,interval_days FROM puzzles WHERE id=?')
+        .get('cycle'),
       oldCycle,
     );
     assert.equal(practiceDashboard(s, 'tester', now).today.completed, 0);
@@ -144,7 +206,10 @@ test('generation jobs deduplicate per mode and keep the random pool outside the 
     assert.notEqual(a.id, c.id);
     assert.equal(a.data.cycleId, null);
     assert.equal(a.data.focus, 'random');
-    assert.throws(() => runner.enqueuePuzzles('tester', { mode: 'bad' }), /режим/);
+    assert.throws(
+      () => runner.enqueuePuzzles('tester', { mode: 'bad' }),
+      /режим/,
+    );
   } finally {
     s.close();
   }
@@ -161,10 +226,18 @@ test('new random candidates are own verified errors and never duplicate an exist
       },
       'tester',
     );
-    const p = (v) => ({ score: { kind: 'cp', value: v }, depth: 12, bestMove: 'e2e4', lines: [] });
+    const p = (v) => ({
+      score: { kind: 'cp', value: v },
+      depth: 12,
+      bestMove: 'e2e4',
+      lines: [],
+    });
     s.putAnalysis(
       game.id,
-      finishAnalysis(game, [p(0), p(-200), p(-200)], { source: 'verified', preset: 'quick' }),
+      finishAnalysis(game, [p(0), p(-200), p(-200)], {
+        source: 'verified',
+        preset: 'quick',
+      }),
     );
     const candidates = randomPuzzleCandidates(s, 'tester', () => 0);
     assert.equal(candidates.length, 1);
@@ -177,7 +250,10 @@ test('new random candidates are own verified errors and never duplicate an exist
 });
 
 test('the random practice panel is visible even before a learning cycle is started', () => {
-  const html = learningViewHTML({ cycle: null }, { random: { total: 2, solved: 0, puzzles: [] } });
+  const html = learningViewHTML(
+    { cycle: null },
+    { random: { total: 2, solved: 0, puzzles: [] } },
+  );
   assert.match(html, /Случайные задачи из моих партий/);
   assert.match(html, /data-action="random-puzzle"/);
   assert.match(html, /data-action="random-generate"/);
