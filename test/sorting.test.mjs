@@ -44,5 +44,16 @@ test('game text columns use visible labels and equal values have a stable ID tie
 test('list accuracy is calculated only from finite values of the selected player', () => {
   const row = gameListRow({ id: 'one', color: 'w' }, { source: 'verified', moves: [{ color: 'w', accuracy: 80 }, { color: 'b', accuracy: 1 }, { color: 'w', accuracy: null }, { color: 'w', accuracy: undefined }, { color: 'w', accuracy: 100 }] });
   assert.equal(row.accuracy, 90);
+  assert.equal(row.opponentAccuracy,1);
   assert.equal(gameListRow({ id: 'none', color: 'w' }, null).accuracy, null);
+});
+
+test('history preserves Chess.com scores for both colors and sorts absent values last',()=>{
+  const source={id:'one',color:'b',raw:{accuracies:{white:95.1,black:0}}},row=gameListRow(source,null);
+  assert.equal(row.chesscomAccuracy,0);assert.equal(row.opponentChesscomAccuracy,95.1);assert.equal(row.accuracy,null);
+  for(const key of ['chesscomAccuracy','opponentChesscomAccuracy','opponentAccuracy']){
+    assert.ok(GAME_SORT_KEYS.includes(key));
+    const rows=[{id:'a',[key]:null},{id:'b',[key]:0},{id:'c',[key]:95.1}];
+    assert.deepEqual(sortGameRows(rows,key,'desc').map(r=>r.id),['c','b','a']);
+  }
 });

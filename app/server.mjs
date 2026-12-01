@@ -1,4 +1,5 @@
 import { matchesOpponent, opponentSelection } from './opponent-kind.mjs';
+import { chesscomAccuracy } from '../public/game-quality.mjs';
 import { analysisQueue } from '../public/analysis-status.mjs';
 import { positionHistory } from './position-history.mjs';
 import { openingPosition } from './opening-position.mjs';
@@ -103,7 +104,7 @@ export function createApplication({filename=path.join(ROOT,'data','chess.sqlite'
         const game=store.game(decodeURIComponent(gameMatch[1]));if(!game||game.profile!==profile){json(res,404,{error:'Партия не найдена.'});return;}
         if(gameMatch[2]==='pgn'){res.writeHead(200,{'Content-Type':'application/x-chess-pgn; charset=utf-8','Content-Disposition':'attachment; filename="game.pgn"'});res.end(game.pgn);}
         else if(gameMatch[2]==='versions')json(res,200,store.db.prepare('SELECT id,source,preset,created_at FROM analyses WHERE game_id=? ORDER BY created_at DESC').all(game.id));
-        else {delete game.raw;game.theory=openingTheory(game);const insights=habitReport(selectGames(store,profile,{format:game.timeClass,opponentType:opponents}),{format:game.timeClass,opponentType:opponents});game.habitTags=insights.priorities.flatMap(p=>habitEntries([game],store.analyses(profile),p.kind,p.format,p.preset,opponents).filter(e=>e.matches).map(e=>({ply:e.move.ply,title:p.title,key:p.key,evidence:e.evidence,format:p.format})));json(res,200,game);}return;
+        else {game.chesscomAccuracy=chesscomAccuracy(game);delete game.raw;game.theory=openingTheory(game);const insights=habitReport(selectGames(store,profile,{format:game.timeClass,opponentType:opponents}),{format:game.timeClass,opponentType:opponents});game.habitTags=insights.priorities.flatMap(p=>habitEntries([game],store.analyses(profile),p.kind,p.format,p.preset,opponents).filter(e=>e.matches).map(e=>({ply:e.move.ply,title:p.title,key:p.key,evidence:e.evidence,format:p.format})));json(res,200,game);}return;
       }
       if(route==='/api/import'&&req.method==='POST'){
         const input=await body(req);if(typeof input.pgn!=='string')throw new Error('Нужен текст PGN.');const pgns=input.pgn.split(/\n\s*\n(?=\[Event )/).filter(x=>x.trim());let imported=0;const errors=[];

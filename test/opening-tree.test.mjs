@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openingMoveLabel, openingTreeDiagram } from '../public/opening-tree.mjs';
+import { openingMoveLabel, openingTreeDiagram, openingTreePerspectiveHTML } from '../public/opening-tree.mjs';
+import { Store } from '../app/database.mjs';
+import { analytics } from '../app/analytics.mjs';
+
+test('color selection separates personal first moves from opponent first moves with own results',()=>{
+  const store=new Store(':memory:');store.saveProfile('tester');try{
+    store.importGame({uuid:'white',pgn:'[White "tester"]\n[Black "other"]\n[Result "1-0"]\n\n1. e4 c5 1-0'},'tester');
+    store.importGame({uuid:'black',pgn:'[White "other"]\n[Black "tester"]\n[Result "0-1"]\n\n1. d4 Nf6 0-1'},'tester');
+    const white=analytics(store,'tester',{color:'w'}).tree,black=analytics(store,'tester',{color:'b'}).tree,all=analytics(store,'tester').tree;
+    assert.deepEqual(Object.keys(white.children),['e2e4']);assert.equal(white.children.e2e4.children.c7c5.wins,1);
+    assert.deepEqual(Object.keys(black.children),['d2d4']);assert.equal(black.children.d2d4.children.g8f6.wins,1);
+    assert.equal(all.games,2);
+    assert.match(openingTreePerspectiveHTML('w'),/Ваш ход/);assert.match(openingTreePerspectiveHTML('b'),/Ход соперника/);
+    assert.match(openingTreePerspectiveHTML('b',1),/Ваш ход/);assert.match(openingTreePerspectiveHTML('b'),/data-tree-color="b" aria-pressed="true"/);
+  }finally{store.close();}
+});
 
 const node=(san,games,wins,children={})=>({san,games,wins,children});
 const root=node('Начальная позиция',10,5,{

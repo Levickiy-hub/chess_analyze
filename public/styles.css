@@ -933,6 +933,12 @@ td .secondary-text {
 }
 
 .opening-tree-controls {display:flex;align-items:center;flex-wrap:wrap;gap:16px;justify-content:space-between}
+.opening-tree-perspective {display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:18px}
+.opening-tree-perspective>.subtle {font-size:13px}
+.opening-color-switch {display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.opening-color-switch button {border:1px solid transparent;border-radius:7px;padding:8px 12px;background:transparent;color:var(--muted);font-size:13px;white-space:nowrap}
+.opening-color-switch button:hover {background:var(--panel2);color:var(--text)}
+.opening-color-switch button[aria-pressed=true] {background:#293a2b;color:var(--accent);border-color:#41533a}
 .opening-tree-controls label {display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
 .opening-tree-controls select {width:auto;min-width:60px;padding:7px 10px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px}
 .opening-breadcrumbs {display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin:14px 0;color:var(--muted)}
@@ -963,12 +969,32 @@ td .secondary-text {
 .opening-node:hover {border-color:var(--accent);background:#2b3b46}
 .opening-more {background:transparent;border:0;color:var(--blue);font-size:12px;padding:7px 0;max-width:164px;text-decoration:underline}
 .opening-more:hover {color:var(--accent)}
+.opening-preview {position:fixed;z-index:40;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 12px 32px #0007;pointer-events:none}
+.opening-preview[hidden] {display:none}
+.opening-preview-title {margin-bottom:8px;font-size:13px;font-weight:600;color:var(--text)}
+.opening-preview .mini-board {max-width:none;margin:0}
+.opening-preview .square {font-size:clamp(16px,5vw,26px)}
+.opening-preview .square small {font-size:8px}
 
 .review {
     display: grid;
     grid-template-columns: minmax(300px, 1.15fr) minmax(300px, 1fr);
     gap: 24px
 }
+.review-quality {margin:18px 0;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.review-quality h3 {margin:0 0 12px;font-size:13px;font-weight:500;color:var(--muted)}
+.review-quality-sides {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.review-quality-sides>div {display:flex;flex-direction:column;gap:6px}
+.review-quality-sides span,.review-quality-sides small {font-size:12px;color:var(--muted)}
+.review-quality-sides strong {font-size:26px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--text)}
+.review-quality-sides strong small {font-weight:400}
+.review-chesscom-accuracy {display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);margin-top:5px;padding-top:10px}
+.review-chesscom-accuracy b {font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.game-quality-values {display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.game-quality-opponent {color:var(--muted)}
+.game-quality-divider {color:#647585;font-size:11px}
+table[data-server-sort] th:nth-last-child(-n+3),table[data-server-sort] td:nth-last-child(-n+3) {width:1%;white-space:nowrap;padding-left:9px;padding-right:9px}
+table[data-server-sort] td:last-child .pill {font-size:10px;padding:4px 7px}
 
 .board-wrap {
     position: relative;
@@ -1162,19 +1188,25 @@ td .secondary-text {
     font-size: 13px
 }
 
-.branch-note {
-    background: #283629;
-    border: 1px solid #536541;
-    color: var(--accent);
-    padding: 10px;
-    border-radius: 8px;
-    margin: 12px 0;
-    font-size: 12px
-}
-
-.review-play-controls {margin:14px 0;gap:8px}
+.review-toolbar {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:14px 0}
+.review-popover {position:relative}
+.review-popover>summary {display:flex;align-items:center;justify-content:center;list-style:none;cursor:pointer;min-height:38px}
+.review-popover>summary::-webkit-details-marker {display:none}
+.review-popover>summary:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.review-popover[open]>summary {border-color:var(--muted);background:var(--panel2)}
+.review-menu-panel {position:absolute;right:0;top:calc(100% + 8px);z-index:16;width:290px;max-width:calc(100vw - 48px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 28px #0005}
+.review-menu-panel {max-height:65vh;overflow-y:auto}
+.review-menu-panel>button,.review-menu-panel>a {display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:38px;padding:10px 12px;border:0;border-radius:7px;background:transparent;color:var(--text);font-size:13px;text-align:left;text-decoration:none}
+.review-menu-panel>button:hover,.review-menu-panel>a:hover,.review-menu-panel>button:focus-visible,.review-menu-panel>a:focus-visible {background:var(--panel2)}
+.review-menu-panel>button[aria-pressed=true]>span {color:var(--accent)}
+.review-menu-panel>button>span {color:var(--muted);font-size:12px;white-space:nowrap}
+.review-menu-divider {height:1px;background:var(--line);margin:5px 6px}
+.review-variant-controls {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+.review-variant-label {color:var(--accent);font-size:12px;padding:5px 8px;border-radius:6px;background:#293a2b}
+.review-search-status {display:flex;justify-content:center;align-items:center;gap:10px;color:var(--muted);font-size:12px;min-height:34px}
 .review-branches {margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
-.review-branches h3 {font-size:15px}
+.review-branch-library>summary {color:var(--muted);font-size:13px;cursor:pointer;padding:8px 0}
+.review-branch-library>summary:hover {color:var(--text)}
 .review-branch-line {border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;background:var(--panel)}
 .review-branch-line>small {color:var(--muted)}
 .branch-moves {display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
@@ -1182,6 +1214,10 @@ td .secondary-text {
 .branch-move:hover,.branch-move:focus-visible {border-color:var(--accent)}
 .branch-move.active {background:#314334;color:var(--accent)}
 .variation .section-actions {margin-top:8px}
+@media(max-width:600px) {
+    .review-toolbar {gap:6px}
+    .review-menu-panel {position:fixed;left:16px;right:16px;top:auto;bottom:16px;width:auto;max-width:none;max-height:65vh;overflow-y:auto}
+}
 
 .form-grid {
     display: grid;

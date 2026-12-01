@@ -2,6 +2,12 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const number=value=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(value);
 export const openingMoveLabel=(san,ply)=>ply?`${Math.ceil(ply/2)}${ply%2?'.':'…'} ${san}`:'Начальная позиция';
 
+export function openingTreePerspectiveHTML(color='',ply=0){
+  const choices=[['w','Я белыми'],['b','Я чёрными'],['','Все']],selected=['w','b'].includes(color)?color:'';
+  const turn=ply%2?'b':'w';
+  return `<div class="opening-tree-perspective"><div class="opening-color-switch" role="group" aria-label="Ваш цвет в партиях">${choices.map(([value,label])=>`<button type="button" data-tree-color="${value}" aria-pressed="${selected===value}">${label}</button>`).join('')}</div>${selected?`<span class="subtle">${selected===turn?'Ваш ход':'Ход соперника'}</span>`:''}</div>`;
+}
+
 export function openingTreeDiagram(root,{path=[],depth=2,branches=2}={}){
   depth=[1,2,3].includes(Number(depth))?Number(depth):2;
   branches=[2,3,4].includes(Number(branches))?Number(branches):2;

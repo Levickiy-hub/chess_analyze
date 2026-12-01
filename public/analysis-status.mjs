@@ -20,14 +20,16 @@ export function withAnalysisJob(saved,job){
   const base=presets.has(saved?.savedPreset)?saved.savedPreset:'pending';
   return {...saved,state:job?.state??base,preset:job?.preset??saved?.savedPreset??null,progress:job?.progress??null};
 }
-export function analysisStatusHTML(info={}){
+export function analysisStatusHTML(info={}, {compact=false}={}){
   const state=Object.hasOwn(ANALYSIS_LABELS,info.state)?info.state:'pending',label=ANALYSIS_LABELS[state];
   const title=[];
+  if(compact)title.push(label);
   if(info.preset&&presets.has(info.preset))title.push('Режим: '+ANALYSIS_LABELS[info.preset]);
   if(info.depth)title.push(`Фактическая глубина сохранённого анализа: ${info.depth.min===info.depth.max?info.depth.min:info.depth.min+'–'+info.depth.max} (${info.depth.positions} позиций)`);
   else if(info.savedPreset)title.push('Фактическая глубина не сохранена');
   if(state==='pending')title.push('Нет анализа текущего Stockfish с известным режимом');
   if(['queued','running'].includes(state)&&info.savedPreset)title.push('Предыдущий анализ: '+ANALYSIS_LABELS[info.savedPreset]);
   const progress=state==='running'&&info.progress?.total?`<span class="secondary-text">${info.progress.done} / ${info.progress.total} позиций</span>`:'';
-  return `<span class="pill ${presets.has(state)?'verified':state}" title="${esc(title.join('. '))}">${label}</span>${progress}`;
+  const short={pending:'Нет анализа',queued:'Очередь',running:'Расчёт',quick:'Быстр.',standard:'Станд.',deep:'Глубок.'};
+  return `<span class="pill ${presets.has(state)?'verified':state}" title="${esc(title.join('. '))}">${compact?short[state]:label}</span>${progress}`;
 }
