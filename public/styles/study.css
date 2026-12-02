@@ -1,0 +1,61 @@
+.opening-theory-summary {
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.opening-theory-summary summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+
+.opening-theory-summary .section-actions {
+  margin-top: 10px;
+}
+
+#opening-study-line {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+#opening-study-workspace .review > div {
+  min-width: 0;
+}
+
+#opening-study-workspace .branch-moves {
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 16px 0;
+}
+
+#opening-study-workspace details {
+  margin-top: 16px;
+}
+
+#opening-study-search {
+  align-items: end;
+}
+
+.study-engine {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.study-engine h3 {
+  margin: 0;
+}
+
+.study-engine .card-head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.study-eval {
+  font-size: 24px;
+}
+
+.study-engine .variation {
+  overflow-wrap: anywhere;
+}

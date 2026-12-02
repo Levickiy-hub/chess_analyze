@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeGame } from '../app/chess/domain.mjs';
+import { normalizeGame } from '../app/chess/game-normalization.mjs';
 import { openingTheory } from '../app/openings/opening-theory.mjs';
 import {
   theoryBadge,

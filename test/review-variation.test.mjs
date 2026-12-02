@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { normalizeGame } from '../app/chess/domain.mjs';
+import { normalizeGame } from '../app/chess/game-normalization.mjs';
 import { ReviewTree } from '../public/review-tree.mjs';
 import { positionRequest } from '../app/chess/position-request.mjs';
 

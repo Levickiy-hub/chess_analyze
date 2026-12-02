@@ -1,6 +1,6 @@
 import { matchesOpponent } from '../games/opponent-kind.mjs';
 import { Chess } from 'chess.js';
-import { expectation } from '../chess/domain.mjs';
+import { expectation } from '../chess/evaluation.mjs';
 import { centipawnLoss } from '../analytics/skill-profile.mjs';
 
 export function randomPuzzleCandidates(

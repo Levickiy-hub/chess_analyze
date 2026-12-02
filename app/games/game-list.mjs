@@ -53,9 +53,11 @@ export function gameListRow(game, analysis, job = null) {
       ? analysis.preset
       : null;
 
-  let depths = (analysis?.positions ?? [])
-    .map((p) => p?.depth)
-    .filter((n) => Number.isInteger(n) && n > 0);
+  let depths =
+    analysis?.summaryDepths ??
+    (analysis?.positions ?? [])
+      .map((p) => p?.depth)
+      .filter((n) => Number.isInteger(n) && n > 0);
 
   if (!depths.length)
     depths = (analysis?.moves ?? [])

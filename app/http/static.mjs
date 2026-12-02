@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { json } from './response.mjs';
+import { acceptsGzip, encodeResponse } from './compression.mjs';
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -8,6 +9,21 @@ const MIME = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
 };
+
+const assets = new Map();
+function staticBody(file, stat, acceptEncoding) {
+  const version = `${stat.mtimeMs}:${stat.ctimeMs}:${stat.size}`;
+  let saved = assets.get(file);
+  if (!saved || saved.version !== version) {
+    if (assets.size >= 64) assets.delete(assets.keys().next().value);
+    saved = { version, raw: fs.readFileSync(file), variants: new Map() };
+    assets.set(file, saved);
+  }
+  const encoding = acceptsGzip(acceptEncoding) ? 'gzip' : '';
+  if (!saved.variants.has(encoding))
+    saved.variants.set(encoding, encodeResponse(saved.raw, encoding));
+  return saved.variants.get(encoding);
+}
 
 export function serveStatic({ req, res, route }, root) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -33,14 +49,22 @@ export function serveStatic({ req, res, route }, root) {
     json(res, 403, { error: 'Недопустимый путь.' });
     return;
   }
-  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+  const stat = fs.statSync(file, { throwIfNoEntry: false });
+  if (!stat?.isFile()) {
     json(res, 404, { error: 'Файл не найден.' });
     return;
   }
+  // Large downloads stay streamed; browser assets are cached with bounded memory.
+  const encoded =
+    stat.size <= 1024 * 1024
+      ? staticBody(file, stat, req.headers['accept-encoding'])
+      : null;
   res.writeHead(200, {
     'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream',
     'Cache-Control': 'no-cache',
+    ...(encoded?.headers ?? { 'Content-Length': stat.size }),
   });
   if (req.method === 'HEAD') res.end();
+  else if (encoded) res.end(encoded.body);
   else fs.createReadStream(file).pipe(res);
 }

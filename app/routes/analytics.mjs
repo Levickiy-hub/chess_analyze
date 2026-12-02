@@ -10,7 +10,11 @@ export function createAnalyticsRoutes({ store, reports }) {
         200,
         reports.get(
           'coach:' + profile + ':' + url.searchParams.toString(),
-          () => coachReport(selectGames(store, profile, query), query),
+          () =>
+            coachReport(
+              selectGames(store, profile, query, { compact: true }),
+              query,
+            ),
         ),
       );
       return true;
@@ -29,12 +33,18 @@ export function createAnalyticsRoutes({ store, reports }) {
       return true;
     }
     if (route === '/api/analytics' && req.method === 'GET') {
+      const { view, ...filter } = query;
+      const parameters = new URLSearchParams(url.searchParams);
+      parameters.delete('view');
       json(
         res,
         200,
         reports.get(
-          'analytics:' + profile + ':' + url.searchParams.toString(),
-          () => analytics(store, profile, query),
+          (view === 'tree' ? 'tree:' : 'analytics:') +
+            profile +
+            ':' +
+            parameters.toString(),
+          () => analytics(store, profile, filter, { view }),
         ),
       );
       return true;

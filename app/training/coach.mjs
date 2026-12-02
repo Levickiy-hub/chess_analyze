@@ -195,7 +195,11 @@ export function coachReport(selection, filter = {}) {
     )
     .slice(0, 12)
     .map((x) => ({
-      ...explainMove(x.game, x.analysis, x.move.ply),
+      ...explainMove(
+        x.game,
+        selection.loadAnalysis?.(x.game) ?? x.analysis,
+        x.move.ply,
+      ),
       opponent: x.game.opponent,
       date: x.game.end,
       format: x.game.timeClass,

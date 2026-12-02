@@ -1,3 +1,5 @@
+import { getDateFormatter } from '../../shared/date-format.mjs';
+
 export const pct = (n, d) => (d ? (100 * n) / d : null);
 
 export const round = (value) =>
@@ -15,7 +17,7 @@ export function bucket(items, key) {
 
 export function localTime(seconds, timezone) {
   if (!Number.isFinite(seconds)) return null;
-  const parts = new Intl.DateTimeFormat('en-CA', {
+  const formatter = getDateFormatter('en-CA', {
     timeZone: timezone,
     year: 'numeric',
     month: '2-digit',
@@ -23,7 +25,8 @@ export function localTime(seconds, timezone) {
     hour: '2-digit',
     hourCycle: 'h23',
     weekday: 'short',
-  }).formatToParts(new Date(seconds * 1000));
+  });
+  const parts = formatter.formatToParts(new Date(seconds * 1000));
   const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
   return {
     date: `${p.year}-${p.month}-${p.day}`,
@@ -32,4 +35,10 @@ export function localTime(seconds, timezone) {
       p.weekday,
     ),
   };
+}
+
+export function ratingDifference(game) {
+  return Number.isFinite(game.rating) && Number.isFinite(game.opponentRating)
+    ? game.opponentRating - game.rating
+    : null;
 }

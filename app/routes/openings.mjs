@@ -25,11 +25,14 @@ export function createOpeningsRoutes({ store }) {
       json(
         res,
         200,
-        openingStudy(selectGames(store, profile, query).games, {
-          q: query.q,
-          line: query.line ?? null,
-          order: query.order,
-        }),
+        openingStudy(
+          selectGames(store, profile, query, { compact: true }).games,
+          {
+            q: query.q,
+            line: query.line ?? null,
+            order: query.order,
+          },
+        ),
       );
       return true;
     }

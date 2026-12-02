@@ -1,4 +1,4 @@
-import { mean } from '../chess/domain.mjs';
+import { mean } from '../utils/statistics.mjs';
 import { bucket, localTime } from './helpers.mjs';
 export function buildRatings({ games, timezone }) {
   const ratings = bucket(

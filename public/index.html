@@ -17,7 +17,15 @@
     />
   </head>
 
-  <body>
+  <body class="app-starting">
+    <div
+      id="page-loading"
+      class="page-loading"
+      role="status"
+      hidden
+    >
+      <span class="sr-only">Загрузка раздела…</span>
+    </div>
     <aside class="sidebar">
       <a
         class="brand"
@@ -40,6 +48,12 @@
       </div>
     </aside>
     <div class="workspace">
+      <div
+        class="startup-loading"
+        role="status"
+      >
+        Восстанавливаем вашу шахматную историю…
+      </div>
       <header class="topbar">
         <button
           id="menu"

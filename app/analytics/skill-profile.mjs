@@ -1,4 +1,4 @@
-import { expectation, sustainedAdvantage } from '../chess/domain.mjs';
+import { expectation, sustainedAdvantage } from '../chess/evaluation.mjs';
 // Descriptive indices, not calibrated estimates of playing strength.
 const round = (n) => (Number.isFinite(n) ? Math.round(n * 100) / 100 : null);
 const mean = (xs) =>

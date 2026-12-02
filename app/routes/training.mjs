@@ -18,8 +18,16 @@ import {
 } from '../training/practice.mjs';
 import { selectGames } from '../analytics/selection.mjs';
 import { matchesOpponent } from '../games/opponent-kind.mjs';
-export function createTrainingRoutes({ store, runner }) {
-  return async function handle({ req, res, route, query, profile, opponents }) {
+export function createTrainingRoutes({ store, runner, reports }) {
+  return async function handle({
+    req,
+    res,
+    route,
+    query,
+    url,
+    profile,
+    opponents,
+  }) {
     const trainingAction =
       /^\/api\/(learning|habits)\/([^/]+)\/(pause|resume|complete)$/.exec(
         route,
@@ -38,7 +46,19 @@ export function createTrainingRoutes({ store, runner }) {
       return true;
     }
     if (route === '/api/habits' && req.method === 'GET') {
-      json(res, 200, habitReport(selectGames(store, profile, query), query));
+      const compute = () =>
+        habitReport(
+          selectGames(store, profile, query, { compact: true }),
+          query,
+        );
+      // Job status can change without a data revision, so do not cache that filter.
+      const report = query.status
+        ? compute()
+        : reports.get(
+            'habits:' + profile + ':' + url.searchParams.toString(),
+            compute,
+          );
+      json(res, 200, report);
       return true;
     }
     if (route === '/api/habits/training' && req.method === 'GET') {

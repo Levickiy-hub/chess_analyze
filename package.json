@@ -8,6 +8,7 @@
     "dev": "node --use-system-ca --watch index.js",
     "test": "node --test test/*.test.mjs",
     "test:engine": "node --test test/engine.smoke.mjs",
+    "benchmark:api": "node scripts/benchmark-api.mjs",
     "check": "node scripts/check.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

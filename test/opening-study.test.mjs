@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
 import { openingStudy, studyLine } from '../app/openings/opening-study.mjs';
 import { OpeningStudy, openingStudyHTML } from '../public/opening-study.mjs';
-import { normalizeGame } from '../app/chess/domain.mjs';
+import { normalizeGame } from '../app/chess/game-normalization.mjs';
 import { createApplication } from '../app/server.mjs';
 
 const game = normalizeGame(

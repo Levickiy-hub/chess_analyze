@@ -1,0 +1,167 @@
+.learning-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  list-style-position: inside;
+  padding: 0;
+  margin: 24px 0;
+}
+
+.learning-steps li {
+  padding: 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.learning-steps strong {
+  font-size: 14px;
+}
+
+.learning-steps span {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-top: 10px;
+}
+
+.learning-options,
+.learning-heading {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  margin: 16px 0;
+}
+
+.learning-options label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.learning-options select {
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  max-width: 100%;
+}
+
+.learning-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 20px 0;
+}
+
+.learning-numbers > div {
+  display: grid;
+  gap: 8px;
+}
+
+.learning-numbers strong {
+  font-size: 30px;
+  color: var(--accent);
+}
+
+.learning-numbers span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.learning-library {
+  margin-top: 24px;
+}
+
+.learning-library summary {
+  cursor: pointer;
+  color: var(--blue);
+  margin-bottom: 16px;
+}
+
+.practice-question {
+  line-height: 1.6;
+  color: var(--accent);
+}
+
+.practice-reflection {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 18px 0;
+}
+
+.practice-reflection textarea {
+  width: 100%;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  resize: vertical;
+}
+
+#puzzle-workspace:not(:empty) {
+  margin: 24px 0;
+}
+
+@media (max-width: 700px) {
+  .learning-steps {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .learning-numbers {
+    gap: 10px;
+  }
+
+  .learning-numbers strong {
+    font-size: 24px;
+  }
+
+  .learning-numbers span {
+    font-size: 11px;
+  }
+}
+
+.puzzle-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.puzzle-card {
+  cursor: pointer;
+}
+
+.puzzle-card:hover {
+  border-color: #788f5d;
+}
+
+@media (max-width: 1200px) {
+  .puzzle-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 850px) {
+  .puzzle-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 450px) {
+  .puzzle-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+.puzzle-card:focus-visible {
+  outline: 2px solid var(--accent);
+}

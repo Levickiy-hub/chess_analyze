@@ -95,10 +95,67 @@ test('SSE heartbeats do not read the database and slow clients receive the lates
     response.blocked = false;
     response.emit('drain');
     assert.equal(response.events().at(-1).jobs[0].status, 'completed');
+    assert.equal(response.events().at(-1).snapshot, true);
     response.end();
     const count = response.frames.length;
     await delay(30);
     assert.equal(response.frames.length, count);
+  } finally {
+    events.close();
+    store.close();
+  }
+});
+
+test('SSE progress sends only changed jobs without rereading the full queue and preserves changes to multiple jobs', async () => {
+  const store = new Store(':memory:');
+  store.saveProfile('alpha');
+  for (let index = 0; index < 48; index++) {
+    const job = store.createJob('sync', 'alpha', { archive: index });
+    store.updateJob(job.id, 'completed', job.data);
+  }
+  const a = store.createJob('analysis', 'alpha', { done: 0 });
+  const b = store.createJob('sync', 'alpha', { done: 0 });
+  store.updateJob(a.id, 'running', a.data);
+  store.updateJob(b.id, 'running', b.data);
+  let reads = 0;
+  const jobs = store.jobs.bind(store);
+  store.jobs = (profile) => {
+    reads++;
+    return jobs(profile);
+  };
+  const events = createJobEvents(store, { throttleMs: 30 }),
+    response = new Response();
+  try {
+    events.subscribe('alpha', response);
+    assert.equal(response.events()[0].jobs.length, 50);
+    store.updateJob(a.id, 'running', { done: 1 });
+    store.updateJob(a.id, 'running', { done: 2 });
+    await delay(65);
+    const patch = response.events().at(-1);
+    assert.equal(patch.snapshot, false);
+    assert.equal(patch.jobs.length, 1);
+    assert.equal(patch.jobs[0].id, a.id);
+    assert.equal(patch.jobs[0].data.done, 2);
+    assert.ok(
+      JSON.stringify(patch).length <
+        JSON.stringify(response.events()[0]).length / 10,
+    );
+    store.updateJob(a.id, 'running', { done: 3 });
+    store.updateJob(b.id, 'running', { done: 4 });
+    store.updateJob(a.id, 'completed', { done: 5 });
+    assert.deepEqual(
+      response
+        .events()
+        .at(-1)
+        .jobs.map((job) => [job.id, job.status, job.data.done]),
+      [
+        [a.id, 'completed', 5],
+        [b.id, 'running', 4],
+      ],
+    );
+    await delay(65);
+    assert.equal(response.events().length, 3);
+    assert.equal(reads, 1);
   } finally {
     events.close();
     store.close();

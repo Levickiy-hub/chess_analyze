@@ -1,7 +1,7 @@
 import { matchesOpponent, opponentSelection } from '../games/opponent-kind.mjs';
 import { randomUUID } from 'node:crypto';
 import { centipawnLoss } from '../analytics/skill-profile.mjs';
-import { sustainedAdvantage } from '../chess/domain.mjs';
+import { sustainedAdvantage } from '../chess/evaluation.mjs';
 import {
   trainingStatus,
   duringTraining,

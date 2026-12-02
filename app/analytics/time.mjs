@@ -1,7 +1,9 @@
-import { mean, median, timeControl } from '../chess/domain.mjs';
+import { mean, median } from '../utils/statistics.mjs';
+import { timeControl } from '../chess/clocks.mjs';
 import { bucket, localTime } from './helpers.mjs';
 import { outcomes } from './results.mjs';
 import { quality } from './quality.mjs';
+
 export function buildTime({ games, playerMoves, timezone }) {
   const timeMoves = playerMoves.filter(
     (m) => m.clockEligible && Number.isFinite(m.spent),

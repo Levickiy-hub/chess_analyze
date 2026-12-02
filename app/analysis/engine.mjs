@@ -5,12 +5,9 @@ import {
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Chess } from 'chess.js';
-import {
-  digest,
-  whiteScore,
-  finishAnalysis,
-  isPrematureDraw,
-} from '../chess/domain.mjs';
+import { digest } from '../utils/identifiers.mjs';
+import { whiteScore, isPrematureDraw } from '../chess/evaluation.mjs';
+import { finishAnalysis } from './analysis-result.mjs';
 
 export const PRESETS = {
   quick: { depth: 12, movetime: 300, nodes: 30000 },

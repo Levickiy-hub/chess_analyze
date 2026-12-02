@@ -1,0 +1,162 @@
+.radar-scroll {
+  overflow-x: auto;
+}
+
+.skill-radar {
+  display: block;
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  color: var(--text);
+}
+
+.radar-grid {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.radar-scale {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.radar-label {
+  fill: var(--text);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.radar-area {
+  fill: #2ba97c;
+  fill-opacity: 0.18;
+  stroke: #2ba97c;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.radar-stroke {
+  stroke: #2ba97c;
+  stroke-width: 3;
+}
+
+.radar-point {
+  fill: #2ba97c;
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+
+.radar-point:hover,
+.radar-point:focus {
+  fill: var(--accent);
+  stroke: var(--text);
+  stroke-width: 3;
+  outline: none;
+}
+
+.radar-missing {
+  fill: var(--panel);
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 2 2;
+}
+
+.radar-note {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.skill-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+
+.skill-card {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.skill-card h3 {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0 0 8px;
+}
+
+.skill-value {
+  font-size: 26px;
+  color: #40c797;
+  font-variant-numeric: tabular-nums;
+}
+
+.skill-value small {
+  font-size: 17px;
+}
+
+.skill-card details {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.skill-card summary {
+  cursor: pointer;
+  color: var(--text);
+}
+
+.skill-controls {
+  margin-bottom: 14px;
+}
+
+.skill-controls .field {
+  min-width: 210px;
+}
+
+.skill-facts {
+  margin: 16px 0;
+  font-size: 13px;
+}
+
+.skill-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0;
+}
+
+.skill-facts dt {
+  color: var(--muted);
+}
+
+.skill-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.skill-delta {
+  font-size: 13px;
+  color: var(--blue);
+}
+
+@media (max-width: 600px) {
+  .skill-radar {
+    min-width: 400px;
+  }
+
+  .skill-cards {
+    gap: 0 16px;
+  }
+
+  .skill-value {
+    font-size: 23px;
+  }
+
+  .skill-card p {
+    font-size: 12px;
+  }
+}

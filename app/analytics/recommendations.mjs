@@ -1,4 +1,4 @@
-import { mean } from '../chess/domain.mjs';
+import { mean } from '../utils/statistics.mjs';
 import { round } from './helpers.mjs';
 import { quality } from './quality.mjs';
 export function buildRecommendations({

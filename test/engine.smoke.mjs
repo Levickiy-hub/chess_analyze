@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { UciEngine, analyzeGame } from '../app/analysis/engine.mjs';
 import { Store } from '../app/storage/database.mjs';
-import { normalizeGame } from '../app/chess/domain.mjs';
+import { normalizeGame } from '../app/chess/game-normalization.mjs';
 import { Chess } from 'chess.js';
 
 test(

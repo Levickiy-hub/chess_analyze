@@ -3,10 +3,10 @@ import {
   duringTraining,
   transitionTraining,
 } from './training-state.mjs';
-import { Chess } from 'chess.js';
+import { captureProof } from '../chess/capture-proof.mjs';
 import { randomUUID } from 'node:crypto';
 import { centipawnLoss } from '../analytics/skill-profile.mjs';
-import { timeControl } from '../chess/domain.mjs';
+import { timeControl } from '../chess/clocks.mjs';
 import { matchesOpponent, opponentSelection } from '../games/opponent-kind.mjs';
 import { selectGames } from '../analytics/selection.mjs';
 
@@ -40,49 +40,6 @@ const cp = (s, c) =>
     ? s.value * (c === 'w' ? 1 : -1)
     : null;
 const round = (n) => Math.round(n * 10) / 10;
-const material = (b, c) =>
-  b
-    .board()
-    .flat()
-    .filter(Boolean)
-    .reduce(
-      (n, p) =>
-        n +
-        { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }[p.type] *
-          (p.color === c ? 1 : -1),
-      0,
-    );
-
-function captureProof(game, a, m) {
-  const p = a.positions?.[m.ply],
-    line = p?.lines?.[0];
-  if (
-    !line ||
-    p.score?.bound ||
-    !Number.isFinite(line.depth) ||
-    line.depth < 8 ||
-    line.bound ||
-    line.score?.bound ||
-    !Array.isArray(line.pv) ||
-    line.pv.length < 3 ||
-    line.pv[0] !== p.bestMove
-  )
-    return null;
-  try {
-    const board = new Chess(m.after),
-      before = material(new Chess(m.fen), m.color),
-      played = [];
-    for (const uci of line.pv.slice(0, 6)) played.push(board.move(uci));
-    const first = played[0],
-      loss = before - material(board, m.color);
-    return {
-      matches: Boolean(first.captured && first.captured !== 'p' && loss >= 2),
-      evidence: `Ответ движка: ${played.map((p) => p.san).join(' ')}. Материальный баланс в конце линии хуже исходного на ${round(loss)}.`,
-    };
-  } catch {
-    return null;
-  }
-}
 
 const entryCache = new WeakMap();
 export function habitEntries(
@@ -127,7 +84,9 @@ export function habitEntries(
         matches = loss >= 150,
         evidence = '';
       if (kind === 'capture') {
-        const proof = captureProof(game, a, move);
+        const proof = a.summaryVersion
+          ? (a.captureProofs[move.ply] ?? null)
+          : captureProof(a, move);
         eligible = Boolean(proof);
         matches = matches && Boolean(proof?.matches);
         evidence = proof?.evidence ?? '';

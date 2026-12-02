@@ -6,7 +6,7 @@ import {
   analyzeGame,
   analyzeClassifiablePosition,
 } from '../app/analysis/engine.mjs';
-import { normalizeGame } from '../app/chess/domain.mjs';
+import { normalizeGame } from '../app/chess/game-normalization.mjs';
 
 async function search(messages, { multiPV = 1, fen = new Chess().fen() } = {}) {
   const engine = new UciEngine();

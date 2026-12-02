@@ -1,5 +1,5 @@
 import { bucket } from './helpers.mjs';
-import { ratingDifference } from '../chess/domain.mjs';
+import { ratingDifference } from './helpers.mjs';
 import { opponentKind } from '../games/opponent-kind.mjs';
 const isBot = (g) => g.opponentType === 'bot' || opponentKind(g).type === 'bot';
 const validRating = (g) =>

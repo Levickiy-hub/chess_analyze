@@ -1,0 +1,68 @@
+.setup-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0;
+}
+
+.palette-piece {
+  font-family: Georgia, serif;
+  font-size: 36px;
+  line-height: 1;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #758b9a;
+  cursor: grab;
+}
+
+.palette-piece.white-piece {
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+
+.palette-piece.black-piece {
+  color: #111;
+}
+
+.palette-piece.active {
+  outline: 3px solid var(--accent);
+}
+
+.setup-board .square {
+  cursor: pointer;
+}
+
+#position-lab .review > div {
+  min-width: 0;
+}
+
+#lab-fen-form {
+  margin: 18px 0;
+}
+
+#lab-fen {
+  width: 100%;
+  font-family: monospace;
+  overflow-wrap: anywhere;
+}
+
+#lab-error {
+  color: var(--yellow);
+}
+
+#lab-book p {
+  overflow-wrap: anywhere;
+}
+
+#lab-engine {
+  margin: 0;
+}
+
+.setup-board .square,
+.setup-palette .palette-piece {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}

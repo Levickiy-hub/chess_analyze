@@ -10,7 +10,7 @@ import {
   sacrificeCandidate,
   annotateSpecialMoves,
 } from '../app/chess/special-moves.mjs';
-import { digest } from '../app/chess/domain.mjs';
+import { digest } from '../app/utils/identifiers.mjs';
 
 const args = process.argv.slice(2),
   profile = args[0];

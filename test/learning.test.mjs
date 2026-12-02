@@ -11,7 +11,7 @@ import {
   learningSample,
   learningCandidates,
 } from '../app/training/learning.mjs';
-import { finishAnalysis } from '../app/chess/domain.mjs';
+import { finishAnalysis } from '../app/analysis/analysis-result.mjs';
 const now = Date.parse('2026-11-26T12:00:00Z'),
   day = 86400000;
 function fixture() {

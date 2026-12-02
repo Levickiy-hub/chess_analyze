@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { normalizeGame } from '../app/chess/game-normalization.mjs';
 import {
-  normalizeGame,
   finishAnalysis,
   upgradeSavedAnalysis,
-} from '../app/chess/domain.mjs';
+} from '../app/analysis/analysis-result.mjs';
 import {
   annotateSpecialMoves,
   sacrificeCandidate,

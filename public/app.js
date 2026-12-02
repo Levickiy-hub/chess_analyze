@@ -1,3 +1,9 @@
+import { getDateFormatter, formatDateTime } from '../shared/date-format.mjs';
+import { createPageStyles } from './page-styles.mjs';
+import {
+  createPageTransition,
+  replaceHTMLIfChanged,
+} from './page-transition.mjs';
 import { subscribeJobEvents } from './job-events.mjs';
 import { reviewControlsHTML, reviewBranchesHTML } from './review-controls.mjs';
 import { mountOpeningTreePreview } from './opening-preview.mjs';
@@ -44,6 +50,7 @@ import { bindBoardDrag, dropMoves } from './board-drag.mjs';
 
 const $ = (selector) => document.querySelector(selector),
   $$ = (selector) => [...document.querySelectorAll(selector)];
+const ensurePageStyles = createPageStyles(document);
 const esc = (value) =>
   String(value ?? '').replace(
     /[&<>"']/g,
@@ -154,6 +161,10 @@ const state = {
   sequence: 0,
   jobs: [],
 };
+const pageTransition = createPageTransition({
+  content: $('#content'),
+  indicator: $('#page-loading'),
+});
 if (!['humans', 'bots', 'all'].includes(state.filters.opponentType))
   state.filters.opponentType = 'humans';
 if (['verified', 'recovered'].includes(state.filters.status)) {
@@ -174,7 +185,7 @@ const tableSorter = createTableSorter({
 });
 const date = (time, full = false) =>
   time
-    ? new Intl.DateTimeFormat('ru-RU', {
+    ? getDateFormatter('ru-RU', {
         timeZone: state.boot?.settings.timezone ?? 'Europe/Moscow',
         day: 'numeric',
         month: 'short',
@@ -1431,7 +1442,7 @@ function skillsView(r) {
 function coachPlanKey() {
   const now = new Date(),
     local = new Date(
-      now.toLocaleString('en-US', { timeZone: state.boot.settings.timezone }),
+      formatDateTime(now, 'en-US', { timeZone: state.boot.settings.timezone }),
     );
   local.setDate(local.getDate() - ((local.getDay() + 6) % 7));
   const week = `${local.getFullYear()}-${local.getMonth() + 1}-${local.getDate()}`;
@@ -2032,6 +2043,16 @@ async function loadBoot() {
 }
 
 async function render() {
+  const finish = pageTransition.begin();
+  try {
+    await renderPage();
+  } finally {
+    finish();
+    if (!pageTransition.pending) document.body.classList.remove('app-starting');
+  }
+}
+
+async function renderPage() {
   clearTimeout(state.practiceTimer);
   state.treePreview?.dispose();
   state.treePreview = null;
@@ -2057,24 +2078,30 @@ async function render() {
     } catch {}
   }
   const navigation = navigationHTML(view, navigationMemory);
-  $('#navigation').innerHTML = navigation.sidebar;
-  $('#section-navigation').innerHTML = navigation.tabs;
-  $('#section-navigation').hidden = !navigation.tabs;
-  $('#breadcrumb').textContent = group.title + ' / ' + page;
-  $('#page-head').innerHTML = /* HTML */ `
-    <div class="page-title">
-      <div><h1>${isGame ? 'Разбор партии' : esc(page)}</h1></div>
-      ${!isGame && view !== 'settings' ? '<div class="section-actions"><button class="button ghost" data-action="reload">Обновить показатели</button><a class="button secondary" href="#settings">Управление анализом</a></div>' : ''}
-    </div>
-  `;
-  $('#opponent-kind').value = state.filters.opponentType ?? 'humans';
-  renderFilters();
-  $('#filters [name=color]').hidden = view === 'tree';
-  $('#filters').hidden = isGame || view === 'training' || view === 'position';
-  $('#content').innerHTML =
-    '<div class="loading">Считаем показатели по вашим партиям…</div>';
+  const commitChrome = () => {
+    replaceHTMLIfChanged($('#navigation'), navigation.sidebar);
+    replaceHTMLIfChanged($('#section-navigation'), navigation.tabs);
+    $('#section-navigation').hidden = !navigation.tabs;
+    $('#breadcrumb').textContent = group.title + ' / ' + page;
+    replaceHTMLIfChanged(
+      $('#page-head'),
+      /* HTML */ `
+        <div class="page-title">
+          <div><h1>${isGame ? 'Разбор партии' : esc(page)}</h1></div>
+          ${!isGame && view !== 'settings' ? '<div class="section-actions"><button class="button ghost" data-action="reload">Обновить показатели</button><a class="button secondary" href="#settings">Управление анализом</a></div>' : ''}
+        </div>
+      `,
+    );
+    $('#opponent-kind').value = state.filters.opponentType ?? 'humans';
+    renderFilters();
+    $('#filters [name=color]').hidden = view === 'tree';
+    $('#filters').hidden = isGame || view === 'training' || view === 'position';
+  };
   try {
+    await ensurePageStyles(view);
+    if (sequence !== state.sequence) return;
     if (!state.profile && view !== 'settings') {
+      commitChrome();
       $('#coverage').innerHTML = '';
       $('#content').innerHTML = empty(
         'Добавьте профиль в разделе «Анализ и настройки».',
@@ -2082,16 +2109,17 @@ async function render() {
       return;
     }
     if (isGame) {
-      $('#coverage').innerHTML = '';
       await reviewView(
         decodeURIComponent(parts[1] ?? ''),
         Number(parts[2]) || 0,
+        commitChrome,
       );
       return;
     }
     if (view === 'coach') {
       const coach = await coachView();
       if (sequence !== state.sequence) return;
+      commitChrome();
       state.coach = coach.report;
       state.lastReportAt = Date.now();
       $('#coverage').innerHTML = /* HTML */ `
@@ -2109,6 +2137,7 @@ async function render() {
       return;
     }
     if (view === 'position') {
+      commitChrome();
       $('#coverage').innerHTML = '';
       $('#content').innerHTML = '<div id="position-lab"></div>';
       let initialFen = state.customFen;
@@ -2143,12 +2172,13 @@ async function render() {
       return;
     }
     if (view === 'theory') {
-      await renderOpeningStudy(sequence);
+      await renderOpeningStudy(sequence, commitChrome);
       return;
     }
     if (view === 'training') {
       const html = await trainingView();
       if (sequence !== state.sequence) return;
+      commitChrome();
       $('#coverage').innerHTML = '';
       $('#content').innerHTML = html;
       decorate();
@@ -2157,16 +2187,22 @@ async function render() {
       schedulePracticeRefresh();
       return;
     }
-    if (view === 'dashboard')
-      state.habits = await api('/api/habits', { filters: true });
+    if (view === 'dashboard') {
+      const habits = await api('/api/habits', { filters: true });
+      if (sequence !== state.sequence) return;
+      state.habits = habits;
+    }
     const report = state.profile
-      ? await api('/api/analytics', { filters: true })
+      ? await api(
+          view === 'tree' ? '/api/analytics?view=tree' : '/api/analytics',
+          { filters: true },
+        )
       : null;
     if (sequence !== state.sequence) return;
     state.report = report;
     state.lastReportAt = Date.now();
     const r = state.report;
-    $('#coverage').innerHTML = r
+    const coverageHTML = r
       ? /* HTML */ `
           <div class="notice ${r.coverage.estimated ? '' : 'neutral'}">
             <span>
@@ -2204,6 +2240,8 @@ async function render() {
     else if (view === 'training') html = await trainingView();
     else html = r ? (views[view] ?? dashboard)(r) : empty();
     if (sequence !== state.sequence) return;
+    commitChrome();
+    $('#coverage').innerHTML = coverageHTML;
     state.coach = null;
     $('#content').innerHTML = html;
     decorate();
@@ -2232,7 +2270,11 @@ async function render() {
       paintTrainingJobs();
     }
   } catch (error) {
-    if (sequence === state.sequence) showError(error);
+    if (sequence === state.sequence) {
+      commitChrome();
+      $('#coverage').innerHTML = '';
+      showError(error);
+    }
   }
 }
 
@@ -2943,10 +2985,12 @@ function saveReviewTree(s) {
     s.saveFailed = true;
   }
 }
-async function reviewView(id, ply = 0) {
+async function reviewView(id, ply = 0, commitChrome) {
   const sequence = state.sequence,
     game = await api('/api/games/' + encodeURIComponent(id));
   if (sequence !== state.sequence) return;
+  commitChrome();
+  $('#coverage').innerHTML = '';
   const tree = new ReviewTree(game, Chess, ply);
   try {
     const saved = JSON.parse(localStorage.getItem(reviewKey(game)) ?? 'null');
@@ -3639,6 +3683,7 @@ async function reviewAction(event, target) {
 }
 
 document.addEventListener('keydown', (event) => {
+  if (pageTransition.pending) return;
   if (event.key === 'Escape') {
     const popover = $('.review-popover[open]');
     if (popover) {
@@ -4066,7 +4111,7 @@ function practiceFinished(s, result, { reveal = false } = {}) {
         ? result.early
           ? 'Самостоятельно. Это ранний повтор — расписание не изменилось.'
           : 'Решено самостоятельно. Следующее повторение: ' +
-            new Date(result.dueAt).toLocaleString('ru-RU')
+            formatDateTime(new Date(result.dueAt), 'ru-RU')
         : 'Позиция разобрана с помощью или после ошибки. Повторите её через 10 минут.';
   $('#puzzle-result').innerHTML = /* HTML */ `
     <div id="puzzle-solution-controls"></div>
@@ -4403,9 +4448,11 @@ try {
   ensureJobEvents();
 } catch (error) {
   showError(error);
+} finally {
+  document.body.classList.remove('app-starting');
 }
 
-async function renderOpeningStudy(sequence) {
+async function renderOpeningStudy(sequence, commitChrome) {
   const profile = state.profile;
   state.studySaver ??= new StudySave(api, localStorage);
   await state.studySaver.flush(profile);
@@ -4426,6 +4473,7 @@ async function renderOpeningStudy(sequence) {
   const data = await api('/api/opening-study?' + params, { filters: true });
   if (sequence !== state.sequence) return;
   data.progress = progress;
+  commitChrome();
   $('#coverage').innerHTML = '';
   $('#content').innerHTML = openingStudyHTML(data, {
     q: state.studyQuery ?? '',

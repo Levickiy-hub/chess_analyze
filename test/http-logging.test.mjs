@@ -163,3 +163,104 @@ test('file logger preserves JSON-line order and flushes before close resolves', 
     });
   }
 });
+
+function removeTestLogs(directory) {
+  const target = path.resolve(directory);
+  assert.ok(
+    target.startsWith(path.resolve(os.tmpdir()) + path.sep) &&
+      path.basename(target).startsWith('chess-http-log-'),
+  );
+  fs.rmSync(target, {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+    retryDelay: 100,
+  });
+}
+
+test('log retention removes only expired daily logs at startup and keeps the 30-day boundary', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chess-http-log-'));
+  const files = [
+    'http-2026-10-31.log',
+    'http-2026-11-01.log',
+    'http-2026-11-02.log',
+    'http-2026-12-01.log',
+    'http-2027-01-01.log',
+    'http-2026-02-30.log',
+    'http-2026-11-01.log.bak',
+    'notes.log',
+    'chess.sqlite',
+  ];
+  for (const file of files)
+    fs.writeFileSync(path.join(directory, file), 'keep-or-remove');
+  fs.mkdirSync(path.join(directory, 'http-2020-01-01.log'));
+  fs.writeFileSync(
+    path.join(directory, 'http-2020-01-01.log', 'nested.log'),
+    'keep',
+  );
+  const logger = createHttpLogger({
+    directory,
+    now: () => new Date('2026-12-01T10:00:00Z'),
+    output: { write() {} },
+  });
+  try {
+    await logger.close();
+    assert.deepEqual(
+      fs.readdirSync(directory).sort(),
+      [
+        ...files.filter(
+          (file) =>
+            !['http-2026-10-31.log', 'http-2026-11-01.log'].includes(file),
+        ),
+        'http-2020-01-01.log',
+      ].sort(),
+    );
+    assert.equal(
+      fs.readFileSync(
+        path.join(directory, 'http-2020-01-01.log', 'nested.log'),
+        'utf8',
+      ),
+      'keep',
+    );
+  } finally {
+    await logger.close();
+    removeTestLogs(directory);
+  }
+});
+
+test('log retention runs again after UTC date changes and flushes new records on shutdown', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chess-http-log-'));
+  let date = new Date('2026-12-01T23:59:59Z');
+  fs.writeFileSync(path.join(directory, 'http-2026-11-30.log'), 'old\n');
+  const logger = createHttpLogger({
+    directory,
+    retentionDays: 2,
+    now: () => date,
+    output: { write() {} },
+  });
+  try {
+    logger.write({ day: 'first' });
+    date = new Date('2026-12-02T00:00:00Z');
+    logger.write({ day: 'second' });
+    await logger.close();
+    assert.deepEqual(fs.readdirSync(directory).sort(), [
+      'http-2026-12-01.log',
+      'http-2026-12-02.log',
+    ]);
+    assert.deepEqual(
+      JSON.parse(
+        fs.readFileSync(path.join(directory, 'http-2026-12-01.log'), 'utf8'),
+      ),
+      { day: 'first' },
+    );
+    assert.deepEqual(
+      JSON.parse(
+        fs.readFileSync(path.join(directory, 'http-2026-12-02.log'), 'utf8'),
+      ),
+      { day: 'second' },
+    );
+  } finally {
+    await logger.close();
+    removeTestLogs(directory);
+  }
+});

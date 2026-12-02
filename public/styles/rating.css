@@ -1,0 +1,207 @@
+.rating-range {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 10px;
+}
+
+.rating-range label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.rating-range input {
+  width: 150px;
+  min-width: 0;
+}
+
+.rating-controls {
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.rating-viewport {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  border-radius: 8px;
+}
+
+.rating-viewport:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.rating-viewport:active {
+  cursor: grabbing;
+}
+
+.rating-viewport .point {
+  cursor: pointer;
+}
+
+.rating-selection {
+  position: absolute;
+  top: 6.92%;
+  bottom: 16.15%;
+  background: #c4ef7a33;
+  border: 1px solid var(--accent);
+  pointer-events: none;
+}
+
+.rating-error {
+  color: var(--yellow);
+}
+
+.rating-error:empty {
+  display: none;
+}
+
+.rating-drawing .empty {
+  min-height: 200px;
+  display: grid;
+  place-items: center;
+}
+
+.rating-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 18px 0 12px;
+}
+
+.rating-toolbar .rating-controls {
+  margin: 0;
+}
+
+.rating-period-picker {
+  position: relative;
+  width: 240px;
+  max-width: 100%;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.rating-period-picker summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 9px 12px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  list-style: none;
+  cursor: pointer;
+  font-weight: 550;
+}
+
+.rating-period-picker summary:hover {
+  border-color: var(--muted);
+}
+
+.rating-period-picker summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.rating-period-picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.rating-period-picker summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.rating-period-picker[open] summary {
+  border-color: var(--muted);
+}
+
+.rating-period-picker[open] summary::after {
+  transform: rotate(225deg) translate(-2px, -2px);
+}
+
+.rating-calendar {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.rating-period-picker[open] .rating-calendar {
+  color: var(--accent);
+}
+
+.rating-period-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 15;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 28px #0005;
+}
+
+.rating-period-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.rating-period-options button:hover,
+.rating-period-options button:focus-visible {
+  background: var(--panel2);
+  color: var(--text);
+}
+
+.rating-period-options button.selected {
+  background: #293a2b;
+  color: var(--accent);
+}
+
+.rating-period-check {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 11px;
+  opacity: 0;
+}
+
+.rating-period-options button.selected .rating-period-check {
+  opacity: 1;
+}
+
+.rating-range[hidden] {
+  display: none;
+}

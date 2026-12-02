@@ -1,3 +1,4 @@
+import { formatDate } from '../shared/date-format.mjs';
 import { trainingControls } from './learning-view.mjs';
 const esc = (v) =>
   String(v ?? '').replace(
@@ -104,8 +105,7 @@ export function habitTrainingHTML(trainings) {
                     ${t.ready ? 'Изменение: ' + number(t.change) + ' п. п.' : 'Для сравнения недостаточно данных.'}
                   </p>
                   <p class="subtle">
-                    Завершено:
-                    ${new Date(t.completedAt).toLocaleDateString('ru-RU')}
+                    Завершено: ${formatDate(new Date(t.completedAt), 'ru-RU')}
                   </p>
                 </article>
               `,
@@ -130,7 +130,7 @@ export function habitTrainingHTML(trainings) {
                 ${esc({ humans: 'Люди', bots: 'Боты', all: 'Все' }[t.opponentType ?? 'humans'])}
                 · ${esc(formats[t.format] ?? t.format)} ·
                 ${esc(presets[t.preset] ?? t.preset)} анализ · с
-                ${new Date(t.startedAt).toLocaleDateString('ru-RU')}
+                ${formatDate(new Date(t.startedAt), 'ru-RU')}
               </p>
               <p>
                 До начала:

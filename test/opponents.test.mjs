@@ -7,7 +7,10 @@ import {
 import { analytics } from '../app/analytics/analytics.mjs';
 import { Store } from '../app/storage/database.mjs';
 import { opponentKind } from '../app/games/opponent-kind.mjs';
-import { normalizeGame, upgradeSavedGame } from '../app/chess/domain.mjs';
+import {
+  normalizeGame,
+  upgradeSavedGame,
+} from '../app/chess/game-normalization.mjs';
 
 const games = [
   {

@@ -1,0 +1,30 @@
+.job-row {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.job-row:last-child {
+  border: 0;
+}
+
+.job-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.job-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.job-errors {
+  color: var(--red);
+  font-size: 12px;
+  margin-top: 9px;
+  max-height: 90px;
+  overflow: auto;
+}

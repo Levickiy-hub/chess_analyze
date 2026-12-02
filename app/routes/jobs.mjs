@@ -23,7 +23,9 @@ export function createJobsRoutes({ store, runner, jobEvents }) {
       else if (input.kind === 'analysis') {
         const ids = Array.isArray(input.gameIds)
           ? input.gameIds
-          : selectGames(store, profile, query).games.map((g) => g.id);
+          : selectGames(store, profile, query, { compact: true }).games.map(
+              (g) => g.id,
+            );
         if (ids.length > 100000)
           throw new Error('Не более 100 000 партий в задании.');
         job = runner.enqueueAnalysis(profile, ids, {

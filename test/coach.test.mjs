@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../app/storage/database.mjs';
-import { finishAnalysis } from '../app/chess/domain.mjs';
+import { finishAnalysis } from '../app/analysis/analysis-result.mjs';
 import { selectGames } from '../app/analytics/selection.mjs';
 import { coachReport, explainMove } from '../app/training/coach.mjs';
 import { createApplication } from '../app/server.mjs';
@@ -51,6 +51,10 @@ test('coach finds repeated own mistakes, links real plies and preserves coverage
   try {
     seed(store);
     const r = report(store);
+    assert.deepEqual(
+      coachReport(selectGames(store, 'tester', {}, { compact: true })),
+      r,
+    );
     assert.equal(r.coverage.used, 6);
     assert.equal(r.evaluated, 12);
     assert.equal(r.errors, 12);

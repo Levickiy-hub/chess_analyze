@@ -1,4 +1,4 @@
-import { mean, median } from '../chess/domain.mjs';
+import { mean, median } from '../utils/statistics.mjs';
 import { quality } from './quality.mjs';
 export function buildOpenings({ games, analyses, byGame, groupStats }) {
   const openings = groupStats(
@@ -40,6 +40,10 @@ export function buildOpenings({ games, analyses, byGame, groupStats }) {
         })),
       };
     });
+  return { openings, tree: buildOpeningTree(games) };
+}
+
+export function buildOpeningTree(games) {
   const tree = {
     san: 'Начальная позиция',
     games: 0,
@@ -69,5 +73,5 @@ export function buildOpenings({ games, analyses, byGame, groupStats }) {
     }
   }
 
-  return { openings, tree };
+  return tree;
 }

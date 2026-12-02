@@ -1,5 +1,5 @@
 import https from 'node:https';
-import { username } from '../chess/domain.mjs';
+import { username } from '../utils/identifiers.mjs';
 
 export function secureJSON(
   url,

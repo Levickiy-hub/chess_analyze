@@ -1,4 +1,5 @@
-import { mean, sustainedAdvantage } from '../chess/domain.mjs';
+import { mean } from '../utils/statistics.mjs';
+import { sustainedAdvantage } from '../chess/evaluation.mjs';
 import { quality } from './quality.mjs';
 import { outcomes } from './results.mjs';
 export const PHASES = {

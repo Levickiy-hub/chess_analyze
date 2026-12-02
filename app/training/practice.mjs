@@ -1,3 +1,4 @@
+import { getDateFormatter } from '../../shared/date-format.mjs';
 import { matchesOpponent, opponentSelection } from '../games/opponent-kind.mjs';
 import { randomUUID } from 'node:crypto';
 import { nextPuzzleReview } from './training.mjs';
@@ -280,13 +281,13 @@ export function practiceDashboard(
           Date.parse(a.dueAt) - Date.parse(b.dueAt),
       ),
     timezone = store.settings().timezone;
-  const day = (time) =>
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date(time));
+  const dayFormatter = getDateFormatter('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const day = (time) => dayFormatter.format(new Date(time));
   const allRuns = store.db
     .prepare(
       'SELECT r.* FROM practice_runs r JOIN puzzles p ON p.id=r.puzzle_id WHERE p.profile=? AND r.finished_at IS NOT NULL',
@@ -300,7 +301,8 @@ export function practiceDashboard(
         (!cycle || r.data.cycleId === cycle.id),
     ),
     randomRuns = allRuns.filter((r) => r.data.mode === 'random');
-  const today = runs.filter((r) => day(r.finished_at) === day(now)),
+  const currentDay = day(now),
+    today = runs.filter((r) => day(r.finished_at) === currentDay),
     completedIds = new Set(runs.map((r) => r.puzzle_id));
   const safe = (p) => {
     const { solution, fullLine, alternatives, mistake, ...publicData } = p;

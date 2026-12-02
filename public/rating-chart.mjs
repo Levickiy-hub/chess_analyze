@@ -1,3 +1,4 @@
+import { getDateFormatter } from '../shared/date-format.mjs';
 const esc = (v) =>
   String(v ?? '').replace(
     /[&<>"']/g,
@@ -84,7 +85,7 @@ export function ratingPeriodHTML(selected = 'all') {
 export class RatingWindow {
   constructor(series, timezone = 'Europe/Moscow', saved = null) {
     this.timezone = timezone;
-    const day = new Intl.DateTimeFormat('en-CA', {
+    const day = getDateFormatter('en-CA', {
       timeZone: timezone,
       year: 'numeric',
       month: '2-digit',
@@ -291,7 +292,7 @@ export function ratingSVG(model) {
   const x = (time) =>
       L + ((W - L - R) * (time - model.start)) / (model.end - model.start),
     y = (value) => T + (H - T - B) * (1 - (value - min) / (max - min));
-  const date = new Intl.DateTimeFormat('ru-RU', {
+  const date = getDateFormatter('ru-RU', {
     timeZone: model.timezone,
     day: 'numeric',
     month: 'short',

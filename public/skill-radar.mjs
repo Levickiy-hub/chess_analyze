@@ -1,3 +1,4 @@
+import { getDateFormatter } from '../shared/date-format.mjs';
 const esc = (value) =>
   String(value ?? '').replace(
     /[&<>"']/g,
@@ -321,7 +322,7 @@ export function skillProfileControls(p, timezone = 'Europe/Moscow') {
   if (!p) return '';
   const date = (s) =>
     Number.isFinite(s)
-      ? new Intl.DateTimeFormat('ru-RU', {
+      ? getDateFormatter('ru-RU', {
           timeZone: timezone,
           day: 'numeric',
           month: 'short',

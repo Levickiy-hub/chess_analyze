@@ -1,3 +1,4 @@
+import { formatDate } from '../shared/date-format.mjs';
 import { bindBoardDrag, cancelBoardDrag } from './board-drag.mjs';
 import { StudyEngine } from './study-engine.mjs';
 const esc = (v) =>
@@ -44,7 +45,7 @@ export function positionHistoryHTML(personal) {
                       <p>
                         ${esc(g.opponent)}
                         <small class="subtle">
-                          ${esc(g.format)}${Number.isFinite(g.date) ? ' · ' + new Date(g.date * 1000).toLocaleDateString('ru-RU') : ''}
+                          ${esc(g.format)}${Number.isFinite(g.date) ? ' · ' + formatDate(new Date(g.date * 1000), 'ru-RU') : ''}
                         </small>
                         <br />
                         ${g.plies

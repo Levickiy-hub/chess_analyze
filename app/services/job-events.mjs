@@ -7,7 +7,11 @@ export function createJobEvents(
     sequence = 0;
   function channel(profile) {
     if (!channels.has(profile))
-      channels.set(profile, { clients: new Set(), timer: null });
+      channels.set(profile, {
+        clients: new Set(),
+        timer: null,
+        pending: new Map(),
+      });
     return channels.get(profile);
   }
   function send(client, jobs, snapshot = false) {
@@ -32,14 +36,17 @@ export function createJobEvents(
     if (!group?.clients.size) return;
     clearTimeout(group.timer);
     group.timer = null;
-    const jobs = store.jobs(profile);
+    const jobs = [...group.pending.values()];
+    group.pending.clear();
+    if (!jobs.length) return;
     for (const client of group.clients) send(client, jobs);
   }
   const unsubscribe = store.subscribeJobs(
-    ({ profile, status, previousStatus }) => {
+    ({ job, profile, status, previousStatus }) => {
       if (closed) return;
       const group = channels.get(profile);
       if (!group?.clients.size) return;
+      group.pending.set(job.id, job);
       if (status !== previousStatus) {
         broadcast(profile);
         return;
@@ -78,7 +85,8 @@ export function createJobEvents(
         client.blocked = false;
         if (client.dirty) {
           client.dirty = false;
-          send(client, store.jobs(profile));
+          // A slow connection may have missed several patches. Reset its state.
+          send(client, store.jobs(profile), true);
         }
       };
       res.once('close', client.cleanup);

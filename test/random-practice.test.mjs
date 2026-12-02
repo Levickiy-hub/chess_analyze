@@ -9,7 +9,7 @@ import {
 } from '../app/training/practice.mjs';
 import { randomPuzzleCandidates } from '../app/training/training.mjs';
 import { JobRunner } from '../app/runtime/jobs.mjs';
-import { finishAnalysis } from '../app/chess/domain.mjs';
+import { finishAnalysis } from '../app/analysis/analysis-result.mjs';
 import { learningViewHTML } from '../public/learning-view.mjs';
 
 const now = Date.parse('2026-11-26T12:00:00Z');

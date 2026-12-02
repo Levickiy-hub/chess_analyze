@@ -4,17 +4,17 @@ import { Chess } from 'chess.js';
 import { Store } from '../app/storage/database.mjs';
 import { analytics } from '../app/analytics/analytics.mjs';
 import { selectGames } from '../app/analytics/selection.mjs';
+import { normalizeGame } from '../app/chess/game-normalization.mjs';
 import {
-  normalizeGame,
   moveQuality,
   whiteScore,
   expectation,
-  boardFeatures,
-  tacticalHints,
   sustainedAdvantage,
   FORMULA_VERSION,
   isPrematureDraw,
-} from '../app/chess/domain.mjs';
+} from '../app/chess/evaluation.mjs';
+import { boardFeatures } from '../app/chess/board-features.mjs';
+import { tacticalHints } from '../app/chess/tactical-hints.mjs';
 import {
   nextPuzzleReview,
   puzzleCandidate,

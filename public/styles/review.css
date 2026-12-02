@@ -1,0 +1,399 @@
+.review {
+  display: grid;
+  grid-template-columns: minmax(300px, 1.15fr) minmax(300px, 1fr);
+  gap: 24px;
+}
+
+.review-quality {
+  margin: 18px 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.review-quality h3 {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.review-quality-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.review-quality-sides > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.review-quality-sides span,
+.review-quality-sides small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.review-quality-sides strong {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.review-quality-sides strong small {
+  font-weight: 400;
+}
+
+.review-chesscom-accuracy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  margin-top: 5px;
+  padding-top: 10px;
+}
+
+.review-chesscom-accuracy b {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.player-line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+.player-line small {
+  color: var(--muted);
+}
+
+.player-line .clock {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  background: var(--panel2);
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.move-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  max-height: 290px;
+  overflow: auto;
+  margin: 16px 0;
+  padding-right: 5px;
+}
+
+.move-button {
+  background: transparent;
+  border: 0;
+  color: #bfccd8;
+  padding: 8px 10px;
+  text-align: left;
+  border-radius: 5px;
+  font-size: 14px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+
+.move-button.active {
+  background: #314334;
+  color: var(--accent);
+}
+
+.move-button .number {
+  color: #76899a;
+  font-size: 11px;
+  min-width: 22px;
+}
+
+.move-button small {
+  margin-left: auto;
+}
+
+.eval-readout {
+  font-size: 28px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.eval-meter {
+  height: 6px;
+  background: #15202d;
+  border-radius: 6px;
+  border: 1px solid #54677a;
+  overflow: hidden;
+}
+
+.eval-meter > span {
+  background: #e4edf0;
+  display: block;
+  height: 100%;
+}
+
+.move-info {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.variation {
+  font-family: ui-monospace, monospace;
+  line-height: 1.8;
+  padding: 12px;
+  background: #111b26;
+  border-radius: 8px;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+  color: #c2d0de;
+  font-size: 13px;
+}
+
+.review-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.review-popover {
+  position: relative;
+}
+
+.review-popover > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  list-style: none;
+  cursor: pointer;
+  min-height: 38px;
+}
+
+.review-popover > summary::-webkit-details-marker {
+  display: none;
+}
+
+.review-popover > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.review-popover[open] > summary {
+  border-color: var(--muted);
+  background: var(--panel2);
+}
+
+.review-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 16;
+  width: 290px;
+  max-width: calc(100vw - 48px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 12px 28px #0005;
+}
+
+.review-menu-panel {
+  max-height: 65vh;
+  overflow-y: auto;
+}
+
+.review-menu-panel > button,
+.review-menu-panel > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 38px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  text-decoration: none;
+}
+
+.review-menu-panel > button:hover,
+.review-menu-panel > a:hover,
+.review-menu-panel > button:focus-visible,
+.review-menu-panel > a:focus-visible {
+  background: var(--panel2);
+}
+
+.review-menu-panel > button[aria-pressed='true'] > span {
+  color: var(--accent);
+}
+
+.review-menu-panel > button > span {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.review-menu-divider {
+  height: 1px;
+  background: var(--line);
+  margin: 5px 6px;
+}
+
+.review-variant-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.review-variant-label {
+  color: var(--accent);
+  font-size: 12px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #293a2b;
+}
+
+.review-search-status {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  min-height: 34px;
+}
+
+.review-branches {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.review-branch-library > summary {
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 8px 0;
+}
+
+.review-branch-library > summary:hover {
+  color: var(--text);
+}
+
+.review-branch-line {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 10px 0;
+  background: var(--panel);
+}
+
+.review-branch-line > small {
+  color: var(--muted);
+}
+
+.branch-moves {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.branch-move {
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 6px 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.branch-move:hover,
+.branch-move:focus-visible {
+  border-color: var(--accent);
+}
+
+.branch-move.active {
+  background: #314334;
+  color: var(--accent);
+}
+
+.variation .section-actions {
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .review-toolbar {
+    gap: 6px;
+  }
+
+  .review-menu-panel {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    top: auto;
+    bottom: 16px;
+    width: auto;
+    max-width: none;
+    max-height: 65vh;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 1200px) {
+  .review {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 850px) {
+  .review {
+    gap: 10px;
+  }
+}
+
+.move-info {
+  font-size: 14px;
+}
+
+.move-button small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.move-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.move-button {
+  min-width: 0;
+}
+
+.move-button .pill.book {
+  white-space: normal;
+  text-align: left;
+}

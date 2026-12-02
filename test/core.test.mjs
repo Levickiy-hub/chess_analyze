@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
+import { normalizeGame } from '../app/chess/game-normalization.mjs';
 import {
-  normalizeGame,
   whiteScore,
   moveQuality,
-  finishAnalysis,
-  boardFeatures,
-  mean,
   expectation,
-} from '../app/chess/domain.mjs';
+} from '../app/chess/evaluation.mjs';
+import { finishAnalysis } from '../app/analysis/analysis-result.mjs';
+import { boardFeatures } from '../app/chess/board-features.mjs';
+import { mean } from '../app/utils/statistics.mjs';
 import { Store } from '../app/storage/database.mjs';
 import { analytics } from '../app/analytics/analytics.mjs';
 import { selectGames } from '../app/analytics/selection.mjs';

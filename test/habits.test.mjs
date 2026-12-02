@@ -169,6 +169,13 @@ test('habit conclusions require multiple games and separate format, preset and v
   const s = setup();
   try {
     const report = habitReport(selection(s));
+    assert.deepEqual(
+      habitReport({
+        ...selection(s),
+        analyses: s.analysisSummaries('tester', s.games('tester')),
+      }),
+      report,
+    );
     assert.ok(report.priorities.some((p) => p.kind === 'capture'));
     assert.ok(report.priorities.some((p) => p.kind === 'time'));
     assert.equal(
@@ -568,6 +575,118 @@ test('habit HTTP flow recomputes conclusions, keeps task solutions private and r
     assert.ok(review.habitTags.some((t) => t.ply === 5));
   } finally {
     await app.close();
+  }
+});
+
+test('habit HTTP cache reuses reports, isolates filters and profiles, and invalidates after new analyses', async () => {
+  const app = createApplication({ filename: ':memory:', runJobs: false });
+  app.store.saveProfile('tester');
+  app.store.saveProfile('other');
+  for (let i = 0; i < 5; i++) fixture(app.store, 'cache-' + i);
+  let reads = 0;
+  const games = app.store.games.bind(app.store),
+    candidates = app.store.candidateGames.bind(app.store);
+  app.store.candidateGames = (profile, filter) => {
+    reads++;
+    return candidates(profile, filter);
+  };
+  await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
+  const root = `http://127.0.0.1:${app.server.address().port}/api/habits`;
+  const get = async (query = 'profile=tester') => {
+    const response = await fetch(root + '?' + query);
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const timeGames = (report) =>
+    report.priorities.find((p) => p.kind === 'time')?.games;
+  try {
+    const initial = await get(),
+      afterInitial = reads;
+    assert.equal(timeGames(initial), 5);
+    assert.deepEqual(await get(), initial);
+    assert.equal(reads, afterInitial);
+    assert.deepEqual((await get('profile=other')).priorities, []);
+    assert.ok(reads > afterInitial);
+    assert.deepEqual((await get('profile=tester&color=b')).priorities, []);
+    assert.equal(timeGames(await get('profile=tester&color=w')), 5);
+    const beforeRepeat = reads;
+    assert.deepEqual(await get(), initial);
+    assert.equal(reads, beforeRepeat);
+    fixture(app.store, 'cache-new');
+    assert.equal(timeGames(await get()), 6);
+    const beforeQueue = await get('profile=tester&status=queued');
+    assert.deepEqual(beforeQueue.priorities, []);
+    const revision = app.store.revision;
+    const job = app.store.createJob('analysis', 'tester', {
+      gameIds: games('tester').map((g) => g.id),
+      index: 0,
+    });
+    assert.equal(app.store.revision, revision);
+    assert.equal(timeGames(await get('profile=tester&status=queued')), 6);
+    app.store.updateJob(job.id, 'completed', job.data);
+    assert.deepEqual(
+      (await get('profile=tester&status=queued')).priorities,
+      [],
+    );
+  } finally {
+    await app.close();
+  }
+});
+
+test('coordinate capture proofs preserve castling, promotion, SAN fallback and reject illegal continuation', () => {
+  const score = (value) => ({ kind: 'cp', value });
+  for (const [fen, first, pv] of [
+    ['4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1', 'e1g1', ['e8e7', 'f1f7', 'e7e6']],
+    ['4k3/P7/8/8/8/8/8/4K3 w - - 0 1', 'a7a8n', ['e8e7', 'a8c7', 'e7d6']],
+    [new Chess().fen(), 'e2e4', ['e7e5', 'g1f3', 'b8c6']],
+    [new Chess().fen(), 'e4', ['e5', 'Nf3', 'Nc6']],
+  ]) {
+    const board = new Chess(fen);
+    board.move(first);
+    const move = {
+      ply: 1,
+      color: 'w',
+      fen,
+      after: board.fen(),
+      before: score(0),
+      scoreAfter: score(-200),
+      isBest: false,
+    };
+    const game = { id: first, color: 'w', timeClass: 'rapid' };
+    const analysis = {
+      source: 'verified',
+      preset: 'quick',
+      moves: [move],
+      positions: [null, { bestMove: pv[0], lines: [{ depth: 12, pv }] }],
+    };
+    const expected = new Chess(move.after),
+      san = pv.map((uci) => expected.move(uci).san).join(' ');
+    const entries = habitEntries(
+      [game],
+      new Map([[game.id, analysis]]),
+      'capture',
+      'rapid',
+      'quick',
+    );
+    assert.equal(entries.length, 1);
+    assert.ok(entries[0].evidence.includes(`Ответ движка: ${san}.`));
+    const invalid = {
+      ...analysis,
+      positions: [
+        null,
+        { bestMove: pv[0], lines: [{ depth: 12, pv: [...pv, 'a1a1'] }] },
+      ],
+    };
+    assert.equal(
+      habitEntries(
+        [game],
+        new Map([[game.id, invalid]]),
+        'capture',
+        'rapid',
+        'quick',
+      ).length,
+      0,
+    );
   }
 });
 

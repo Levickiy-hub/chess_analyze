@@ -1,9 +1,10 @@
+import { getDateFormatter } from '../../shared/date-format.mjs';
 import { json } from '../http/response.mjs';
 import { body } from '../http/request.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { backup } from 'node:sqlite';
-import { username } from '../chess/domain.mjs';
+import { username } from '../utils/identifiers.mjs';
 import { PRESETS } from '../analysis/engine.mjs';
 export function createSettingsRoutes({ store, runner, root }) {
   return async function handle({ req, res, route }) {
@@ -33,7 +34,7 @@ export function createSettingsRoutes({ store, runner, root }) {
       const input = await body(req),
         allowed = {};
       if (input.timezone !== undefined) {
-        new Intl.DateTimeFormat('en', { timeZone: input.timezone }).format();
+        getDateFormatter('en', { timeZone: input.timezone }).format();
         allowed.timezone = input.timezone;
       }
       for (const [key, min, max] of [

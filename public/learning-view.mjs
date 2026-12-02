@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from '../shared/date-format.mjs';
 const esc = (value) =>
   String(value ?? '').replace(
     /[&<>"']/g,
@@ -180,7 +181,7 @@ export function learningViewHTML(report, practice) {
       <p class="subtle">
         ${esc({ humans: 'Люди', bots: 'Боты', all: 'Все' }[c.opponentType ?? 'all'])}
         · ${esc(format[c.format])} · цикл с
-        ${new Date(c.startedAt).toLocaleDateString('ru-RU')}
+        ${formatDate(new Date(c.startedAt), 'ru-RU')}
       </p>
       <div class="table-wrap">
         <table>
@@ -286,7 +287,7 @@ export function learningViewHTML(report, practice) {
           !practice.due
             ? /* HTML */ `
                 <p class="subtle">
-                  ${practice.nextDue ? 'Ближайшее повторение: ' + new Date(practice.nextDue).toLocaleString('ru-RU') : practice.total ? 'Все позиции пока отложены.' : 'Подготовьте первый набор позиций.'}
+                  ${practice.nextDue ? 'Ближайшее повторение: ' + formatDateTime(new Date(practice.nextDue), 'ru-RU') : practice.total ? 'Все позиции пока отложены.' : 'Подготовьте первый набор позиций.'}
                 </p>
               `
             : ''
@@ -331,7 +332,7 @@ export function learningViewHTML(report, practice) {
                     ${p.color === 'w' ? 'белые' : 'чёрные'}
                   </h3>
                   <p class="subtle">
-                    ${Date.parse(p.dueAt) <= Date.now() ? 'Пора повторить' : 'Повтор: ' + new Date(p.dueAt).toLocaleString('ru-RU')}
+                    ${Date.parse(p.dueAt) <= Date.now() ? 'Пора повторить' : 'Повтор: ' + formatDateTime(new Date(p.dueAt), 'ru-RU')}
                   </p>
                 </article>
               `,
@@ -427,8 +428,8 @@ function learningHistoryHTML(history) {
             <article class="coach-pattern">
               <h3>${esc(focus[c.focus])} · ${esc(format[c.format])}</h3>
               <p class="subtle">
-                ${new Date(c.startedAt).toLocaleDateString('ru-RU')} —
-                ${new Date(c.completedAt).toLocaleDateString('ru-RU')}
+                ${formatDate(new Date(c.startedAt), 'ru-RU')} —
+                ${formatDate(new Date(c.completedAt), 'ru-RU')}
               </p>
               <p>
                 Упражнений: ${number(c.finalReport?.practice?.attempts)} ·

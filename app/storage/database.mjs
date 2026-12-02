@@ -5,8 +5,18 @@ import { randomUUID } from 'node:crypto';
 import {
   normalizeGame,
   upgradeSavedGame,
-  upgradeSavedAnalysis,
-} from '../chess/domain.mjs';
+} from '../chess/game-normalization.mjs';
+import { upgradeSavedAnalysis } from '../analysis/analysis-result.mjs';
+import { analysisSummary } from '../analysis/analysis-summary.mjs';
+import { NORMALIZATION_VERSION } from '../chess/game-normalization.mjs';
+import { opponentKind } from '../games/opponent-kind.mjs';
+import { candidateGamesQuery } from './game-query.mjs';
+import { prepareGameDates, normalizeGameDates } from './game-dates.mjs';
+import { prepareHistoryIndex, saveGameHistory } from './history-index.mjs';
+import {
+  loadAnalysisSummaries,
+  saveAnalysisSummary,
+} from './analysis-summaries.mjs';
 
 export const DEFAULT_SETTINGS = {
   timezone: 'Europe/Moscow',
@@ -23,6 +33,11 @@ export class Store {
     this.revision = 0;
     this.gameCache = new Map();
     this.analysisCache = new Map();
+    this.analysisLoaded = new Map();
+    this.candidateCache = new Map();
+    this.sessionCache = new Map();
+    this.summaryCache = new Map();
+    this.historyReady = new Map();
     this.jobListeners = new Set();
     if (filename !== ':memory:')
       fs.mkdirSync(path.dirname(filename), { recursive: true });
@@ -36,6 +51,9 @@ export class Store {
       CREATE INDEX IF NOT EXISTS games_format_time ON games(profile,format,end_time);
       CREATE TABLE IF NOT EXISTS analyses(id TEXT PRIMARY KEY,game_id TEXT NOT NULL REFERENCES games(id),source TEXT NOT NULL,created_at TEXT NOT NULL,preset TEXT NOT NULL,data TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS analyses_game ON analyses(game_id,created_at DESC);
+      CREATE TABLE IF NOT EXISTS analysis_summaries(analysis_id TEXT PRIMARY KEY REFERENCES analyses(id) ON DELETE CASCADE,version TEXT NOT NULL,game_key TEXT NOT NULL,data TEXT NOT NULL);
+      CREATE TRIGGER IF NOT EXISTS invalidate_analysis_summary AFTER UPDATE OF data,source,preset,created_at ON analyses
+        BEGIN DELETE FROM analysis_summaries WHERE analysis_id=NEW.id; END;
       CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,kind TEXT NOT NULL,profile TEXT NOT NULL REFERENCES profiles(username),status TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,data TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS jobs_status ON jobs(status,created_at);
       CREATE TABLE IF NOT EXISTS http_cache(url TEXT PRIMARY KEY,etag TEXT,last_modified TEXT,fetched_at TEXT NOT NULL,data TEXT NOT NULL);
@@ -52,6 +70,8 @@ export class Store {
       CREATE TABLE IF NOT EXISTS quarantine(id TEXT PRIMARY KEY,profile TEXT NOT NULL,error TEXT NOT NULL,data TEXT NOT NULL,created_at TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS position_cache(key TEXT PRIMARY KEY,data TEXT NOT NULL,created_at TEXT NOT NULL);
       PRAGMA user_version=1;`);
+    prepareHistoryIndex(this);
+    prepareGameDates(this);
   }
 
   transaction(fn) {
@@ -71,6 +91,10 @@ export class Store {
     if (this.dataVersion !== undefined && version !== this.dataVersion) {
       this.gameCache.clear();
       this.analysisCache.clear();
+      this.analysisLoaded.clear();
+      this.candidateCache.clear();
+      this.sessionCache.clear();
+      this.summaryCache.clear();
       this.revision++;
     }
     this.dataVersion = version;
@@ -157,9 +181,14 @@ export class Store {
           );
         if (old && old.pgn_hash !== hash)
           this.db.prepare('DELETE FROM analyses WHERE game_id=?').run(game.id);
+        saveGameHistory(this, game);
       });
       this.gameCache.delete(name);
       this.analysisCache.delete(name);
+      this.analysisLoaded.delete(name);
+      this.candidateCache.clear();
+      this.sessionCache.delete(name);
+      this.summaryCache.clear();
       this.revision++;
       return { game, inserted: !old };
     } catch (error) {
@@ -187,7 +216,7 @@ export class Store {
   analysis(id, verifiedOnly = false) {
     const row = this.db
       .prepare(
-        `SELECT data FROM analyses WHERE game_id=? ${verifiedOnly ? "AND source='verified'" : ''} ORDER BY CASE source WHEN 'verified' THEN 0 ELSE 1 END,created_at DESC LIMIT 1`,
+        `SELECT data FROM analyses WHERE game_id=? ${verifiedOnly ? "AND source='verified'" : ''} ORDER BY CASE source WHEN 'verified' THEN 0 ELSE 1 END,created_at DESC,rowid DESC LIMIT 1`,
       )
       .get(id);
     return row
@@ -197,19 +226,28 @@ export class Store {
 
   putAnalysis(id, data) {
     data.id ??= randomUUID();
-    this.db
-      .prepare(
-        'INSERT INTO analyses(id,game_id,source,created_at,preset,data) VALUES(?,?,?,?,?,?)',
-      )
-      .run(
-        data.id,
-        id,
-        data.source,
-        data.createdAt,
-        data.preset,
-        JSON.stringify(data),
-      );
+    const game = this.game(id, false),
+      summarySource = game ? upgradeSavedAnalysis(data, game) : null,
+      compact = summarySource ? analysisSummary(summarySource, game) : null;
+    this.transaction(() => {
+      this.db
+        .prepare(
+          'INSERT INTO analyses(id,game_id,source,created_at,preset,data) VALUES(?,?,?,?,?,?)',
+        )
+        .run(
+          data.id,
+          id,
+          data.source,
+          data.createdAt,
+          data.preset,
+          JSON.stringify(data),
+        );
+      if (summarySource)
+        saveAnalysisSummary(this, summarySource, game, compact);
+    });
     this.analysisCache.clear();
+    this.analysisLoaded.clear();
+    this.summaryCache.clear();
     this.revision++;
   }
 
@@ -233,27 +271,114 @@ export class Store {
     return this.gameCache.get(profile);
   }
 
-  analyses(profile) {
+  candidateGames(profile, filter = {}) {
     this.refresh();
-    if (!this.analysisCache.has(profile)) {
-      const rows = this.db
-          .prepare(
-            `SELECT a.game_id,a.data FROM analyses a JOIN games g ON g.id=a.game_id WHERE g.profile=? ORDER BY CASE a.source WHEN 'verified' THEN 1 ELSE 0 END,a.created_at`,
-          )
-          .all(profile),
-        latest = new Map(rows.map((r) => [r.game_id, JSON.parse(r.data)])),
-        games = new Map(this.games(profile).map((g) => [g.id, g]));
-      this.analysisCache.set(
-        profile,
-        new Map(
-          [...latest].map(([id, a]) => [
-            id,
-            upgradeSavedAnalysis(a, games.get(id)),
-          ]),
-        ),
+    normalizeGameDates(this, profile);
+    const { sql, params } = candidateGamesQuery(profile, filter),
+      key = JSON.stringify([sql, params]);
+    if (!this.candidateCache.has(key)) {
+      if (this.candidateCache.size >= 8) this.candidateCache.clear();
+      this.candidateCache.set(
+        key,
+        this.db
+          .prepare(sql)
+          .all(...params)
+          .map((row) => upgradeSavedGame(JSON.parse(row.data)))
+          .sort(
+            (a, b) =>
+              (a.end ?? -Infinity) - (b.end ?? -Infinity) ||
+              a.id.localeCompare(b.id),
+          ),
       );
     }
-    return this.analysisCache.get(profile);
+    return this.candidateCache.get(key);
+  }
+
+  sessionGames(profile) {
+    this.refresh();
+    if (this.gameCache.has(profile)) return this.gameCache.get(profile);
+    if (!this.sessionCache.has(profile)) {
+      const rows = this.db
+        .prepare(
+          `SELECT id,end_time,format,color,outcome,rating,
+        json_extract(data,'$.normalizationVersion','$.start','$.endPrecision','$.rated',
+          '$.headers','$.raw.white','$.raw.black','$.url') AS summary
+        FROM games WHERE profile=?`,
+        )
+        .all(profile);
+      this.sessionCache.set(
+        profile,
+        rows.map((row) => {
+          const [
+            version,
+            start,
+            endPrecision,
+            rated,
+            headers,
+            white,
+            black,
+            url,
+          ] = JSON.parse(row.summary);
+          if (version !== NORMALIZATION_VERSION)
+            return this.game(row.id, false);
+          const game = {
+            id: row.id,
+            end: row.end_time,
+            timeClass: row.format,
+            color: row.color,
+            outcome: row.outcome,
+            rating: row.rating,
+            start,
+            endPrecision,
+            rated,
+            headers,
+            raw: { white, black },
+            url,
+          };
+          return { ...game, opponentType: opponentKind(game).type };
+        }),
+      );
+    }
+    return this.sessionCache.get(profile);
+  }
+
+  analyses(profile, selectedGames) {
+    this.refresh();
+    const games = selectedGames ?? this.games(profile);
+    if (!this.analysisCache.has(profile)) {
+      this.analysisCache.set(profile, new Map());
+      this.analysisLoaded.set(profile, new Set());
+    }
+    const cache = this.analysisCache.get(profile),
+      loaded = this.analysisLoaded.get(profile),
+      missing = games.filter((game) => !loaded.has(game.id));
+    if (missing.length) {
+      const rows = this.db
+          .prepare(
+            `SELECT a.game_id,a.data FROM games g JOIN analyses a ON a.rowid=(
+              SELECT selected.rowid FROM analyses selected WHERE selected.game_id=g.id
+              ORDER BY CASE selected.source WHEN 'verified' THEN 1 ELSE 0 END DESC,
+                selected.created_at DESC,selected.rowid DESC LIMIT 1
+            ) WHERE g.profile=? AND g.id IN (SELECT value FROM json_each(?))`,
+          )
+          .all(profile, JSON.stringify(missing.map((game) => game.id))),
+        latest = new Map(rows.map((r) => [r.game_id, JSON.parse(r.data)])),
+        byId = new Map(missing.map((game) => [game.id, game]));
+      for (const [id, analysis] of latest)
+        cache.set(id, upgradeSavedAnalysis(analysis, byId.get(id)));
+      for (const game of missing) loaded.add(game.id);
+    }
+    return selectedGames === undefined
+      ? cache
+      : new Map(
+          games
+            .filter((game) => cache.has(game.id))
+            .map((game) => [game.id, cache.get(game.id)]),
+        );
+  }
+
+  analysisSummaries(profile, games) {
+    return loadAnalysisSummaries(this, profile, games);
   }
 
   job(id) {
@@ -301,7 +426,12 @@ export class Store {
   notifyJob(job, previousStatus) {
     for (const listener of this.jobListeners) {
       try {
-        listener({ profile: job.profile, status: job.status, previousStatus });
+        listener({
+          job,
+          profile: job.profile,
+          status: job.status,
+          previousStatus,
+        });
       } catch {}
     }
   }

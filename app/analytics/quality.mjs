@@ -1,4 +1,5 @@
-import { mean, timeControl } from '../chess/domain.mjs';
+import { mean } from '../utils/statistics.mjs';
+import { timeControl } from '../chess/clocks.mjs';
 import { pct, round, bucket } from './helpers.mjs';
 export function quality(moves) {
   const rated = moves.filter((m) => Number.isFinite(m.accuracy));
@@ -169,15 +170,14 @@ export function buildQuality({
       ),
       pending: playerMoves.filter((m) => m.special?.brilliantPending).length,
     },
-    coverage: {
+    coverage: analysisCoverage({
+      games,
       verified,
       recovered,
       boundedMoves,
       invalidatedPositions,
-      missing: games.length - verified - recovered,
       includeRecovered,
-      estimated: includeRecovered && recovered > 0,
-    },
+    }),
     categories: Object.fromEntries(
       bucket(playerMoves, (m) => m.category).map((x) => [
         x.key,
@@ -190,5 +190,24 @@ export function buildQuality({
       .slice(0, 200),
     motifs,
     positional,
+  };
+}
+
+export function analysisCoverage({
+  games,
+  verified,
+  recovered,
+  boundedMoves,
+  invalidatedPositions,
+  includeRecovered,
+}) {
+  return {
+    verified,
+    recovered,
+    boundedMoves,
+    invalidatedPositions,
+    missing: games.length - verified - recovered,
+    includeRecovered,
+    estimated: includeRecovered && recovered > 0,
   };
 }

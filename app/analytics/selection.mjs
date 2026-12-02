@@ -3,13 +3,17 @@ import {
   analysisQueue,
   withAnalysisJob,
 } from '../../shared/analysis-status.mjs';
-import { ratingDifference } from '../chess/domain.mjs';
+import { ratingDifference } from './helpers.mjs';
 import { localTime } from './helpers.mjs';
-export function selectGames(store, profile, filter = {}) {
+export function selectGames(
+  store,
+  profile,
+  filter = {},
+  { compact = false } = {},
+) {
   const settings = store.settings(),
     timezone = filter.timezone ?? settings.timezone,
-    analyses = store.analyses(profile),
-    all = store.games(profile);
+    all = store.candidateGames(profile, filter);
   const opponents = opponentSelection(filter.opponentType ?? 'all');
   const byAnalysis = [
       'pending',
@@ -20,10 +24,9 @@ export function selectGames(store, profile, filter = {}) {
       'deep',
     ].includes(filter.status),
     queue = byAnalysis ? analysisQueue(store.jobs(profile)) : null;
-  const games = all.filter((g) => {
+  const candidates = all.filter((g) => {
     if (!matchesOpponent(g, opponents)) return false;
-    const date = localTime(g.end, timezone),
-      a = analyses.get(g.id);
+    const date = localTime(g.end, timezone);
     if (
       (filter.from && (!date || date.date < filter.from)) ||
       (filter.to && (!date || date.date > filter.to))
@@ -92,6 +95,15 @@ export function selectGames(store, profile, filter = {}) {
       date?.weekday !== Number(filter.weekday)
     )
       return false;
+    if (filter.phase && !g.moves.some((m) => m.features.phase === filter.phase))
+      return false;
+    return true;
+  });
+  const analyses = compact
+    ? store.analysisSummaries(profile, candidates)
+    : store.analyses(profile, candidates);
+  const games = candidates.filter((g) => {
+    const a = analyses.get(g.id);
     if (
       byAnalysis &&
       withAnalysisJob(
@@ -115,8 +127,6 @@ export function selectGames(store, profile, filter = {}) {
     )
       return false;
     if (filter.version && a?.version !== filter.version) return false;
-    if (filter.phase && !g.moves.some((m) => m.features.phase === filter.phase))
-      return false;
     if (
       filter.category &&
       !a?.moves.some(
@@ -133,5 +143,20 @@ export function selectGames(store, profile, filter = {}) {
       return false;
     return true;
   });
-  return { games, analyses, settings, timezone };
+  const details = new Map();
+  return {
+    games,
+    analyses,
+    settings,
+    timezone,
+    ...(compact
+      ? {
+          loadAnalysis: (game) => {
+            if (!details.has(game.id))
+              details.set(game.id, store.analysis(game.id));
+            return details.get(game.id);
+          },
+        }
+      : {}),
+  };
 }

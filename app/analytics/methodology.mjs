@@ -1,4 +1,4 @@
-import { FORMULA_VERSION } from '../chess/domain.mjs';
+import { FORMULA_VERSION } from '../chess/evaluation.mjs';
 export function methodology(settings) {
   return {
     version: FORMULA_VERSION,

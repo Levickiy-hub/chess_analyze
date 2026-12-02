@@ -101,18 +101,57 @@ export function createHttpLogger({
   directory,
   output = process.stdout,
   errorOutput = process.stderr,
+  retentionDays = 30,
+  now = () => new Date(),
 } = {}) {
+  if (!Number.isInteger(retentionDays) || retentionDays < 1)
+    throw new Error(
+      'Срок хранения журналов должен быть целым числом дней от 1.',
+    );
   if (directory) fs.mkdirSync(directory, { recursive: true });
   let pending = Promise.resolve(),
     closed = false,
-    warned = false;
+    warned = false,
+    cleanupDay;
   function warn() {
     if (warned) return;
     warned = true;
     try {
-      errorOutput.write('HTTP logger: не удалось записать журнал.\n');
+      errorOutput.write(
+        'HTTP logger: не удалось записать или очистить журнал.\n',
+      );
     } catch {}
   }
+  function scheduleCleanup(day) {
+    if (!directory || cleanupDay === day) return;
+    cleanupDay = day;
+    pending = pending
+      .then(async () => {
+        const cutoff = new Date(day + 'T00:00:00.000Z');
+        cutoff.setUTCDate(cutoff.getUTCDate() - retentionDays + 1);
+        const oldest = cutoff.toISOString().slice(0, 10);
+        const entries = await fs.promises.readdir(directory, {
+          withFileTypes: true,
+        });
+        for (const entry of entries) {
+          const match = /^http-(\d{4}-\d{2}-\d{2})\.log$/.exec(entry.name);
+          if (!entry.isFile() || !match || match[1] >= oldest) continue;
+          const date = new Date(match[1] + 'T00:00:00.000Z');
+          if (
+            !Number.isFinite(date.getTime()) ||
+            date.toISOString().slice(0, 10) !== match[1]
+          )
+            continue;
+          try {
+            await fs.promises.unlink(path.join(directory, entry.name));
+          } catch (error) {
+            if (error.code !== 'ENOENT') warn();
+          }
+        }
+      })
+      .catch(warn);
+  }
+  scheduleCleanup(now().toISOString().slice(0, 10));
   return {
     write(record) {
       if (closed) return;
@@ -123,10 +162,9 @@ export function createHttpLogger({
         warn();
       }
       if (directory) {
-        const file = path.join(
-          directory,
-          'http-' + new Date().toISOString().slice(0, 10) + '.log',
-        );
+        const day = now().toISOString().slice(0, 10);
+        scheduleCleanup(day);
+        const file = path.join(directory, 'http-' + day + '.log');
         pending = pending
           .then(() => fs.promises.appendFile(file, line, 'utf8'))
           .catch(warn);
